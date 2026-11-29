@@ -71,6 +71,13 @@
       "when": 1795418126426,
       "tag": "0009_article_media_only",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795956342952,
+      "tag": "0010_article_subtopic_ai_generated",
+      "breakpoints": true
     }
   ]
 }

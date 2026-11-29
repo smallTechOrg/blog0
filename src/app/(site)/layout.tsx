@@ -7,7 +7,7 @@ import { Masthead } from '@/components/site/Masthead';
 import { PageTyper } from '@/components/site/PageTyper';
 import { yearInZone } from '@/lib/format-date';
 import { siteViewModelFrom } from '@/lib/view-models';
-import { publishedTopics } from '@/server/public/home';
+import { publishedSubtopics, publishedTopics } from '@/server/public/home';
 import { siteDefaultMetadata } from '@/server/public/metadata';
 import { getCurrentSite } from '@/server/site/current';
 
@@ -26,8 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   const site = await getCurrentSite();
-  const topics = await publishedTopics(site.id);
-  const vm = siteViewModelFrom(site, { topics, year: yearInZone(new Date(), site.timezone) });
+  const [topics, subtopics] = await Promise.all([publishedTopics(site.id), publishedSubtopics(site.id)]);
+  const vm = siteViewModelFrom(site, { topics, subtopics, year: yearInZone(new Date(), site.timezone) });
 
   return (
     <div id="blog0-root">

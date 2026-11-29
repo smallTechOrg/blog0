@@ -84,8 +84,9 @@ console.log('dev:design: preparing the database (a few seconds) …');
 //    logs (one per seeded deck/recording) are held back so the progress lines stay readable.
 const userLogLevel = process.env.BLOG0_LOG_LEVEL;
 if ((userLogLevel ?? '').trim() === '') process.env.BLOG0_LOG_LEVEL = 'warn';
-const require = createRequire(import.meta.url);
-const { tsImport } = await import(pathToFileURL(require.resolve('tsx/esm/api')).href);
+// the ESM build of tsx's API (the CommonJS one, which `require.resolve` picks, registers its loader at a
+// wrong relative path on some Node 22 releases and fails with "Cannot find module …/esm/api/esm/index.mjs")
+const { tsImport } = await import(pathToFileURL(createRequire(import.meta.url).resolve('tsx/esm/api').replace(/index\.cjs$/, 'index.mjs')).href);
 let setup;
 try {
   await tsImport('./lib/allow-server-only.ts', import.meta.url);

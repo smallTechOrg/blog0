@@ -228,9 +228,10 @@
 /* write tab */
 .writetab__meta { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); margin: 0 0 12px; }
 @media (min-width: 900px) {
-  .writetab__meta { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .writetab__meta { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
   .writetab__title { grid-column: 1; }
   .writetab__topic { grid-column: 2; grid-row: 1; }
+  .writetab__subtopic { grid-column: 3; grid-row: 1; }
   .writetab__dek { grid-column: 1 / -1; }
 }
 .settings { margin: 0 0 18px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface); }

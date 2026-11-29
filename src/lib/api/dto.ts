@@ -61,13 +61,14 @@ export interface ArticleListItemDto {
 export interface RevisionRefDto { id: string; number: number; createdAt: string; createdBy: string }
 export interface ArticleDetailDto {
   id: string; slug: string; slugLocked: boolean; status: ArticleStatus;
-  topic: string; bylineName: string; isFeatured: boolean; featuredRank: number | null; inProgress: boolean; mediaOnly: boolean;
+  topic: string; subtopic: string; aiGenerated: boolean; bylineName: string; isFeatured: boolean; featuredRank: number | null; inProgress: boolean; mediaOnly: boolean;
   firstPublishedAt: string | null; lastPublishedAt: string | null;
   currentRevision: RevisionRefDto & { title: string; dek: string; bodyMd: string; wordCount: number; eligibleSentenceCount: number };
   publishedRevisionId: string | null;
   revisionCount: number;
   formats: FormatChipDto[];
   topics: string[];                              // existing topics in the site, for the datalist
+  subtopics: string[];                           // existing sub-topics in the site, for the datalist (SMA-64)
   publicUrl: string | null;                      // absolute, when published
 }
 export interface PreviewResultDto {
@@ -85,7 +86,7 @@ export type PreviewResponse = PreviewResultDto;
 export interface ArticleListResponse { articles: ArticleListItemDto[] }
 
 /** POST /api/admin/articles → 201; GET /api/admin/articles/:id */
-export interface CreateArticleRequest { title: string; dek?: string; topic?: string; bodyMd?: string }
+export interface CreateArticleRequest { title: string; dek?: string; topic?: string; subtopic?: string; bodyMd?: string }
 export interface ArticleResponse { article: ArticleDetailDto }
 export type CreateArticleResponse = ArticleResponse;
 export type GetArticleResponse = ArticleResponse;
@@ -93,7 +94,7 @@ export type GetArticleResponse = ArticleResponse;
 /** PATCH /api/admin/articles/:id */
 export interface UpdateArticleRequest {
   baseRevisionId: string;
-  title?: string; dek?: string; bodyMd?: string; topic?: string; slug?: string;
+  title?: string; dek?: string; bodyMd?: string; topic?: string; subtopic?: string; aiGenerated?: boolean; slug?: string;
   isFeatured?: boolean; featuredRank?: number | null; inProgress?: boolean; mediaOnly?: boolean;
 }
 export interface UpdateArticleResponse { article: ArticleDetailDto; revisionCreated: boolean }

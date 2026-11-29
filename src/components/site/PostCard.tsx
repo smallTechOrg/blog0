@@ -116,6 +116,8 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
       <Link className="post__link" href={'/p/' + p.slug}>
         <Dek tag="div" className="post__top" delay={0}>
           <span className="tag">{p.topic}</span>
+          {p.subtopic ? <span className="tag tag--sub">{p.subtopic}</span> : null}
+          {p.aiGenerated ? <span className="tag tag--ai">AI-generated</span> : null}
           {p.inProgress ? <span className="tag tag--draft">Draft</span> : null}
           {/* A featured card may be evergreen and carry no date, but the row is
               reserved either way so featured and regular cards line up. */}

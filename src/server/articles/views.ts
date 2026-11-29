@@ -9,7 +9,7 @@ import { getDb, type Executor } from '../db/client';
 import type { AiGenerationRow, ArticleFormatRow, ArticleRow, RevisionRow } from '../db/schema';
 import { formatAdapters } from '../formats';
 import { readAdapter } from '../formats/read';
-import { formatRows, latestGeneration, requireCurrentRevision, revisionCount, siteTopics, userNames } from './repo';
+import { formatRows, latestGeneration, requireCurrentRevision, revisionCount, siteSubtopics, siteTopics, userNames } from './repo';
 
 // Row → article DTO builders (spec/api.md → Shared DTOs). Read-only; mutations live in service.ts
 // (TLDR state: tldr.ts; Listen state: src/server/listen/sync.ts).
@@ -77,11 +77,12 @@ export function toListItem(args: {
 
 export async function buildArticleDetail(siteId: string, row: ArticleRow, now: Date = new Date(), db: Executor = getDb()): Promise<ArticleDetailDto> {
   const revision = await requireCurrentRevision(siteId, row, db);
-  const [rows, gen, revCount, topics, names] = await Promise.all([
+  const [rows, gen, revCount, topics, subtopics, names] = await Promise.all([
     formatRows(siteId, [row.id], db),
     latestGeneration(siteId, row.id, 'tldr', db),
     revisionCount(siteId, row.id, db),
     siteTopics(siteId, db),
+    siteSubtopics(siteId, db),
     userNames(siteId, [revision.createdBy, row.createdBy], db),
   ]);
   return {
@@ -90,6 +91,8 @@ export async function buildArticleDetail(siteId: string, row: ArticleRow, now: D
     slugLocked: row.firstPublishedAt !== null,
     status: row.status,
     topic: row.topic,
+    subtopic: row.subtopic,
+    aiGenerated: row.aiGenerated,
     // The byline is the author's current display name (owner decision 2026-11-09), not a stored copy.
     bylineName: names.get(row.createdBy) ?? row.bylineName,
     isFeatured: row.isFeatured,
@@ -110,6 +113,7 @@ export async function buildArticleDetail(siteId: string, row: ArticleRow, now: D
     revisionCount: revCount,
     formats: buildChips({ article: row, revision, rows, latestTldrGeneration: gen, now }),
     topics,
+    subtopics,
     publicUrl: row.status === 'published' ? publicUrlFor(row.slug) : null,
   };
 }

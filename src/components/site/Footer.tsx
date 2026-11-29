@@ -7,6 +7,7 @@ import { useRef } from 'react';
 import { Icon } from '@/components/design/Icon';
 import type { SiteViewModel } from '@/lib/view-models';
 
+import { archiveHref } from './archive/archive-model';
 import { useAsciiHand } from './AsciiHand';
 import { NewsletterForm } from './NewsletterForm';
 
@@ -54,6 +55,19 @@ export function Footer({ site }: FooterProps) {
                       <button type="button" onClick={() => router.push('/archive?topic=' + encodeURIComponent(t))}>
                         {t}
                       </button>
+                      {site.subtopics.some((s) => s.topic === t) ? (
+                        <ul className="ft-subtopics" aria-label={t + ' sub-topics'}>
+                          {site.subtopics
+                            .filter((s) => s.topic === t)
+                            .map((s) => (
+                              <li key={s.subtopic}>
+                                <button type="button" onClick={() => router.push(archiveHref(t, s.subtopic))}>
+                                  {s.subtopic}
+                                </button>
+                              </li>
+                            ))}
+                        </ul>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

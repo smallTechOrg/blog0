@@ -7,6 +7,8 @@ export interface EditorFields {
   dek: string;
   bodyMd: string;
   topic: string;
+  subtopic: string;
+  aiGenerated: boolean;
   slug: string;
   bylineName: string;
   isFeatured: boolean;
@@ -18,7 +20,7 @@ export interface EditorFields {
 export type FieldPatch = Omit<UpdateArticleRequest, 'baseRevisionId'>;
 
 const KEYS: Array<keyof EditorFields> = [
-  'title', 'dek', 'bodyMd', 'topic', 'slug', 'isFeatured', 'featuredRank', 'inProgress', 'mediaOnly',
+  'title', 'dek', 'bodyMd', 'topic', 'subtopic', 'aiGenerated', 'slug', 'isFeatured', 'featuredRank', 'inProgress', 'mediaOnly',
 ]; // not bylineName: it is the author's display name, never sent (owner decision 2026-11-09)
 
 export function fieldsFrom(a: ArticleDetailDto): EditorFields {
@@ -27,6 +29,8 @@ export function fieldsFrom(a: ArticleDetailDto): EditorFields {
     dek: a.currentRevision.dek,
     bodyMd: a.currentRevision.bodyMd,
     topic: a.topic,
+    subtopic: a.subtopic,
+    aiGenerated: a.aiGenerated,
     slug: a.slug,
     bylineName: a.bylineName,
     isFeatured: a.isFeatured,

@@ -19,7 +19,7 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ArchivePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { topic } = await searchParams;
+  const { topic, sub } = await searchParams;
   const posts = await listPublishedPostCards();
-  return <ArchiveList posts={posts} topic={topicFromQuery(topic)} />;
+  return <ArchiveList posts={posts} topic={topicFromQuery(topic)} subtopic={topicFromQuery(sub)} />;
 }

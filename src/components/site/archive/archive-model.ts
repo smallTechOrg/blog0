@@ -76,13 +76,26 @@ export function archiveTopics(posts: readonly PostCardViewModel[]): string[] {
   return seen;
 }
 
-export function filterArchive(posts: readonly PostCardViewModel[], topic: string | null): PostCardViewModel[] {
-  return topic ? posts.filter((p) => p.topic === topic) : posts.slice();
+/** Sub-topics (SMA-64) the published articles of `topic` carry, in order of first appearance, once each. */
+export function archiveSubtopics(posts: readonly PostCardViewModel[], topic: string | null): string[] {
+  if (!topic) return [];
+  const seen: string[] = [];
+  for (const p of posts) {
+    const s = p.subtopic.trim();
+    if (p.topic === topic && s && !seen.includes(s)) seen.push(s);
+  }
+  return seen;
+}
+
+export function filterArchive(posts: readonly PostCardViewModel[], topic: string | null, subtopic: string | null = null): PostCardViewModel[] {
+  const inTopic = topic ? posts.filter((p) => p.topic === topic) : posts.slice();
+  return topic && subtopic ? inTopic.filter((p) => p.subtopic === subtopic) : inTopic;
 }
 
 /** The design's header line: "N articles[ in Topic], newest first." */
-export function archiveSummary(count: number, topic: string | null): string {
-  return count + (count === 1 ? ' article' : ' articles') + (topic ? ' in ' + topic : '') + ', newest first.';
+export function archiveSummary(count: number, topic: string | null, subtopic: string | null = null): string {
+  const where = topic ? ' in ' + topic + (subtopic ? ' › ' + subtopic : '') : '';
+  return count + (count === 1 ? ' article' : ' articles') + where + ', newest first.';
 }
 
 /** Reads `?topic=` from Next's searchParams: first value, trimmed; blank or over-long → null. */
@@ -95,6 +108,7 @@ export function topicFromQuery(value: string | string[] | undefined): string | n
 }
 
 /** The archive address for a topic (null → all topics). */
-export function archiveHref(topic: string | null): string {
-  return topic ? '/archive?topic=' + encodeURIComponent(topic) : '/archive';
+export function archiveHref(topic: string | null, subtopic: string | null = null): string {
+  if (!topic) return '/archive';
+  return '/archive?topic=' + encodeURIComponent(topic) + (subtopic ? '&sub=' + encodeURIComponent(subtopic) : '');
 }

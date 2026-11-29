@@ -5,13 +5,13 @@ import type { ArticleDetailDto } from '@/lib/api/dto';
 
 function article(over: Partial<ArticleDetailDto> = {}, rev: Partial<ArticleDetailDto['currentRevision']> = {}): ArticleDetailDto {
   return {
-    id: 'a1', slug: 'hello-world', slugLocked: false, status: 'draft', topic: 'AI', bylineName: 'Sai',
+    id: 'a1', slug: 'hello-world', slugLocked: false, status: 'draft', topic: 'AI', subtopic: '', aiGenerated: false, bylineName: 'Sai',
     isFeatured: false, featuredRank: null, inProgress: false, mediaOnly: false, firstPublishedAt: null, lastPublishedAt: null,
     currentRevision: {
       id: 'r1', number: 1, createdAt: '2026-10-12T10:00:00Z', createdBy: 'Sai',
       title: 'Hello world', dek: 'A dek', bodyMd: 'Body text here.', wordCount: 3, eligibleSentenceCount: 0, ...rev,
     },
-    publishedRevisionId: null, revisionCount: 1, formats: [], topics: ['AI'], publicUrl: null, ...over,
+    publishedRevisionId: null, revisionCount: 1, formats: [], topics: ['AI'], subtopics: [], publicUrl: null, ...over,
   };
 }
 

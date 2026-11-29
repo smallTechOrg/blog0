@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
+import { opensDeckByDefault } from '@/components/reader/article-address';
 import { ArticleView, type ArticleInitialMode } from '@/components/reader/ArticleView';
 import { JsonLd } from '@/components/site/JsonLd';
 import { viewerIsSignedIn } from '@/server/auth/viewer';
@@ -17,6 +18,7 @@ import { loadArticlePage } from '@/server/public/page-data';
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export function articleRoute(initialMode: ArticleInitialMode) {
@@ -27,10 +29,13 @@ export function articleRoute(initialMode: ArticleInitialMode) {
       const { slug } = await params;
       return articleRouteMetadata(await loadArticlePage(slug), initialMode === 'tldr' ? 'tldr' : 'read');
     },
-    async Page({ params }: Props) {
+    async Page({ params, searchParams }: Props) {
       const { slug } = await params;
       const page = await loadArticlePage(slug);
       if (!page) notFound();
+      // SMA-65: TLDR is the default — the plain address opens the deck when there is one (?read asks for Read).
+      const mode: ArticleInitialMode =
+        initialMode === 'read' && opensDeckByDefault(page.article.deck != null, (await searchParams) ?? {}) ? 'tldr' : initialMode;
       const nonce = (await headers()).get('x-nonce') ?? undefined;
       // SMA-51: a signed-in author/admin gets an Edit button; nobody else ever sees the article id.
       const editHref = (await viewerIsSignedIn()) ? `/admin/articles/${page.articleId}` : undefined;
@@ -38,7 +43,7 @@ export function articleRoute(initialMode: ArticleInitialMode) {
       return (
         <>
           <JsonLd data={articleStructuredData(page)} nonce={nonce} />
-          <ArticleView article={page.article} initialMode={initialMode} brand={page.site.wordmark} editHref={editHref} />
+          <ArticleView article={page.article} initialMode={mode} brand={page.site.wordmark} editHref={editHref} />
         </>
       );
     },

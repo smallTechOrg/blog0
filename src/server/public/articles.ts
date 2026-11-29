@@ -137,6 +137,8 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       id: article.id,
       slug: article.slug,
       topic: article.topic,
+      subtopic: article.subtopic,
+      aiGenerated: article.aiGenerated,
       // The author's current display name: renaming the user renames every byline (owner decision
       // 2026-11-09); article.byline_name is only the name at creation.
       bylineName: appUser.displayName,
@@ -188,6 +190,8 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       title: row.title,
       dek: row.dek,
       topic: row.topic,
+      subtopic: row.subtopic,
+      aiGenerated: row.aiGenerated,
       bylineName: row.bylineName,
       publishedLabel: fmtDate(publishedAt, site.timezone),
       updatedLabel: null, // revision history (content_updated_at label) is deferred
@@ -254,6 +258,8 @@ export async function publishedCards(): Promise<PublishedCard[]> {
       id: article.id,
       slug: article.slug,
       topic: article.topic,
+      subtopic: article.subtopic,
+      aiGenerated: article.aiGenerated,
       inProgress: article.inProgress,
       mediaOnly: article.mediaOnly,
       isFeatured: article.isFeatured,
@@ -284,6 +290,8 @@ export async function publishedCards(): Promise<PublishedCard[]> {
         title: r.title,
         dek: r.dek,
         topic: r.topic,
+        subtopic: r.subtopic,
+        aiGenerated: r.aiGenerated,
         publishedLabel: fmtDate(firstPublishedAt, site.timezone),
         inProgress: r.inProgress,
         mediaOnly: r.mediaOnly,
