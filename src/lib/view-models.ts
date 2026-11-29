@@ -16,6 +16,8 @@ export interface SiteViewModel {
   /** Phase 7: the consent line under the footer form (recorded on every signup). */
   newsletterConsentText: string;
   topics: string[];
+  /** SMA-64: the (topic, sub-topic) pairs the published articles carry — listed under their topic in the footer. */
+  subtopics: Array<{ topic: string; subtopic: string }>;
   year: number;
 }
 
@@ -39,6 +41,10 @@ export interface ArticleViewModel {
   title: string;
   dek: string;
   topic: string;
+  /** SMA-64: optional second level under the topic ('' when none). */
+  subtopic: string;
+  /** SMA-70: the writer marked the article AI-generated — readers see a label. */
+  aiGenerated: boolean;
   bylineName: string;
   publishedLabel: string; // fmtDate(first_published_at, site tz) e.g. "8 Sep 2026"
   updatedLabel: string | null; // publication-record (Frozen — not scheduled): always null
@@ -59,6 +65,8 @@ export interface PostCardViewModel {
   title: string;
   dek: string;
   topic: string;
+  subtopic: string;
+  aiGenerated: boolean;
   publishedLabel: string;
   inProgress: boolean;
   mediaOnly?: boolean;
@@ -83,7 +91,7 @@ export interface SiteRecordLike {
   newsletterConsentText: string;
 }
 
-export function siteViewModelFrom(site: SiteRecordLike, opts: { topics: string[]; year: number }): SiteViewModel {
+export function siteViewModelFrom(site: SiteRecordLike, opts: { topics: string[]; subtopics?: Array<{ topic: string; subtopic: string }>; year: number }): SiteViewModel {
   return {
     wordmark: site.wordmark,
     tagline: site.tagline,
@@ -99,6 +107,7 @@ export function siteViewModelFrom(site: SiteRecordLike, opts: { topics: string[]
     socialLinkedinUrl: site.socialLinkedinUrl || null,
     newsletterConsentText: site.newsletterConsentText,
     topics: opts.topics,
+    subtopics: opts.subtopics ?? [],
     year: opts.year,
   };
 }

@@ -67,6 +67,18 @@ export async function getHomeSections(sessionToken: string | null | undefined): 
   return { featured, latest, signedIn };
 }
 
+/** The (topic, sub-topic) pairs published articles carry (SMA-64), for the footer under each topic. */
+export async function publishedSubtopics(siteId: string): Promise<Array<{ topic: string; subtopic: string }>> {
+  const latest = max(article.firstPublishedAt);
+  const rows = await getDb()
+    .select({ topic: article.topic, subtopic: article.subtopic, latest })
+    .from(article)
+    .where(and(eq(article.siteId, siteId), eq(article.status, 'published'), ne(article.topic, ''), ne(article.subtopic, '')))
+    .groupBy(article.topic, article.subtopic)
+    .orderBy(desc(latest));
+  return rows.map((r) => ({ topic: r.topic, subtopic: r.subtopic }));
+}
+
 /** The topics the published articles actually carry, newest tag first, so the footer row can never
  *  advertise a section with nothing behind it (design TOPICS). */
 export async function publishedTopics(siteId: string): Promise<string[]> {

@@ -106,6 +106,16 @@ export async function siteTopics(siteId: string, db: Executor = getDb()): Promis
   return rows.map((r) => r.topic);
 }
 
+/** Existing sub-topics of the site, for the editor's suggestions (SMA-64). */
+export async function siteSubtopics(siteId: string, db: Executor = getDb()): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ subtopic: article.subtopic })
+    .from(article)
+    .where(and(eq(article.siteId, siteId), ne(article.subtopic, '')))
+    .orderBy(asc(article.subtopic));
+  return rows.map((r) => r.subtopic);
+}
+
 export async function formatRows(siteId: string, articleIds: string[], db: Executor = getDb()): Promise<ArticleFormatRow[]> {
   if (articleIds.length === 0) return [];
   return db

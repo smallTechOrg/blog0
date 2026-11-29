@@ -160,6 +160,7 @@ export async function createArticle(ctx: ActorContext, body: CreateArticleBody):
             siteId: ctx.siteId,
             slug,
             topic: body.topic ?? '',
+            subtopic: body.subtopic ?? '',
             bylineName: ctx.user.displayName,
             createdBy: ctx.user.id,
           })
@@ -211,6 +212,8 @@ export async function updateArticle(
 
       const patch: Partial<typeof article.$inferInsert> = {};
       if (body.topic !== undefined && body.topic !== row.topic) patch.topic = body.topic;
+      if (body.subtopic !== undefined && body.subtopic !== row.subtopic) patch.subtopic = body.subtopic;
+      if (body.aiGenerated !== undefined && body.aiGenerated !== row.aiGenerated) patch.aiGenerated = body.aiGenerated;
       if (body.isFeatured !== undefined && body.isFeatured !== row.isFeatured) patch.isFeatured = body.isFeatured;
       if (body.featuredRank !== undefined && body.featuredRank !== row.featuredRank) patch.featuredRank = body.featuredRank;
       if (body.inProgress !== undefined && body.inProgress !== row.inProgress) patch.inProgress = body.inProgress;

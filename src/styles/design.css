@@ -1221,6 +1221,9 @@ table.data td.neg { color: var(--accent-ink); }
 .arthead__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .arthead__tags .tag { margin-bottom: 0; }
 .tag--draft { background: var(--surface-2); color: var(--muted); }
+/* SMA-64 / SMA-70: the second-level topic and the AI-generated label */
+.tag--sub { background: transparent; color: var(--muted); border: 1px solid var(--border-strong); }
+.tag--ai { background: var(--surface-2); color: var(--accent-ink); border: 1px dashed var(--accent); }
 
 /* ============================================================
    Scale up
@@ -1301,3 +1304,7 @@ table.data td.neg { color: var(--accent-ink); }
 .editlink:hover { background: var(--surface-2); border-color: var(--accent); }
 .modebar .editlink { margin-left: auto; margin-right: 10px; }
 .tdeck__head .editlink { margin-left: 10px; }
+
+/* SMA-64: sub-topics listed under their topic in the footer, and the archive's second pill row */
+.ft-subtopics { margin: 0 0 4px; padding: 0 0 0 14px; list-style: none; font-size: 11.5px; line-height: 1.7; opacity: .8; }
+.archfilter--sub { margin-top: -6px; }

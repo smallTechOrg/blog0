@@ -186,6 +186,8 @@ export async function rssFeed(): Promise<string> {
     .select({
       slug: article.slug,
       topic: article.topic,
+      subtopic: article.subtopic,
+      aiGenerated: article.aiGenerated,
       bylineName: article.bylineName,
       firstPublishedAt: article.firstPublishedAt,
       lastPublishedAt: article.lastPublishedAt,
@@ -208,6 +210,8 @@ export async function rssFeed(): Promise<string> {
         title: r.title,
         dek: r.dek,
         topic: r.topic,
+        subtopic: r.subtopic,
+        aiGenerated: r.aiGenerated,
         bylineName: r.bylineName,
         articleUrl: base + '/p/' + r.slug,
         firstPublishedAt: r.firstPublishedAt as Date,

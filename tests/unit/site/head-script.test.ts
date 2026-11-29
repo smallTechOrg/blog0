@@ -68,3 +68,49 @@ describe('pre-paint theme + typing script', () => {
     expect(() => new Function('window', 'document', THEME_SCRIPT)(undefined, undefined)).not.toThrow();
   });
 });
+
+// SMA-68: until the visitor picks a theme with the toggle, the page follows the OS live.
+describe('live OS theme (SMA-68)', () => {
+  function runLive(opts: { dark: boolean; stored?: string }) {
+    const attrs: Record<string, string> = {};
+    const store: { value: string | null } = { value: opts.stored ?? null };
+    const listeners: Array<(e: { matches: boolean }) => void> = [];
+    const window = {
+      location: { pathname: '/x' },
+      localStorage: { getItem: () => store.value },
+      matchMedia: (q: string) => ({
+        matches: q.includes('reduced-motion') ? false : opts.dark,
+        addEventListener: (_: string, fn: (e: { matches: boolean }) => void) => {
+          if (q.includes('color-scheme')) listeners.push(fn);
+        },
+      }),
+      setTimeout: () => 0,
+    };
+    new Function('window', 'document', THEME_SCRIPT)(window, {
+      documentElement: { dataset: {}, setAttribute: (k: string, v: string) => (attrs[k] = v) },
+    });
+    return { attrs, store, listeners };
+  }
+
+  it('follows the OS when it flips, while nothing is stored', () => {
+    const r = runLive({ dark: false });
+    expect(r.attrs['data-theme']).toBe('light');
+    expect(r.listeners).toHaveLength(1);
+
+    r.listeners[0]({ matches: true });
+    expect(r.attrs['data-theme']).toBe('dark');
+    r.listeners[0]({ matches: false });
+    expect(r.attrs['data-theme']).toBe('light');
+  });
+
+  it('stops following the OS once the visitor has chosen (the stored choice wins, even if stored later)', () => {
+    const r = runLive({ dark: false });
+    r.store.value = 'light'; // the toggle stored a choice after load
+    r.listeners[0]({ matches: true });
+    expect(r.attrs['data-theme']).toBe('light');
+
+    const chosen = runLive({ dark: false, stored: 'dark' });
+    chosen.listeners[0]({ matches: false });
+    expect(chosen.attrs['data-theme']).toBe('dark');
+  });
+});

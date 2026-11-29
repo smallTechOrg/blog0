@@ -8,6 +8,7 @@ import { articleSubject } from '@/lib/share-links';
 import type { ArticleViewModel } from '@/lib/view-models';
 
 import { ArticleBody } from './ArticleBody';
+import { articleAddress } from './article-address';
 import { ArticleFoot } from './ArticleFoot';
 import { ListenView } from './ListenView';
 import { ModeBar } from './ModeBar';
@@ -38,31 +39,37 @@ export interface ArticleViewProps {
 
 export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK_BRAND, editHref }: ArticleViewProps) {
   const router = useRouter();
+  /* the deck's eyebrow: topic · sub-topic */
+  const tagLine = [a.topic, a.subtopic].filter(Boolean).join(' · ');
   const [mode, setMode] = useState<'read' | 'listen'>(initialMode === 'listen' && a.listen != null ? 'listen' : 'read');
   /* the deck is part of the address: /p/<slug>/tldr opens it, closing returns to /p/<slug> */
   const [deck, setDeck] = useState((initialMode === 'tldr' || a.mediaOnly) && a.deck != null);
 
   const listening = mode === 'listen';
   const base = '/p/' + a.slug;
-  const firstRun = useRef(true);
   useEffect(() => {
     if (a.mediaOnly) return; // a slideshow post keeps its one address, /p/<slug>
-    const want = deck ? base + '/tldr' : listening ? base + '/listen' : base;
-    if (firstRun.current) {
-      firstRun.current = false;
-      // A /tldr or /listen load without the published format falls back to Read at the plain
-      // address; a plain load never rewrites anything.
-      const path = window.location.pathname.replace(/\/$/, '');
-      if (path === want || !/\/(tldr|listen)$/.test(path)) return;
-    }
     try {
-      if (window.location.pathname !== want) {
-        window.history.replaceState(window.history.state, '', want + window.location.search);
-      }
+      const target = articleAddress({
+        base,
+        mode: deck ? 'deck' : listening ? 'listen' : 'read',
+        hasDeck: a.deck != null,
+        pathname: window.location.pathname,
+        search: window.location.search,
+      });
+      if (target) window.history.replaceState(window.history.state, '', target + window.location.hash);
     } catch {
       /* history unavailable (sandboxed frames) — the deck and the player still work */
     }
-  }, [deck, listening, base, a.mediaOnly]);
+  }, [deck, listening, base, a.mediaOnly, a.deck]);
+
+  /* A shared paragraph link (…/p/<slug>#p-…) is for the paragraph: it opens Read, not the default deck. */
+  useEffect(() => {
+    // The fragment is invisible to the server, so this can only be decided after hydration (once).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (initialMode === 'tldr' && /^#p-/.test(window.location.hash) && !/\/tldr\/?$/.test(window.location.pathname)) setDeck(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* one share surface for the page: paragraphs, selections and Share article */
   const sharing = useShare(brand);
@@ -91,7 +98,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
           key={a.slug + '-deck'}
           slides={slides}
           title={a.title}
-          tag={a.topic}
+          tag={tagLine}
           meta={a.publishedLabel}
           shareLink={a.articleUrl}
           brand={brand}
@@ -138,6 +145,8 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             title={a.title}
             dek={a.dek}
             topic={a.topic}
+            subtopic={a.subtopic}
+            aiGenerated={a.aiGenerated}
             bylineName={a.bylineName}
             dateLabel={a.publishedLabel}
             inProgress={a.inProgress}
@@ -150,7 +159,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             key={a.slug + '-deck'}
             slides={slides}
             title={a.title}
-            tag={a.topic}
+            tag={tagLine}
             meta={a.publishedLabel + ' · ' + a.times.read + ' min read'}
             shareLink={a.deck.shareUrl}
             brand={brand}

@@ -8,7 +8,7 @@ import { Icon } from '@/components/design/Icon';
 import { cx } from '@/components/design/motion';
 import type { PostCardViewModel } from '@/lib/view-models';
 
-import { archiveHref, archiveSummary, archiveTopics, filterArchive, groupByMonth, rowDate } from './archive-model';
+import { archiveHref, archiveSubtopics, archiveSummary, archiveTopics, filterArchive, groupByMonth, rowDate } from './archive-model';
 
 /* ============================================================
    Archive (design `Archive`): header line, topic pills (a real filter —
@@ -21,30 +21,35 @@ export interface ArchiveListProps {
   posts: PostCardViewModel[];
   /** From `?topic=` (already sanitised), or null for all topics. */
   topic: string | null;
+  /** From `?sub=` (SMA-64): only meaningful with a topic. */
+  subtopic?: string | null;
 }
 
-export function ArchiveList({ posts, topic: initialTopic }: ArchiveListProps) {
+export function ArchiveList({ posts, topic: initialTopic, subtopic: initialSub = null }: ArchiveListProps) {
   const router = useRouter();
   // The pill applies at once; back/forward or a footer topic link re-renders the page with a
-  // new `?topic=`, which then wins (state adjusted during render, not in an effect).
-  const [picked, setPicked] = useState<{ topic: string | null; from: string | null }>({ topic: initialTopic, from: initialTopic });
-  if (picked.from !== initialTopic) setPicked({ topic: initialTopic, from: initialTopic });
-  const topic = picked.from === initialTopic ? picked.topic : initialTopic;
+  // new `?topic=`/`?sub=`, which then wins (state adjusted during render, not in an effect).
+  const fromKey = `${initialTopic ?? ''}\u0000${initialSub ?? ''}`;
+  const [picked, setPicked] = useState<{ topic: string | null; sub: string | null; from: string }>({ topic: initialTopic, sub: initialSub, from: fromKey });
+  if (picked.from !== fromKey) setPicked({ topic: initialTopic, sub: initialSub, from: fromKey });
+  const topic = picked.from === fromKey ? picked.topic : initialTopic;
+  const subtopic = topic ? (picked.from === fromKey ? picked.sub : initialSub) : null;
 
   const topics = archiveTopics(posts);
-  const shown = filterArchive(posts, topic);
+  const subtopics = archiveSubtopics(posts, topic);
+  const shown = filterArchive(posts, topic, subtopic);
   const groups = groupByMonth(shown);
 
-  function choose(next: string | null): void {
-    setPicked({ topic: next, from: initialTopic });
-    router.replace(archiveHref(next), { scroll: false });
+  function choose(next: string | null, nextSub: string | null = null): void {
+    setPicked({ topic: next, sub: nextSub, from: fromKey });
+    router.replace(archiveHref(next, nextSub), { scroll: false });
   }
 
   return (
     <main className="col">
       <header className="pagehead">
         <h1>Archive</h1>
-        <p aria-live="polite">{archiveSummary(shown.length, topic)}</p>
+        <p aria-live="polite">{archiveSummary(shown.length, topic, subtopic)}</p>
       </header>
       {topics.length ? (
         <div className="archfilter" role="group" aria-label="Filter by topic">
@@ -52,6 +57,18 @@ export function ArchiveList({ posts, topic: initialTopic }: ArchiveListProps) {
             const on = topic === o.v;
             return (
               <button key={o.label} type="button" className={cx('topicpill', on && 'is-on')} aria-pressed={on} onClick={() => choose(o.v)}>
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {subtopics.length ? (
+        <div className="archfilter archfilter--sub" role="group" aria-label="Filter by sub-topic">
+          {[{ label: 'All of ' + topic, v: null as string | null }, ...subtopics.map((s) => ({ label: s, v: s as string | null }))].map((o) => {
+            const on = subtopic === o.v;
+            return (
+              <button key={o.label} type="button" className={cx('topicpill', on && 'is-on')} aria-pressed={on} onClick={() => choose(topic, o.v)}>
                 {o.label}
               </button>
             );

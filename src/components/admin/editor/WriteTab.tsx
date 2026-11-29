@@ -97,6 +97,23 @@ export function WriteTab({ article, fields, onField, dateLabel, timeZone }: Writ
             ))}
           </datalist>
         </label>
+        <label className="admin-field writetab__subtopic">
+          <span className="admin-label">
+            Sub-topic <span className="admin-faint">(optional)</span>
+          </span>
+          <input
+            className="admin-input"
+            value={fields.subtopic}
+            list={`subtopics-${id}`}
+            maxLength={ARTICLE_LIMITS.subtopic}
+            onChange={(e) => onField('subtopic', e.target.value)}
+          />
+          <datalist id={`subtopics-${id}`}>
+            {article.subtopics.map((t) => (
+              <option key={t} value={t} />
+            ))}
+          </datalist>
+        </label>
       </div>
 
       <details className="settings">
@@ -168,6 +185,14 @@ export function WriteTab({ article, fields, onField, dateLabel, timeZone }: Writ
               onChange={(e) => onField('inProgress', e.target.checked)}
             />
             Show ‘Draft — in progress’ badge
+          </label>
+          <label className="admin-check">
+            <input
+              type="checkbox"
+              checked={fields.aiGenerated}
+              onChange={(e) => onField('aiGenerated', e.target.checked)}
+            />
+            AI-generated — readers see an ‘AI-generated’ label on this article
           </label>
           <label className="admin-check">
             <input
@@ -259,6 +284,8 @@ export function WriteTab({ article, fields, onField, dateLabel, timeZone }: Writ
               dek={fields.dek}
               bodyMd={fields.bodyMd}
               topic={fields.topic}
+              subtopic={fields.subtopic}
+              aiGenerated={fields.aiGenerated}
               bylineName={article.bylineName}
               inProgress={fields.inProgress}
               dateLabel={dateLabel}

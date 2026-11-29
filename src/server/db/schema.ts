@@ -211,6 +211,10 @@ export const article = pgTable(
     slugIsCustom: boolean('slug_is_custom').notNull().default(false),
     status: text('status', { enum: ARTICLE_STATUSES }).notNull().default('draft'),
     topic: text('topic').notNull().default(''),
+    // SMA-64: an optional second level under the topic (free text, not compulsory).
+    subtopic: text('subtopic').notNull().default(''),
+    // SMA-70: the writer marked this article as AI-generated; readers see a label.
+    aiGenerated: boolean('ai_generated').notNull().default(false),
     bylineName: text('byline_name').notNull(),
     createdBy: uuid('created_by')
       .notNull()

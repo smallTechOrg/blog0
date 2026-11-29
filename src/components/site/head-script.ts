@@ -1,7 +1,8 @@
 // The root layout's pre-paint script (spec/ui.md §1 rule 4), kept in its own module so a unit test
 // can run it against a fake window/document.
 //
-// Theme (divergence 16): a stored 'light'|'dark' choice wins, otherwise the OS preference.
+// Theme (divergence 16, SMA-68): a stored 'light'|'dark' choice wins, otherwise the OS preference —
+// and, until the visitor picks one with the toggle, the page follows the OS live (it flips when the OS does).
 // Typing (UI review 2026-10-20; SMA-25 adds /p/<slug>): every load of /, /archive, /about or an
 // article's Read page without reduced motion marks
 // `data-typing`, so additions.css keeps the page's text unpainted until PageTyper takes over
@@ -10,6 +11,9 @@
 export const THEME_SCRIPT = `(function(){try{var w=window,d=document.documentElement,t=null;try{t=w.localStorage.getItem('blog0.theme')}catch(e){}
 if(t!=='light'&&t!=='dark'){t=w.matchMedia&&w.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
 d.setAttribute('data-theme',t);
+try{var mq=w.matchMedia&&w.matchMedia('(prefers-color-scheme: dark)');
+if(mq&&mq.addEventListener){mq.addEventListener('change',function(e){var s=null;try{s=w.localStorage.getItem('blog0.theme')}catch(x){}
+if(s==='light'||s==='dark')return;d.setAttribute('data-theme',e.matches?'dark':'light')})}}catch(e){}
 var reduce=!!(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches);
 var p=w.location.pathname.replace(/\\/+$/,'')||'/';
 if(!reduce&&(p==='/'||p==='/archive'||p==='/about'||/^\\/p\\/[^/]+$/.test(p))){d.dataset.typing='1';w.setTimeout(function(){d.setAttribute('data-typer','')},2500)}

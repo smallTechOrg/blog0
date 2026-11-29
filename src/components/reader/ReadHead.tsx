@@ -11,6 +11,10 @@ export interface ReadHeadProps {
   title: string;
   dek: string;
   topic: string;
+  /** SMA-64: optional second tag after the topic. */
+  subtopic?: string;
+  /** SMA-70: shows the 'AI-generated' label. */
+  aiGenerated?: boolean;
   bylineName: string;
   /** Already formatted, e.g. "8 Sep 2026" (`fmtDate`). The preview passes its own label. */
   dateLabel: string;
@@ -18,12 +22,14 @@ export interface ReadHeadProps {
   inProgress?: boolean;
 }
 
-export function ReadHead({ title, dek, topic, bylineName, dateLabel, inProgress }: ReadHeadProps) {
+export function ReadHead({ title, dek, topic, subtopic, aiGenerated, bylineName, dateLabel, inProgress }: ReadHeadProps) {
   return (
     <header className="readhead">
       <div className="readhead__top">
         <div className="arthead__tags" style={{ margin: 0 }}>
           {topic ? <span className="tag">{topic}</span> : null}
+          {subtopic ? <span className="tag tag--sub">{subtopic}</span> : null}
+          {aiGenerated ? <span className="tag tag--ai">AI-generated</span> : null}
           {inProgress ? <span className="tag tag--draft">Draft — in progress</span> : null}
         </div>
         <div className="readhead__by">

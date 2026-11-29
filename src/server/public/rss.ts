@@ -20,6 +20,8 @@ export interface RssChannel {
 
 /** One published article: the article view-model fields the feed needs plus its dates. */
 export type RssItem = Pick<ArticleViewModel, 'title' | 'dek' | 'topic' | 'bylineName' | 'articleUrl'> & {
+  subtopic?: string;
+  aiGenerated?: boolean;
   slug: string;
   firstPublishedAt: Date;
   /** Newest of last_published_at / content_updated_at (null when never republished or edited). */
@@ -64,6 +66,8 @@ function itemXml(item: RssItem): string {
   if (item.dek.trim() !== '') lines.push(el('description', item.dek));
   if (item.bylineName.trim() !== '') lines.push(el('dc:creator', item.bylineName));
   if (item.topic.trim() !== '') lines.push(el('category', item.topic));
+  if (item.subtopic && item.subtopic.trim() !== '') lines.push(el('category', item.subtopic));
+  if (item.aiGenerated) lines.push(el('category', 'AI-generated'));
   return `    <item>\n${lines.map((l) => '      ' + l).join('\n')}\n    </item>`;
 }
 

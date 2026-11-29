@@ -11,6 +11,7 @@ import { SLUG_RE } from './slug';
 const title = z.string().trim().min(1, 'Title is required.').max(MAX.title);
 const dek = z.string().trim().max(MAX.dek);
 const topic = z.string().trim().max(MAX.topic);
+const subtopic = z.string().trim().max(MAX.subtopic);
 const bodyMd = z.string().max(MAX.body);
 const id = z.string().trim().min(1).max(64);
 
@@ -24,6 +25,7 @@ export const createArticleBody = z.object({
   title,
   dek: dek.optional(),
   topic: topic.optional(),
+  subtopic: subtopic.optional(),
   bodyMd: bodyMd.optional(),
 });
 
@@ -33,6 +35,8 @@ export const updateArticleBody = z.object({
   dek: dek.optional(),
   bodyMd: bodyMd.optional(),
   topic: topic.optional(),
+  subtopic: subtopic.optional(),
+  aiGenerated: z.boolean().optional(),
   slug: z
     .string()
     .trim()

@@ -21,12 +21,14 @@ export interface LivePreviewProps {
   dek: string;
   bodyMd: string;
   topic: string;
+  subtopic: string;
+  aiGenerated: boolean;
   bylineName: string;
   inProgress: boolean;
   dateLabel: string;
 }
 
-export function LivePreview({ title, dek, bodyMd, topic, bylineName, inProgress, dateLabel }: LivePreviewProps) {
+export function LivePreview({ title, dek, bodyMd, topic, subtopic, aiGenerated, bylineName, inProgress, dateLabel }: LivePreviewProps) {
   const [result, setResult] = useState<PreviewResultDto | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +111,8 @@ export function LivePreview({ title, dek, bodyMd, topic, bylineName, inProgress,
           title={title || 'Untitled'}
           dek={dek}
           topic={topic}
+          subtopic={subtopic}
+          aiGenerated={aiGenerated}
           bylineName={bylineName}
           dateLabel={dateLabel}
           inProgress={inProgress}
