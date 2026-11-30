@@ -23,6 +23,8 @@ export interface ModeCapsuleProps {
   /** SMA-91: `false` for an HTML-only article (no Read body) — the Read tab is hidden, and so is a
    *  TLDR without a deck (there is no text to summarise). */
   hasRead?: boolean;
+  /** The article's default mode (what /p/<slug> opens): shown first; the others keep their order. */
+  first?: ReaderMode;
 }
 
 const MODES: Array<[ReaderMode, string, IconName]> = [
@@ -41,10 +43,11 @@ const MISSING: Record<ReaderMode, { title: string; aria: string }> = {
 };
 
 /** The Read / TLDR / Listen capsule (design `.modes.modes--timed`). Place inside `.modedock`. */
-export function ModeCapsule({ active, times, onPick, className, enabled, hasHtml = false, hasRead = true }: ModeCapsuleProps) {
+export function ModeCapsule({ active, times, onPick, className, enabled, hasHtml = false, hasRead = true, first }: ModeCapsuleProps) {
+  const order = first ? [...MODES.filter(([k]) => k === first), ...MODES.filter(([k]) => k !== first)] : MODES;
   return (
     <div className={cx('modes', className, 'modes--timed')} role="tablist" aria-label="How to take this in">
-      {MODES.filter(([key]) => (key !== 'listen' || times.listen != null) && (key !== 'html' || hasHtml) && (key !== 'read' || hasRead) && (key !== 'tldr' || hasRead || times.tldr != null)).map(([key, label, icon]) => {
+      {order.filter(([key]) => (key !== 'listen' || times.listen != null) && (key !== 'html' || hasHtml) && (key !== 'read' || hasRead) && (key !== 'tldr' || hasRead || times.tldr != null)).map(([key, label, icon]) => {
         const on = active === key;
         if (key === 'html') {
           return (

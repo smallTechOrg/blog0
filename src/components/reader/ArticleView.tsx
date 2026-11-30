@@ -71,6 +71,8 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
     else router.push('/');
   }
 
+  /* the article's default mode leads the mode switcher */
+  const firstMode: ReaderMode = a.plainMode === 'deck' ? 'tldr' : a.plainMode;
   const listening = mode === 'listen';
   /* SMA-91: the interactive explainer replaces the Read column, like Listen */
   const exploring = mode === 'html' && a.html != null;
@@ -194,6 +196,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
                   }
             }
             htmlOnly={htmlOnly}
+            firstMode={firstMode}
             onHtml={
               a.html
                 ? (hash?: string) => {
@@ -315,7 +318,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
       {deck || !hasChoice ? null : (
         // types with the page head (data-type-early), not after the whole article
         <div className="modedock" data-type-early="">
-          <ModeCapsule active={listening ? 'listen' : exploring ? 'html' : 'read'} times={a.times} onPick={pickMode} hasHtml={a.html != null} hasRead={!htmlOnly} />
+          <ModeCapsule active={listening ? 'listen' : exploring ? 'html' : 'read'} times={a.times} onPick={pickMode} hasHtml={a.html != null} hasRead={!htmlOnly} first={firstMode} />
         </div>
       )}
     </main>

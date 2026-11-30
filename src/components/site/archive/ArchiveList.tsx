@@ -88,8 +88,18 @@ export function ArchiveList({ posts, topic: initialTopic, subtopic: initialSub =
                 <span className="meta">{rowDate(it.publishedLabel)}</span>
                 <span className="t">{it.title}</span>
               </Link>
-              {/* SMA-95: every mode the post has, as links — even just one (a slideshow post is its deck) */}
-              {!it.mediaOnly ? (
+              {/* SMA-95: every mode the post has, as links — even just one (a slideshow post: TLDR only) */}
+              {it.mediaOnly ? (
+                it.times.tldr != null ? (
+                  <div className="quick quick--row">
+                    <Link className="quick__btn" href={'/p/' + it.slug} aria-label={'Summary of ' + it.title + ' — ' + it.times.tldr + ' min'}>
+                      <Icon name="bolt" size={14} />
+                      <span>TLDR</span>
+                      <span className="quick__d">{it.times.tldr + ' min'}</span>
+                    </Link>
+                  </div>
+                ) : null
+              ) : (
                 <div className="quick quick--row">
                   {it.times.read != null ? (
                     <Link className="quick__btn" href={modeHref(it.slug, 'read', it.plainMode)} aria-label={'Read ' + it.title + ' — ' + it.times.read + ' min'}>
@@ -120,7 +130,7 @@ export function ArchiveList({ posts, topic: initialTopic, subtopic: initialSub =
                     </Link>
                   ) : null}
                 </div>
-              ) : null}
+              )}
             </div>
           ))}
         </section>

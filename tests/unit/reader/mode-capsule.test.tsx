@@ -26,6 +26,14 @@ describe('ModeCapsule', () => {
     expect(html).not.toContain('Listen'); // no recording → no Listen tab (SMA-41)
   });
 
+  it("puts the article's default mode first and keeps the others in order", () => {
+    const labels = (html: string) => [...html.matchAll(/<span class="mode__t">([^<]+)<\/span>/g)].map((m) => m[1]);
+    const times = { read: 4, tldr: 1, listen: 2 };
+    expect(labels(renderToStaticMarkup(<ModeCapsule active="read" times={times} hasHtml onPick={noop} />))).toEqual(['Read', 'TLDR', 'Listen', 'HTML']);
+    expect(labels(renderToStaticMarkup(<ModeCapsule active="html" times={times} hasHtml first="html" onPick={noop} />))).toEqual(['HTML', 'Read', 'TLDR', 'Listen']);
+    expect(labels(renderToStaticMarkup(<ModeCapsule active="read" times={times} hasHtml first="tldr" onPick={noop} />))).toEqual(['TLDR', 'Read', 'Listen', 'HTML']);
+  });
+
   it('takes an extra class and disables a timed mode that cannot be opened from here', () => {
     const html = renderToStaticMarkup(
       <ModeCapsule className="modes--deck" active="tldr" times={{ read: 4, tldr: 1, listen: 2 }} enabled={{ read: false }} onPick={noop} />,

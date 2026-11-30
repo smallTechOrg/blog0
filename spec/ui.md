@@ -213,7 +213,9 @@ disabled tab).
   a reload, a new tab) the rules above hold. The `.modedock` capsule is shown only when at least
   two modes are usable (Read with a body, a published deck, a recording, HTML). Cards on Home and
   rows in the Archive show every mode the post has — Read · N min, TLDR, Listen, HTML ·
-  interactive — even when there is only one (a slideshow post has no row). Read minutes on cards are estimated
+  interactive — even when there is only one (a slideshow post shows TLDR). In the article's mode
+  switcher (the docked capsule and the deck's foot) the default mode comes first; the rest keep the
+  order Read, TLDR, Listen, HTML. Read minutes on cards are estimated
   from the published Markdown (`estimateReadMinutes`). Navigation origin: `components/site/nav-origin.ts`.
 - **Default mode per article** (`article.opens_in`, `src/lib/opens-in.ts`): what the plain address
   `/p/<slug>` opens. The writer picks it in Write → Settings → "Opens in": Automatic (default) —

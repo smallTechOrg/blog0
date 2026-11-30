@@ -51,8 +51,9 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
   const excerptDelay = Math.min(dekDelay(p.title), 700);
   const cls = variant === 'card' ? 'fcard' : variant === 'card-lead' ? 'fcard fcard--lead' : 'post';
   /* SMA-95: every way into the post — Read, TLDR, Listen, HTML — even when there is just one, so a
-     card always says what the post is. A slideshow post is its deck: no row. */
-  const hasQuick = !p.mediaOnly && (p.times.read != null || p.times.tldr != null || p.times.listen != null || p.hasHtml);
+     card always says what the post is. A slideshow post is its deck: TLDR only. */
+  const only = p.mediaOnly ? { read: null, tldr: p.times.tldr, listen: null, html: false } : { ...p.times, html: p.hasHtml };
+  const hasQuick = only.read != null || only.tldr != null || only.listen != null || only.html;
 
   const [state, setState] = useState<Record<SummaryMode, QuickState>>({ tldr: 'idle', listen: 'idle' });
   const [deck, setDeck] = useState<PublicTldrDto | null>(null);
@@ -135,16 +136,16 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
           beat as the excerpt, so the card assembles as one thing */}
       {hasQuick ? (
         <Dek tag="div" className="quick" delay={excerptDelay}>
-          {p.times.read != null ? (
+          {only.read != null ? (
             <Link className="quick__btn" href={modeHref(p.slug, 'read', p.plainMode)} aria-label={'Read ' + p.title + ' — ' + p.times.read + ' min'}>
               <Icon name="text" size={14} />
               <span>Read</span>
               <span className="quick__d">{p.times.read + ' min'}</span>
             </Link>
           ) : null}
-          {p.times.tldr != null ? quickButton('tldr', p.times.tldr) : null}
-          {p.times.listen != null ? quickButton('listen', p.times.listen) : null}
-          {p.hasHtml ? (
+          {only.tldr != null ? quickButton('tldr', only.tldr) : null}
+          {only.listen != null ? quickButton('listen', only.listen) : null}
+          {only.html ? (
             <Link className="quick__btn" href={'/p/' + p.slug + '/html'} aria-label={p.title + ' — HTML, interactive'}>
               <Icon name="pointer" size={14} />
               <span>HTML</span>
