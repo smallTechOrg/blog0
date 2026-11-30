@@ -218,9 +218,12 @@ disabled tab).
 - **Default mode per article** (`article.opens_in`, `src/lib/opens-in.ts`): what the plain address
   `/p/<slug>` opens. The writer picks it in Write → Settings → "Opens in": Automatic (default) —
   HTML when it is published, else the TLDR deck, else Read — or TLDR, Read, HTML, Listen. A pick
-  that isn't published falls back to Automatic. Every mode keeps its own address (`/tldr`,
-  `/listen`, `/html`, `?read` when the plain address opens something else); card and archive Read
-  links use `?read` in that case. This generalises SMA-65 (TLDR first) with HTML ahead of it.
+  that isn't published falls back to Automatic. Every mode has its own path — `/p/<slug>/read`,
+  `/tldr`, `/listen`, `/html` — and the default mode also shows at the plain address (switching to
+  it returns there). Card and archive links use the plain address for the default mode and the path
+  for the others. The legacy `/p/<slug>?read` answers 308 → `/p/<slug>/read` (other query params
+  kept; src/proxy.ts). The canonical URL stays `/p/<slug>`. This generalises SMA-65 (TLDR first)
+  with HTML ahead of it.
 - **Authorship tag** (SMA-70, renamed): every article carries one — **AI-Crafted** when the writer
   ticks the flag (`ai_generated`), **Hand-Crafted** otherwise — on the article head, cards and as an RSS
   `<category>`.

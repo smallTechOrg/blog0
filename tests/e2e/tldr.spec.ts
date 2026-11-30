@@ -275,7 +275,7 @@ test.describe('golden path: paste → TLDR → publish → read', () => {
     j.publishedLines = afterMove;
   });
 
-  test('Publish → View live opens the TLDR deck (the default); ?read shows the Read view with title, body and published line', async () => {
+  test('Publish → View live opens the TLDR deck (the default); /read shows the Read view with title, body and published line', async () => {
     const { page, context, slug } = journey();
 
     await page.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -284,10 +284,10 @@ test.describe('golden path: paste → TLDR → publish → read', () => {
     await expect(viewLive).toBeVisible();
     const [live] = await Promise.all([context.waitForEvent('page'), viewLive.click()]);
     await live.waitForLoadState();
-    // SMA-65: the plain article address opens the TLDR deck first; ?read asks for the Read view
+    // SMA-65: the plain article address opens the TLDR deck first; /read is the Read view
     await expect(live).toHaveURL(new RegExp(`/p/${slug}$`));
     await expect(live.locator('.tdeck')).toBeVisible();
-    await live.goto(`/p/${slug}?read`);
+    await live.goto(`/p/${slug}/read`);
     await expect(live.locator('.tdeck')).toHaveCount(0);
     await expect(live.locator('.readhead h1')).toHaveAttribute('aria-label', TITLE);
     await expect(live.locator('.readhead .dek')).toHaveText(DEK);
@@ -300,7 +300,7 @@ test.describe('golden path: paste → TLDR → publish → read', () => {
 
   test('the article page links non-empty stylesheets that carry the deck styles', async () => {
     const { page, slug } = journey();
-    await page.goto(`/p/${slug}?read`);
+    await page.goto(`/p/${slug}/read`);
 
     const hrefs = await page
       .locator('link[rel="stylesheet"]')
@@ -319,9 +319,9 @@ test.describe('golden path: paste → TLDR → publish → read', () => {
     expect(bodies.some((b) => b.includes('.modedock'))).toBe(true);
   });
 
-  test('TLDR in the capsule plays the published deck at /p/<slug> (the default); reload keeps it; Esc closes to ?read', async () => {
+  test('TLDR in the capsule plays the published deck at /p/<slug> (the default); reload keeps it; Esc closes to /read', async () => {
     const { page, slug, publishedLines } = journey();
-    await page.goto(`/p/${slug}?read`);
+    await page.goto(`/p/${slug}/read`);
 
     await page.locator('.modedock').getByRole('tab', { name: /^TLDR — \d+ min$/ }).click();
 
@@ -359,7 +359,7 @@ test.describe('golden path: paste → TLDR → publish → read', () => {
 
     await page.keyboard.press('Escape');
     await expect(page.locator('.tdeck')).toBeHidden();
-    await expect(page).toHaveURL(new RegExp(`/p/${slug}\\?read$`)); // Read is explicit once the deck is closed
+    await expect(page).toHaveURL(new RegExp(`/p/${slug}/read$`)); // Read is explicit once the deck is closed
     await expect(page.locator('.modedock')).toBeVisible();
   });
 

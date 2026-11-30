@@ -70,6 +70,8 @@ describe('isTypeRoute', () => {
     expect(isTypeRoute('/p/humans-are-software')).toBe(true);
     expect(isTypeRoute('/p/humans-are-software/listen')).toBe(false);
     expect(isTypeRoute('/p/humans-are-software/tldr')).toBe(false);
+    expect(isTypeRoute('/p/humans-are-software/read')).toBe(true);
+    expect(isTypeRoute('/p/humans-are-software/html')).toBe(false);
     expect(isTypeRoute('/archive/extra')).toBe(false);
     expect(isTypeRoute('/privacy')).toBe(false);
   });

@@ -82,7 +82,7 @@ test.describe('designer mode: pnpm dev:design on embedded PGlite, no .env values
   });
 
   test('an article renders in Read view with every fixture deck line verbatim in its body', async ({ page }) => {
-    const res = await page.goto(`/p/${SLUG}?read`);
+    const res = await page.goto(`/p/${SLUG}/read`);
 
     expect(res?.status()).toBe(200);
     await expect(page.locator('.readhead')).toContainText(TITLE);

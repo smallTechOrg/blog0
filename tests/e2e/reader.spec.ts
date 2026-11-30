@@ -190,7 +190,7 @@ test.describe('reader site (blog0)', () => {
       await typesIn(page);
 
       // An article's Read page types in too (SMA-25); its TLDR route does not.
-      await page.goto(`/p/${SEEDED.humans.slug}?read`);
+      await page.goto(`/p/${SEEDED.humans.slug}/read`);
       await expect(page.locator('html')).toHaveAttribute('data-typing', '1');
       expect(await typingNow(page), 'Article types in').toBe(true);
       await typesIn(page);
@@ -213,7 +213,7 @@ test.describe('reader site (blog0)', () => {
   test('--faint text meets 4.5:1 against the page background in light and dark', async ({ page }) => {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.goto(`/p/${SEEDED.humans.slug}?read`);
+      await page.goto(`/p/${SEEDED.humans.slug}/read`);
       await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
       const { fg, bg } = await page.evaluate(() => {
         const probe = document.createElement('span');
@@ -433,7 +433,7 @@ test.describe('reader site (blog0)', () => {
   test('paragraph share (desktop): highlight, clipboard = quote + link, six options; Escape closes only the menu', async ({ page, context }, testInfo) => {
     const base = originOf(testInfo);
     await grantClipboard(context, base);
-    await page.goto(`/p/${SEEDED.humans.slug}?read`);
+    await page.goto(`/p/${SEEDED.humans.slug}/read`);
     await clearClipboard(page);
     const pid = await plainParagraphId(page);
     const para = page.locator(`#${pid}`);
@@ -480,7 +480,7 @@ test.describe('reader site (blog0)', () => {
   test('paragraph share on a bullet point lights and shares the whole list with its lead-in paragraph (SMA-37)', async ({ page, context }, testInfo) => {
     const base = originOf(testInfo);
     await grantClipboard(context, base);
-    await page.goto(`/p/${SEEDED.destroy.slug}?read`);
+    await page.goto(`/p/${SEEDED.destroy.slug}/read`);
     await clearClipboard(page);
     const list = page.locator('.readbody ul').first();
     const items = list.locator('.para[id]');
@@ -515,7 +515,7 @@ test.describe('reader site (blog0)', () => {
   });
 
   test('a link inside a paragraph is not a share: no highlight, no menu', async ({ page }) => {
-    await page.goto(`/p/${SEEDED.humans.slug}?read`);
+    await page.goto(`/p/${SEEDED.humans.slug}/read`);
     const anchor = page.locator('.readbody .para a[href]:not([data-footnote-ref])').first();
     expect(await anchor.count(), 'the seeded article has inline links').toBeGreaterThan(0);
     await anchor.evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));
@@ -527,7 +527,7 @@ test.describe('reader site (blog0)', () => {
   test('Share article copies "<title> — blog0" + the article URL and opens the menu', async ({ page, context }, testInfo) => {
     const base = originOf(testInfo);
     await grantClipboard(context, base);
-    await page.goto(`/p/${SEEDED.humans.slug}?read`);
+    await page.goto(`/p/${SEEDED.humans.slug}/read`);
     await clearClipboard(page);
     const button = page.getByRole('button', { name: 'Share article' });
     await button.scrollIntoViewIfNeeded();
@@ -571,7 +571,7 @@ test.describe('reader site (blog0)', () => {
   });
 
   test('opening a #p-<id> link scrolls to that paragraph and highlights it, with no menu open', async ({ page }) => {
-    await page.goto(`/p/${SEEDED.humans.slug}?read`);
+    await page.goto(`/p/${SEEDED.humans.slug}/read`);
     const paras = page.locator('.readbody p.para[id]');
     const count = await paras.count();
     expect(count).toBeGreaterThan(6);
@@ -601,7 +601,7 @@ test.describe('reader site (blog0)', () => {
     try {
       await stubNativeShare(context, 'resolve');
       const page = await context.newPage();
-      await page.goto(`/p/${SEEDED.humans.slug}?read`);
+      await page.goto(`/p/${SEEDED.humans.slug}/read`);
       const pid = await plainParagraphId(page);
       const para = page.locator(`#${pid}`);
       const expectedText = await expectedParagraphText(para);
@@ -630,7 +630,7 @@ test.describe('reader site (blog0)', () => {
     try {
       await stubNativeShare(context, 'reject');
       const page = await context.newPage();
-      await page.goto(`/p/${SEEDED.humans.slug}?read`);
+      await page.goto(`/p/${SEEDED.humans.slug}/read`);
       const para = page.locator(`#${await plainParagraphId(page)}`);
 
       await para.tap();
@@ -743,7 +743,7 @@ test.describe('reader site (blog0)', () => {
     const html = await res.text();
     for (const tag of ['og:title', 'og:description', 'og:url', 'og:type', 'twitter:card']) expect(html, tag).toContain(tag);
 
-    await page.goto(`/p/${SEEDED.humans.slug}?read`);
+    await page.goto(`/p/${SEEDED.humans.slug}/read`);
     await expect(page).toHaveTitle(`${SEEDED.humans.title} — blog0`);
     const meta = (sel: string) => page.locator(sel).first().getAttribute('content');
     expect(await meta('meta[property="og:title"]')).toContain(SEEDED.humans.title);
@@ -850,7 +850,7 @@ test.describe('reader site (blog0)', () => {
   // A seeded article has no recording: there is no Listen tab (in the capsule and in the deck's
   // switcher alike, SMA-41), and /listen falls back to Read. The Listen walk is listen.spec.ts.
   test('without a recording there is no Listen tab and /listen falls back to Read', async ({ page }) => {
-    await page.goto(`/p/${SEEDED.humans.slug}?read`);
+    await page.goto(`/p/${SEEDED.humans.slug}/read`);
     await expect(page.locator('.modedock').getByRole('tab', { name: /^Read — \d+ min$/ })).toBeVisible();
     await expect(page.locator('.modedock').getByRole('tab', { name: /^Listen/ })).toHaveCount(0);
     await page.locator('.modedock').getByRole('tab', { name: /^TLDR — \d+ min$/ }).click();
@@ -859,7 +859,7 @@ test.describe('reader site (blog0)', () => {
 
     await page.goto(`/p/${SEEDED.humans.slug}/listen`);
 
-    await expect(page).toHaveURL(new RegExp(`/p/${SEEDED.humans.slug}\\?read$`)); // SMA-65: with a deck, Read is explicit
+    await expect(page).toHaveURL(new RegExp(`/p/${SEEDED.humans.slug}/read$`)); // SMA-65: with a deck, Read is explicit
     await expect(page.locator('.listenview')).toHaveCount(0);
     await expect(page.locator('.readbody')).toBeVisible();
   });

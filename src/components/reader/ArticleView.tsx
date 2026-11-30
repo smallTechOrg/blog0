@@ -83,7 +83,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
       // (/p/<slug> or /p/<slug>/html) — never a stale /tldr after the deck closed
       try {
         const path = window.location.pathname;
-        const target = deck ? base + '/tldr' : /\/tldr\/?$/.test(path) ? base : null;
+        const target = deck ? base + '/tldr' : /\/(tldr|read)\/?$/.test(path) ? base : null;
         if (target && target !== path) window.history.replaceState(window.history.state, '', target + window.location.hash);
       } catch {
         /* history unavailable (sandboxed frames) */

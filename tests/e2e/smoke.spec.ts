@@ -141,7 +141,7 @@ test('no Content Security Policy console message across home, article, deck, Lis
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Latest Articles', exact: true })).toBeVisible();
-  await page.goto(`/p/${SEEDED_ARTICLE}?read`);
+  await page.goto(`/p/${SEEDED_ARTICLE}/read`);
   await expect(page.locator('.readbody')).toBeVisible();
   await page.goto(`/p/${SEEDED_ARTICLE}/tldr`);
   await expect(page.locator('.tdeck__slide').first()).toBeAttached();

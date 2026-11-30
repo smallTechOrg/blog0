@@ -6,7 +6,7 @@ import { createArticleApi, originOf, publishApi, signIn } from './helpers/admin'
 
 const SEEDED_WITH_DECK = 'humans-are-software';
 
-test('SMA-65: an article link and a home-page card open the TLDR deck; ?read and a paragraph link open Read', async ({ page }) => {
+test('SMA-65: an article link and a home-page card open the TLDR deck; /read and a paragraph link open Read; the old ?read redirects', async ({ page }) => {
   // the home-page card leads to the deck
   await page.goto('/');
   await page.locator(`a.post__link[href="/p/${SEEDED_WITH_DECK}"]`).first().click();
@@ -19,7 +19,7 @@ test('SMA-65: an article link and a home-page card open the TLDR deck; ?read and
 
   // closing it lands on Read at an explicit address, and a reload stays in Read
   await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(new RegExp(`/p/${SEEDED_WITH_DECK}\\?read$`));
+  await expect(page).toHaveURL(new RegExp(`/p/${SEEDED_WITH_DECK}/read$`));
   await page.reload();
   await expect(page.locator('.tdeck')).toHaveCount(0);
   await expect(page.locator('.readbody')).toBeVisible();
@@ -28,6 +28,11 @@ test('SMA-65: an article link and a home-page card open the TLDR deck; ?read and
   await page.goto(`/p/${SEEDED_WITH_DECK}#p-0000abcd`);
   await expect(page.locator('.readbody')).toBeVisible();
   await expect(page.locator('.tdeck')).toHaveCount(0);
+
+  // a link shared with the old ?read address lands on /read (a permanent redirect)
+  await page.goto(`/p/${SEEDED_WITH_DECK}?read`);
+  await expect(page).toHaveURL(new RegExp(`/p/${SEEDED_WITH_DECK}/read$`));
+  await expect(page.locator('.readbody')).toBeVisible();
 
   // the explicit deck address still works
   await page.goto(`/p/${SEEDED_WITH_DECK}/tldr`);
@@ -124,7 +129,7 @@ test('SMA-49: an article that opens on its deck shows the deck at once — no ty
   await expect(page.locator('.tdeck')).not.toHaveClass(/tdeck--arrived/);
 
   // Read asked for explicitly still types in, as before
-  await page.goto(`/p/${SEEDED_WITH_DECK}?read`, { waitUntil: 'commit' });
+  await page.goto(`/p/${SEEDED_WITH_DECK}/read`, { waitUntil: 'commit' });
   await expect(page.locator('.readbody')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.dataset.typing ?? null)).toBe('1');
 });
