@@ -761,10 +761,17 @@ function checkChart(ctx: Ctx, el: B0Element, path: string): void {
       else if (!table.columns.includes(x)) ctx.error('B0_ATTRIBUTE_INVALID', `x="${x}" is not a column of <b0-data> (${table.columns.join(', ')})`, el, path);
       if (y.length < 1 || y.length > 6) ctx.error('B0_ATTRIBUTE_INVALID', 'y lists 1–6 columns, comma-separated', el, path);
       for (const c of y) if (!table.columns.includes(c)) ctx.error('B0_ATTRIBUTE_INVALID', `y column "${c}" is not in <b0-data>`, el, path);
+      const yLabels = attr(el, 'y-labels');
+      if (yLabels !== null) {
+        const names = yLabels.split(',').map((n) => n.trim());
+        if (names.length !== y.length || names.some((n) => n === '' || n.length > LIMITS.dataLabel)) {
+          ctx.error('B0_ATTRIBUTE_INVALID', `y-labels lists one name per y column (${y.length}), comma-separated, each 1–${LIMITS.dataLabel} characters`, el, path);
+        }
+      }
       if (table.labels && marks.length) ctx.error('B0_PLACEMENT', '<b0-mark> is not available on a bar chart by category (text labels in the x column)', el, path);
     }
   } else {
-    for (const a of ['x', 'y']) if (hasAttr(el, a)) ctx.error('B0_ATTRIBUTE_NOT_ALLOWED', `${a}="…" on <b0-chart> is only for charts with <b0-data>`, el, path);
+    for (const a of ['x', 'y', 'y-labels']) if (hasAttr(el, a)) ctx.error('B0_ATTRIBUTE_NOT_ALLOWED', `${a}="…" on <b0-chart> is only for charts with <b0-data>`, el, path);
   }
 }
 

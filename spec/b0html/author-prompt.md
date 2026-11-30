@@ -120,6 +120,11 @@ Nothing else may go in <head>. Nothing else may go in <body> besides the one <b0
   (<rect ... />) is fine only inside <svg>.
 - The markup must be valid HTML5 with no parse errors: close every tag, quote every attribute.
 - Headings start at h2.
+- blog0 shows the article's head above your content: its title, standfirst, topic, author,
+  date and AI label. Put the page title in <title> and the one-sentence summary in the meta
+  description, and do NOT repeat the title, author, date or a "by ..." line at the top of
+  <b0-doc>. Start with what comes after the headline: a kicker line, the lead paragraph
+  (class b0-lead) or the first section.
 
 == 3. Allowed HTML inside <b0-doc> ==
 
@@ -133,7 +138,8 @@ classes), title, lang, dir, aria-label, aria-describedby, aria-hidden, and the b
 Also: a href; ol start, reversed; th scope, colspan, rowspan; td colspan, rowspan; img src, alt
 (required), width, height; time datetime.
 
-Links: https:, http:, mailto:, or #id of an element in this file. Nothing else.
+Links: https:, http:, mailto:, or #id of an element in this file. Nothing else. An #id link may
+point inside a b0-reveal, b0-tab, b0-step or b0-hotspot: blog0 opens it and scrolls there.
 Images: only data:image/png, jpeg, webp or gif base64 URLs, at most 2 MB each. Prefer inline SVG
 for diagrams. Every image needs real alt text (alt="" only for pure decoration).
 
@@ -159,7 +165,9 @@ Colours (follow light/dark automatically):
   s1 s2 s3 s4 s5 s6 (s1-s6 are chart series colours).
 Layout and type:
   b0-lead (intro paragraph), b0-wide (wide column: figure, section, table, svg, b0-chart,
-  b0-steps, b0-hotspots), b0-cols-2 (section in two columns), b0-center, b0-hl (highlight on
+  b0-steps, b0-hotspots), b0-cols-2 (section whose paragraphs, lists and h3 blocks flow into
+  two columns; its h2, charts, tables, figures and components always span both, so use it for
+  short text side by side, not to place charts), b0-center, b0-hl (highlight on
   span, mark, strong), b0-label (small diagram label in SVG text), b0-mono.
 No other classes exist.
 
@@ -214,6 +222,9 @@ year,sales,costs
 2023,10,7
 2024,14,9
   </b0-data></b0-chart>
+  The legend uses the column names unless you add y-labels, one readable name per y column in
+  the same order, comma-separated: y-labels="Sales, Costs". Always add it when a column name is
+  not a word a reader would use (jan_sep -> "January–September").
   Every CSV cell is a number, except in a bar chart, whose x column may hold text labels (no
   commas, at most 60 characters); it is then drawn as horizontal bars, one row per label:
   <b0-chart type="bar" label="..." x="sector" y="incidents" y-label="Incidents"><b0-data>
@@ -226,7 +237,9 @@ Retail and consumer goods,5
   <svg ...>...</svg>   (or one img)
   <b0-hotspot x="30" y="40" label="Short label"><p>Explanation.</p></b0-hotspot>
 </b0-hotspots>
-  (x, y are percentages of the picture; 1-20 hotspots)
+  (x, y are percentages of the picture; 1-20 hotspots. blog0 draws a numbered pin for each,
+  numbered 1, 2, 3 ... in the order the b0-hotspot elements are written, so write them in the
+  order you want them numbered and do not draw your own numbers or markers under the pins.)
 
 Placement: child elements (b0-tab, b0-side, b0-stage, b0-step, b0-prompt, b0-answer,
 b0-option, b0-series, b0-data, b0-mark, b0-hotspot) go only directly inside their parent, and
@@ -293,7 +306,8 @@ Expressions at most 300 characters.
 - Elements shown and hidden by JavaScript -> data-b0-when. Highlighting by JavaScript ->
   data-b0-class.
 - <div> and other layout wrappers -> section, p, figure, or nothing at all. <h1> -> the <title>
-  (the article already shows it); the page's h2 stays h2.
+  only (blog0 shows it; never repeat it as an h2), the byline and date -> dropped (blog0 shows
+  them); the page's other h2 stay h2.
 - Hard-coded colours -> the nearest b0-* colour class (rule 5); a series of colours -> s1-s6.
 - Remote images -> embed as data: URLs if you have the image, otherwise draw it as SVG or replace
   it with a short description, and list it under "not converted".
@@ -318,6 +332,8 @@ Expressions at most 300 characters.
 - The conversion report comes right after <b0-doc version="1"> and lists everything not
   converted; nothing the reader could see in the original is silently gone.
 - The head is exactly the skeleton; body holds only <b0-doc version="1">.
+- The content does not start with the title, author or date (blog0 adds them).
+- Every data chart whose column names are not plain words has y-labels.
 - No element, attribute, class or function outside these rules; no literal colours; no CSS; no JS.
 - Every b0-* element has a closing tag; nothing self-closed outside svg.
 - Every name is defined once, and every name used in an expression is defined.

@@ -71,6 +71,21 @@ describe('bars by category (text labels in a bar chart x column)', () => {
   });
 });
 
+describe('y-labels (legend names for b0-data columns)', () => {
+  const chart = (extra: string) => file(`<b0-chart type="bar" label="L" x="m" y="a,b"${extra}><b0-data>\nm,a,b\n1,2,3\n</b0-data></b0-chart>`);
+  it('one name per y column is accepted and used in the legend', () => {
+    const r = check(chart(' y-labels="January–September, October–November"'));
+    expect(r.issues).toEqual([]);
+    const html = serializeChildren(snapshot(r.doc!, r.model!));
+    expect(html).toContain('January–September</span>');
+  });
+  it('the wrong count, an empty name, or y-labels without b0-data is rejected', () => {
+    expect(codes(chart(' y-labels="Only one"'))).toEqual(['B0_ATTRIBUTE_INVALID']);
+    expect(codes(chart(' y-labels="A, "'))).toEqual(['B0_ATTRIBUTE_INVALID']);
+    expect(codes(file('<b0-chart type="line" label="L" y-labels="A"><b0-series label="s" expr="x" from="0" to="1"></b0-series></b0-chart>'))).toEqual(['B0_ATTRIBUTE_NOT_ALLOWED']);
+  });
+});
+
 describe('one rejected file per error code', () => {
   const cases: Array<[B0IssueCode, string]> = [
     ['B0_PARSE', file('<p>unclosed <b0-calc name="a" expr="1"/> text</p>')],

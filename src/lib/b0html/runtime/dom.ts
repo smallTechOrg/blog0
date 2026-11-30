@@ -27,6 +27,8 @@ export interface Rt {
   cleanup(fn: () => void): void;
   uid(prefix: string): string;
   reducedMotion: boolean;
+  /** Registers how to make `el` visible (open its reveal, select its tab or step) for in-page links. */
+  revealer(el: Element, show: () => void): void;
 }
 
 export function num(el: Element, name: string, fallback: number): number {

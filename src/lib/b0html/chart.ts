@@ -102,6 +102,7 @@ function collect(src: ChartSource, env: Env): { series: ChartSeries[]; labels: s
     const xCol = table.columns.indexOf(src.attr('x') ?? '');
     if (xCol < 0) return { series: [], labels: null };
     const labels = table.labels;
+    const names = (src.attr('y-labels') ?? '').split(',').map((n) => n.trim());
     const series = (src.attr('y') ?? '')
       .split(',')
       .map((c) => c.trim())
@@ -109,7 +110,7 @@ function collect(src: ChartSource, env: Env): { series: ChartSeries[]; labels: s
       .map((c, i) => ({ c, i, j: table.columns.indexOf(c) }))
       .filter((x) => x.j >= 0)
       .map((x) => ({
-        label: x.c,
+        label: names[x.i] || x.c,
         color: `s${(x.i % 6) + 1}`,
         // categories are indexed 0…n-1 in document order
         xs: labels ? labels.map((_, i) => i) : table.rows.map((r) => r[xCol]),

@@ -126,6 +126,54 @@ export function mountB0(root: HTMLElement): () => void {
     frame = requestAnimationFrame(flush);
   };
 
+  // In-page links (#id): open whatever hides the target (reveal, tab, step, hotspot), then scroll to it.
+  const revealers = new Map<Element, () => void>();
+  const decode = (s: string): string => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
+  };
+  const goTo = (id: string, smooth: boolean): boolean => {
+    let target: Element | null = null;
+    try {
+      target = root.querySelector('#' + CSS.escape(id));
+    } catch {
+      return false;
+    }
+    if (!target) return false;
+    const chain: Array<() => void> = [];
+    for (let n: Element | null = target; n && n !== root; n = n.parentElement) {
+      const show = revealers.get(n);
+      if (show) chain.unshift(show); // outermost first
+    }
+    for (const show of chain) show();
+    if (chain.length) {
+      if (frame) cancelAnimationFrame(frame);
+      flush(); // apply now so the target is laid out before scrolling
+    }
+    const el = target as HTMLElement;
+    el.scrollIntoView({ behavior: smooth && !reducedMotion ? 'smooth' : 'auto', block: 'start' });
+    if (!el.matches('a[href], button, input, [tabindex]')) el.setAttribute('tabindex', '-1');
+    el.focus({ preventScroll: true });
+    return true;
+  };
+  const onClick = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element | null)?.closest?.('a[href^="#"]');
+    if (!a || !root.contains(a)) return;
+    const id = decode((a.getAttribute('href') ?? '').slice(1));
+    if (id && goTo(id, true)) {
+      e.preventDefault();
+      try {
+        history.replaceState(history.state, '', '#' + id);
+      } catch {
+        /* sandboxed: the scroll already happened */
+      }
+    }
+  };
+
   const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rt: Rt = {
     get: (n) => values.get(n),
@@ -140,6 +188,7 @@ export function mountB0(root: HTMLElement): () => void {
     cleanup: (fn) => cleanups.push(fn),
     uid: (prefix) => `${prefix}-${++uid}-${Math.random().toString(36).slice(2, 7)}`,
     reducedMotion,
+    revealer: (el, show) => revealers.set(el, show),
   };
 
   // Render outermost-first so containers wrap their authored children before inner controls render.
@@ -154,6 +203,17 @@ export function mountB0(root: HTMLElement): () => void {
   mounting = false;
   flush();
   root.append(document.createComment(SENTINEL));
+  root.addEventListener('click', onClick);
+  const onHash = () => {
+    if (location.hash.length > 1) goTo(decode(location.hash.slice(1)), true);
+  };
+  window.addEventListener('hashchange', onHash);
+  cleanups.push(() => {
+    root.removeEventListener('click', onClick);
+    window.removeEventListener('hashchange', onHash);
+  });
+  // opened at …#id: show that part
+  if (location.hash.length > 1) goTo(decode(location.hash.slice(1)), false);
 
   const cleanup = () => {
     if (frame) cancelAnimationFrame(frame);

@@ -14,7 +14,6 @@ source: written directly in blog0 HTML (the gallery uses every v1 component)
 converted: none
 not converted: none
 -->
-  <h2>Why your coffee goes cold the way it does</h2>
   <p class="b0-lead">A fresh cup loses heat fast, then slower and slower. That curve has a name, Newton's law of cooling, and you can feel every part of it with a cup in your hand.</p>
 
   <b0-note kind="key" label="The idea in one line">
@@ -60,7 +59,7 @@ not converted: none
     </b0-stage>
     <b0-step label="Evaporation"><p>Most of the heat leaves through the open top. Hot water molecules escape as steam and take their energy with them.</p></b0-step>
     <b0-step label="Through the wall"><p>Heat crosses the cup wall and warms the air around it. Thin paper lets it through faster than thick ceramic.</p></b0-step>
-    <b0-step label="Into the table"><p>A little heat leaks into whatever the cup stands on. It is the smallest of the three.</p></b0-step>
+    <b0-step label="Into the table" id="table-loss"><p>A little heat leaks into whatever the cup stands on. It is the smallest of the three.</p></b0-step>
   </b0-steps>
 
   <b0-hotspots class="b0-wide">
@@ -78,9 +77,10 @@ not converted: none
   </b0-hotspots>
 
   <h3>Measured, not just modelled</h3>
+  <p>Which drink cools fastest? See <a href="#by-drink">the drink comparison</a>, or go back to <a href="#table-loss">how the table takes heat</a>.</p>
   <b0-tabs name="view" value="1">
     <b0-tab label="By cup">
-      <b0-chart type="bar" label="Temperature of three cups at 0, 10, 20 and 30 minutes" x="minute" y="ceramic,paper,steel" x-label="Minutes" y-label="°C" y-format="int">
+      <b0-chart type="bar" label="Temperature of three cups at 0, 10, 20 and 30 minutes" x="minute" y="ceramic,paper,steel" y-labels="Ceramic, Paper, Insulated steel" x-label="Minutes" y-label="°C" y-format="int">
         <b0-data>
 minute,ceramic,paper,steel
 0,90,90,90
@@ -106,7 +106,7 @@ minute,temp
         </b0-data>
       </b0-chart>
     </b0-tab>
-    <b0-tab label="By drink">
+    <b0-tab label="By drink" id="by-drink">
       <b0-chart type="bar" label="Minutes until each drink reaches 60 °C in a ceramic cup" x="drink" y="minutes" y-label="Minutes" y-format="int">
         <b0-data>
 drink,minutes

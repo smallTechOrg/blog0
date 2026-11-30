@@ -341,6 +341,8 @@ export const COMPONENTS: Record<string, ComponentDef> = {
       'y-max': EXPR,
       x: { k: 'columns' },
       y: { k: 'columns' },
+      // v1 addition: legend names for the y columns, comma-separated, in the same order
+      'y-labels': label(400),
     },
     required: ['type', 'label'],
     when: true,

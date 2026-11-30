@@ -94,7 +94,20 @@ function start(): void {
 
   // 3. Bring the content to life.
   const doc = document.querySelector<HTMLElement>('body > b0-doc');
-  if (doc) mountB0(doc);
+  if (doc) {
+    // What blog0 puts above the content: the article's own head (title, byline, date), not the file's.
+    const desc = document.querySelector('meta[name="description"]')?.getAttribute('content');
+    doc.before(
+      h(
+        'div',
+        { class: 'b0dev__head', 'aria-label': 'Preview of the article head blog0 adds' },
+        h('p', { class: 'b0dev__meta', text: 'Topic · Author · Date — added by blog0' }),
+        h('h1', { class: 'b0dev__title', text: document.title || 'Article title' }),
+        desc ? h('p', { class: 'b0dev__dek', text: desc }) : null,
+      ),
+    );
+    mountB0(doc);
+  }
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });

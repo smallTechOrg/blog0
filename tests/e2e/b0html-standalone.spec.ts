@@ -179,7 +179,7 @@ test.describe('gallery: every component works', () => {
   test('tabs with a named value; bar, scatter and area charts from data and series', async ({ page }) => {
     const tabs = page.locator('b0-tabs');
     await expect(tabs.locator('b0-tab[label="By cup"] rect.b0-fill-s1')).toHaveCount(4);
-    await expect(tabs.locator('b0-tab[label="By cup"] .b0-chart__legend')).toContainText('paper');
+    await expect(tabs.locator('b0-tab[label="By cup"] .b0-chart__legend')).toContainText('Insulated steel'); // y-labels
     await expect(page.locator('p[data-b0-when="view == 2"]')).toBeHidden();
     await page.getByRole('tab', { name: 'Every reading' }).click();
     await expect(tabs.locator('b0-tab[label="Every reading"] circle.b0-fill-s1')).toHaveCount(9);
@@ -242,6 +242,30 @@ test.describe('gallery: every component works', () => {
     await multi.getByLabel('An insulated cup').check();
     await multi.getByRole('button', { name: 'Check' }).click();
     await expect(multi.locator('.b0-quiz__result')).toHaveText('Correct.');
+  });
+
+  test('in-page links open the hidden tab or step they point to', async ({ page }) => {
+    await expect(page.locator('#by-drink')).toBeHidden();
+    await page.getByRole('link', { name: 'the drink comparison' }).click();
+    await expect(page.locator('#by-drink')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'By drink' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#by-drink')).toBeInViewport();
+    expect(new URL(page.url()).hash).toBe('#by-drink');
+
+    await expect(page.locator('#table-loss')).toBeHidden();
+    await page.getByRole('link', { name: 'how the table takes heat' }).click();
+    await expect(page.locator('#table-loss')).toBeVisible();
+    await expect(page.locator('b0-steps .b0-steps__status')).toHaveText('Step 3 of 3 · Into the table');
+  });
+
+  test('opened at #id, that part is shown', async ({ page }) => {
+    await page.goto('http://author.test/explainer.html#by-drink');
+    await expect(page.locator('#by-drink')).toBeVisible();
+  });
+
+  test('the preview shows the head blog0 adds, from <title> and the description', async ({ page }) => {
+    await expect(page.locator('.b0dev__head h1')).toHaveText('Why your coffee goes cold the way it does');
+    await expect(page.locator('.b0dev__head')).toContainText('added by blog0');
   });
 
   test('phone width: nothing overflows sideways', async ({ page }) => {

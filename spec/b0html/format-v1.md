@@ -161,7 +161,7 @@ are set with the design system and must pass contrast checks in both themes.
 |---|---|---|
 | `b0-lead` | `p` | larger intro paragraph |
 | `b0-wide` | `figure` `section` `table` `svg` `b0-chart` `b0-steps` `b0-hotspots` | breaks out to the wide column on desktop |
-| `b0-cols-2` | `section` | two columns on desktop, stacked on phones |
+| `b0-cols-2` | `section` | two columns on desktop, stacked on phones; for text: its `h2`, charts, tables, figures, `svg` and layout components span both columns |
 | `b0-center` | `p` `figure` `section` | centred |
 | `b0-hl` | `span` `mark` `strong` | accent highlight |
 | `b0-label` | SVG `text`/`tspan` | small mono diagram label |
@@ -350,6 +350,9 @@ Children, one of:
   is then drawn as horizontal bars, one row per label in the order written, labels on the left
   and the value axis (`y-format`, `y-label`, `y-min`, `y-max`) along the bottom; `x-format` is
   unused and `b0-mark` is not allowed. Text anywhere else in the table is still rejected.
+  **`y-labels`** (v1 addition, 2026-11-30): with `b0-data`, optional legend names for the `y`
+  columns, comma-separated, one per column in the same order, each 1–60 characters; without it
+  the legend shows the column names.
 
 Plus 0–6 `b0-mark`: a labelled vertical line at `x` (expression, required), with `label`
 (required). `data-b0-when` is allowed on `b0-series` and `b0-mark` to show or hide them.
@@ -393,11 +396,21 @@ so use `data-b0-text` on `tspan`.
 
 Numbers use the site's locale. Non-finite values show `—`.
 
+## 9a. The article head
+
+blog0 shows the article's own head above the content in HTML mode, as in Read: topic, title,
+standfirst, author, date and the AI-generated label. The file does not repeat them; its content
+starts after the headline. The standalone preview shows a placeholder head made from `<title>`
+and the meta description, so authors see where it goes.
+
 ## 10. Links and images
 
 - `a href`: `https:`, `http:`, `mailto:`, or `#id` of an element in the document. Nothing else
   (`javascript:`, `data:`, relative paths and other schemes are rejected, including when
   disguised with entities, whitespace or case).
+- An `#id` link scrolls to its target and first opens whatever hides it: the `b0-reveal` it is
+  in, its `b0-tab`, its `b0-step`, its `b0-hotspot`. The same happens when the page is opened at
+  `…#id`.
 - `img src`: `data:image/png|jpeg|webp|gif;base64,…`, ≤ 2 MB decoded each, bytes must match the
   declared type. Or a URL on the site's own `/media/` path. Nothing else: no external images
   (they leak readers' visits and rot) and no relative paths (the file must stand alone).

@@ -174,8 +174,9 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
           }}
         />
 
-        {/* An HTML-only article has no Read view, so its head (title, dek, byline, date) sits above the HTML. */}
-        {exploring && htmlOnly ? (
+        {/* HTML mode keeps the article's own head (title, dek, byline, date, AI label) above the explainer:
+            blog0 owns it, the HTML starts below it. */}
+        {exploring ? (
           <ReadHead
             key={a.slug + '-head'}
             title={a.title}

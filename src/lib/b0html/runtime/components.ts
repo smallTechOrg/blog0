@@ -154,6 +154,10 @@ export function renderReveal(el: HTMLElement, rt: Rt): void {
     open = !open;
     paint();
   });
+  rt.revealer(el, () => {
+    open = true;
+    paint();
+  });
   paint();
 }
 
@@ -174,6 +178,7 @@ export function renderTabs(el: HTMLElement, rt: Rt): void {
   const tabs = kids(el, 'b0-tab');
   if (rt.get(name) === undefined) rt.set(name, Math.min(tabs.length, Math.max(1, num(el, 'value', 1))));
   const buttons = tabs.map((t, i) => {
+    rt.revealer(t, () => rt.set(name, i + 1));
     const tabId = rt.uid('b0-tab');
     const panelId = rt.uid('b0-panel');
     t.id = t.id || panelId;
@@ -218,6 +223,7 @@ export function renderSteps(el: HTMLElement, rt: Rt): void {
   const dots = steps.map((s, i) => h('button', { type: 'button', class: 'b0-dot', 'aria-label': `Step ${i + 1}: ${s.getAttribute('label') ?? ''}` }));
   el.append(h('div', { class: 'b0-steps__nav' }, back, status, next), h('div', { class: 'b0-steps__dots' }, ...dots));
   const go = (i: number) => rt.set(name, Math.min(n, Math.max(1, i)));
+  steps.forEach((s, i) => rt.revealer(s, () => go(i + 1)));
   const cur = () => Number(rt.get(name)) || 1;
   on(rt, back, 'click', () => go(cur() - 1));
   on(rt, next, 'click', () => go(cur() + 1));
@@ -329,6 +335,7 @@ export function renderHotspots(el: HTMLElement, rt: Rt): void {
     stage.append(pin);
     return pin;
   });
+  spots.forEach((s, i) => rt.revealer(s, () => set(i, false)));
   const set = (i: number, refocus: boolean) => {
     const prev = open;
     open = i;
