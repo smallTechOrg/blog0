@@ -50,11 +50,18 @@ export function tldrWords(s: Pick<DeckSlide, 'text'> | null | undefined): number
   return String((s && s.text) || '').trim().split(/\s+/).length;
 }
 
+/** How long a picture slide holds before its caption is counted, and the most it ever holds. */
+export const TDECK_IMAGE_MS = 6000;
+export const TDECK_IMAGE_MAX_MS = 12000;
+
 export function tldrDwell(sl: Pick<DeckSlide, 'kind' | 'text'> & { img?: string } | null | undefined): number {
   /* the title card is a beat, not a read */
   if (sl && sl.kind === 'intro') return 3800;
-  /* a picture with no caption: time to look at it */
-  if (sl && sl.img && !String(sl.text || '').trim()) return 4500;
+  /* SMA-49: a picture holds long enough to look at it, plus the time to read its caption */
+  if (sl && sl.img) {
+    const caption = String(sl.text || '').trim() ? tldrWords(sl) : 0;
+    return Math.round(Math.min(TDECK_IMAGE_MAX_MS, TDECK_IMAGE_MS + (caption / 3.1) * 1000));
+  }
   const w = tldrWords(sl);
   return Math.round(Math.max(2800, Math.min(9000, 1100 + (w / 3.1) * 1000)));
 }

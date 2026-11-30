@@ -19,6 +19,8 @@ export function PageTyper() {
      types the article behind it; opening it in place keeps `route`, so the effect does not re-run */
   useLayoutEffect(() => {
     setTypingRoute(pathname);
+    /* SMA-49: an article that opens on its TLDR deck (the default) is not typed — the deck shows at once */
+    if (document.querySelector('.tdeck')) delete document.documentElement.dataset.typing;
     const root = document.getElementById('blog0-root');
     /* lift the pre-paint hide first so the typewriter measures the real paint, with transitions
        held (a colour mid-transition would read as transparent); all in this frame */

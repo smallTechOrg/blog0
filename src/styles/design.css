@@ -1308,3 +1308,6 @@ table.data td.neg { color: var(--accent-ink); }
 /* SMA-64: sub-topics listed under their topic in the footer, and the archive's second pill row */
 .ft-subtopics { margin: 0 0 4px; padding: 0 0 0 14px; list-style: none; font-size: 11.5px; line-height: 1.7; opacity: .8; }
 .archfilter--sub { margin-top: -6px; }
+
+/* SMA-49: the deck a page opens on is its first view — it doesn't fade in over the article */
+.tdeck.tdeck--arrived { animation: none; }

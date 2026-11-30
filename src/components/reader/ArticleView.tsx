@@ -44,6 +44,8 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   const [mode, setMode] = useState<'read' | 'listen'>(initialMode === 'listen' && a.listen != null ? 'listen' : 'read');
   /* the deck is part of the address: /p/<slug>/tldr opens it, closing returns to /p/<slug> */
   const [deck, setDeck] = useState((initialMode === 'tldr' || a.mediaOnly) && a.deck != null);
+  /* the deck the page opened on doesn't fade in over the article; one opened later does */
+  const [arrived, setArrived] = useState(deck);
 
   const listening = mode === 'listen';
   const base = '/p/' + a.slug;
@@ -82,7 +84,10 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
 
   function pickMode(k: ReaderMode) {
     if (k === 'tldr') {
-      if (a.deck) setDeck(true);
+      if (a.deck) {
+        setArrived(false); // opened by the reader: it slides in over the article
+        setDeck(true);
+      }
       return;
     }
     if (k === 'listen' && !a.listen) return;
@@ -96,6 +101,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
       <main className="modeframe">
         <TldrDeck
           key={a.slug + '-deck'}
+          arrived={arrived}
           slides={slides}
           title={a.title}
           tag={tagLine}
@@ -114,6 +120,39 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   return (
     <main className="modeframe">
       <div className="artwrap">
+        {/* TL;DR is not an in-page section — it takes over the viewport. First in the markup, so when the
+            page opens on it (the default) nothing of the article can paint before it (SMA-49). */}
+        {deck && a.deck && a.times.tldr != null ? (
+          <TldrDeck
+            key={a.slug + '-deck'}
+            arrived={arrived}
+            slides={slides}
+            title={a.title}
+            tag={tagLine}
+            meta={a.publishedLabel + ' · ' + a.times.read + ' min read'}
+            shareLink={a.deck.shareUrl}
+            brand={brand}
+            editHref={editHref}
+            times={{ read: a.times.read, tldr: a.times.tldr, listen: a.times.listen }}
+            onClose={() => {
+              setArrived(false);
+              setDeck(false);
+            }}
+            onRead={() => {
+              setDeck(false);
+              setMode('read');
+            }}
+            onListen={
+              a.listen
+                ? () => {
+                    setDeck(false);
+                    setMode('listen');
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+
         <ModeBar
           mode={listening ? 'listen' : 'read'}
           title={a.title}
@@ -150,34 +189,6 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             bylineName={a.bylineName}
             dateLabel={a.publishedLabel}
             inProgress={a.inProgress}
-          />
-        ) : null}
-
-        {/* TL;DR is not an in-page section — it takes over the viewport */}
-        {deck && a.deck && a.times.tldr != null ? (
-          <TldrDeck
-            key={a.slug + '-deck'}
-            slides={slides}
-            title={a.title}
-            tag={tagLine}
-            meta={a.publishedLabel + ' · ' + a.times.read + ' min read'}
-            shareLink={a.deck.shareUrl}
-            brand={brand}
-            editHref={editHref}
-            times={{ read: a.times.read, tldr: a.times.tldr, listen: a.times.listen }}
-            onClose={() => setDeck(false)}
-            onRead={() => {
-              setDeck(false);
-              setMode('read');
-            }}
-            onListen={
-              a.listen
-                ? () => {
-                    setDeck(false);
-                    setMode('listen');
-                  }
-                : undefined
-            }
           />
         ) : null}
 

@@ -296,7 +296,7 @@ test.describe('reader site (blog0)', () => {
     expect(Math.abs((await settledScrollY(page)) - scrollBefore)).toBeLessThanOrEqual(2);
   });
 
-  test('Archive: masthead nav types the wordmark again, month groups, topic filter, opening a row stops the typing', async ({ page }) => {
+  test('Archive: masthead nav types the wordmark again, month groups, topic filter, opening a deck article shows its deck untyped', async ({ page }) => {
     const published = await publishedArticles();
     const opEd = published.filter((p) => p.topic === 'Op-Ed');
     await page.goto('/');
@@ -328,7 +328,9 @@ test.describe('reader site (blog0)', () => {
 
     await page.locator('.archive-row__link', { hasText: SEEDED.humans.title }).click();
     await expect(page).toHaveURL(new RegExp(`/p/${SEEDED.humans.slug}$`));
-    await expect(page.locator('html')).toHaveAttribute('data-typing', '1'); // SMA-25: articles type in too
+    // SMA-65/SMA-49: an article with a deck opens on it, shown at once — not typed in
+    await expect(page.locator('.tdeck')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-typing', '1');
     await expect(page.locator('.readhead h1')).toHaveAttribute('aria-label', SEEDED.humans.title);
   });
 
