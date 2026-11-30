@@ -43,6 +43,34 @@ describe('valid documents', () => {
   });
 });
 
+describe('bars by category (text labels in a bar chart x column)', () => {
+  const data = (type: string, rows: string, extra = '') => file(`<b0-chart type="${type}" label="By sector" x="sector" y="n"${extra}><b0-data>\nsector,n\n${rows}\n</b0-data></b0-chart>`);
+
+  it('a bar chart accepts text labels in its x column', () => {
+    expect(check(data('bar', 'Technology,10\nRetail and consumer goods,5')).issues).toEqual([]);
+  });
+
+  it('a line chart does not, and says where text is allowed', () => {
+    const r = check(data('line', 'Technology,10\nRetail,5'));
+    expect(r.issues.map((i) => i.code)).toEqual(['B0_ATTRIBUTE_INVALID']);
+    expect(r.issues[0].message).toContain('only in the x column of a bar chart');
+  });
+
+  it('text in a value column, an empty label, a long label and a b0-mark are rejected', () => {
+    expect(codes(data('bar', 'Technology,ten'))).toEqual(['B0_ATTRIBUTE_INVALID']);
+    expect(codes(data('bar', 'Technology,10\n,5'))).toEqual(['B0_ATTRIBUTE_INVALID']);
+    expect(codes(data('bar', `${'x'.repeat(61)},10`))).toEqual(['B0_ATTRIBUTE_INVALID']);
+    expect(codes(file('<b0-chart type="bar" label="L" x="sector" y="n"><b0-data>\nsector,n\nTech,1\n</b0-data><b0-mark x="1" label="m"></b0-mark></b0-chart>'))).toEqual(['B0_PLACEMENT']);
+  });
+
+  it('the snapshot draws one horizontal row per label, in the order written', () => {
+    const r = check(data('bar', 'Technology,10\nRetail,5\nHealthcare,7'));
+    const html = serializeChildren(snapshot(r.doc!, r.model!));
+    expect([...html.matchAll(/<text class="b0-chart__cat"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1])).toEqual(['Technology', 'Retail', 'Healthcare']);
+    expect(html.match(/<rect class="b0-fill-s1"/g)).toHaveLength(3);
+  });
+});
+
 describe('one rejected file per error code', () => {
   const cases: Array<[B0IssueCode, string]> = [
     ['B0_PARSE', file('<p>unclosed <b0-calc name="a" expr="1"/> text</p>')],

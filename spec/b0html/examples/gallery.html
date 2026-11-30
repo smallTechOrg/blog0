@@ -106,6 +106,17 @@ minute,temp
         </b0-data>
       </b0-chart>
     </b0-tab>
+    <b0-tab label="By drink">
+      <b0-chart type="bar" label="Minutes until each drink reaches 60 °C in a ceramic cup" x="drink" y="minutes" y-label="Minutes" y-format="int">
+        <b0-data>
+drink,minutes
+Espresso (small and thin),6
+Filter coffee,12
+Latte (milk cools it first),4
+Tea in a pot,18
+        </b0-data>
+      </b0-chart>
+    </b0-tab>
     <b0-tab label="Heat lost">
       <b0-chart type="area" label="Share of the starting gap already lost" x-label="Minutes" y-format="percent" y-min="0" y-max="1">
         <b0-series label="Lost" expr="1 - exp(-k * x)" from="0" to="60" step="1"></b0-series>

@@ -749,7 +749,7 @@ function checkChart(ctx: Ctx, el: B0Element, path: string): void {
 
   if (data.length === 1) {
     const dp = pathOf(path, data[0], el);
-    const table = parseCsv(textContent(data[0]));
+    const table = parseCsv(textContent(data[0]), attr(el, 'type') === 'bar' ? attr(el, 'x') : null);
     if (typeof table === 'string') {
       ctx.error('B0_ATTRIBUTE_INVALID', `<b0-data>: ${table}`, data[0], dp);
     } else {
@@ -761,6 +761,7 @@ function checkChart(ctx: Ctx, el: B0Element, path: string): void {
       else if (!table.columns.includes(x)) ctx.error('B0_ATTRIBUTE_INVALID', `x="${x}" is not a column of <b0-data> (${table.columns.join(', ')})`, el, path);
       if (y.length < 1 || y.length > 6) ctx.error('B0_ATTRIBUTE_INVALID', 'y lists 1–6 columns, comma-separated', el, path);
       for (const c of y) if (!table.columns.includes(c)) ctx.error('B0_ATTRIBUTE_INVALID', `y column "${c}" is not in <b0-data>`, el, path);
+      if (table.labels && marks.length) ctx.error('B0_PLACEMENT', '<b0-mark> is not available on a bar chart by category (text labels in the x column)', el, path);
     }
   } else {
     for (const a of ['x', 'y']) if (hasAttr(el, a)) ctx.error('B0_ATTRIBUTE_NOT_ALLOWED', `${a}="…" on <b0-chart> is only for charts with <b0-data>`, el, path);
@@ -769,25 +770,45 @@ function checkChart(ctx: Ctx, el: B0Element, path: string): void {
 
 export interface CsvTable {
   columns: string[];
+  /** Numbers by row; a text label column holds NaN here. */
   rows: number[][];
+  /** The label column's cells when `labelColumn` holds text (a bar chart by category), else null. */
+  labels: string[] | null;
 }
 
-/** Parses the b0-data CSV: header of names, numeric cells. Returns an error message on failure. */
-export function parseCsv(text: string): CsvTable | string {
+/**
+ * Parses a b0-data table. Every cell is a number, except that `labelColumn` (a bar chart's x
+ * column) may hold text labels: plain text without commas, at most LIMITS.dataLabel characters.
+ */
+export function parseCsv(text: string, labelColumn: string | null = null): CsvTable | string {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '');
   if (lines.length < 2) return 'needs a header row and at least one data row';
   const columns = lines[0].split(',').map((c) => c.trim());
   for (const c of columns) if (!NAME_RE.test(c)) return `column name "${c}" must be lowercase letters, digits and _, starting with a letter`;
   if (new Set(columns).size !== columns.length) return 'column names must be unique';
-  const rows: number[][] = [];
+  const labelAt = labelColumn === null ? -1 : columns.indexOf(labelColumn);
+  const cellRows: string[][] = [];
   for (let i = 1; i < lines.length; i++) {
     const cells = lines[i].split(',').map((c) => c.trim());
     if (cells.length !== columns.length) return `row ${i + 1} has ${cells.length} cells; the header has ${columns.length}`;
-    const nums = cells.map(Number);
-    if (cells.some((c, j) => c === '' || !Number.isFinite(nums[j]))) return `row ${i + 1} has a cell that is not a number`;
-    rows.push(nums);
+    cellRows.push(cells);
   }
-  return { columns, rows };
+  const isNum = (c: string) => c !== '' && Number.isFinite(Number(c));
+  const textLabels = labelAt >= 0 && cellRows.some((r) => !isNum(r[labelAt]));
+  const rows: number[][] = [];
+  for (let i = 0; i < cellRows.length; i++) {
+    const cells = cellRows[i];
+    for (let j = 0; j < cells.length; j++) {
+      if (j === labelAt && textLabels) {
+        if (cells[j] === '') return `row ${i + 2} has an empty label in column "${columns[j]}"`;
+        if (cells[j].length > LIMITS.dataLabel) return `row ${i + 2}: the label "${cells[j].slice(0, 20)}…" is longer than ${LIMITS.dataLabel} characters`;
+      } else if (!isNum(cells[j])) {
+        return `row ${i + 2}, column "${columns[j]}": "${cells[j].slice(0, 30)}" is not a number (text labels are allowed only in the x column of a bar chart)`;
+      }
+    }
+    rows.push(cells.map((c, j) => (j === labelAt && textLabels ? NaN : Number(c))));
+  }
+  return { columns, rows, labels: textLabels ? cellRows.map((r) => r[labelAt]) : null };
 }
 
 // ---------------------------------------------------------------------------------------------

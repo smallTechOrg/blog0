@@ -20,6 +20,7 @@ export const LIMITS = {
   csvColumns: 12,
   label: 120,
   optionText: 60,
+  dataLabel: 60,
   hotspotLabel: 60,
   feedback: 300,
   ariaLabel: 200,

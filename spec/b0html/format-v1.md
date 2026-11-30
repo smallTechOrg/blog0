@@ -345,6 +345,11 @@ Children, one of:
 - exactly one `b0-data`: CSV text. The first row holds column names (`[a-z][a-z0-9_]{0,31}`);
   every other cell is a number. ≤ 2,000 rows, ≤ 12 columns. The chart's `x` names the x column
   and `y` lists 1–6 y columns, comma-separated.
+  **Bars by category** (v1 addition, 2026-11-30): in a `type="bar"` chart the x column may hold
+  text labels instead of numbers (plain text without commas, ≤ 60 characters, not empty). The chart
+  is then drawn as horizontal bars, one row per label in the order written, labels on the left
+  and the value axis (`y-format`, `y-label`, `y-min`, `y-max`) along the bottom; `x-format` is
+  unused and `b0-mark` is not allowed. Text anywhere else in the table is still rejected.
 
 Plus 0–6 `b0-mark`: a labelled vertical line at `x` (expression, required), with `label`
 (required). `data-b0-when` is allowed on `b0-series` and `b0-mark` to show or hide them.

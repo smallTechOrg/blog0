@@ -256,6 +256,8 @@ ${S} .b0-chart__axis{stroke:var(--border-strong);stroke-width:1}
 ${S} .b0-chart__mark{stroke:var(--accent-ink);stroke-width:1.2;stroke-dasharray:4 3}
 ${S} .b0-chart__svg text.b0-chart__marklabel{fill:var(--accent-ink);font-family:var(--font-head)}
 ${S} .b0-chart__rule{stroke:var(--muted);stroke-width:1}
+${S} .b0-chart__band{fill:var(--accent-soft);opacity:.5}
+${S} .b0-chart__svg text.b0-chart__cat{font-family:var(--font-head);font-size:12px;fill:var(--text)}
 ${S} .b0-chart__tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--border-strong);border-radius:8px;padding:.45em .6em;font:500 .78rem/1.4 var(--font-mono);box-shadow:var(--shadow);white-space:nowrap;z-index:2}
 
 /* b0-hotspots */

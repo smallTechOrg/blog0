@@ -46,7 +46,7 @@ describe('the server snapshot draws every chart (readers without JavaScript see 
   const charts = html.match(/<b0-chart[\s\S]*?<\/b0-chart>/g) ?? [];
 
   it('every chart type gets a static svg, title and screen-reader table', () => {
-    expect(charts).toHaveLength(4);
+    expect(charts).toHaveLength(5);
     for (const c of charts) {
       expect(c).toMatch(/<p class="b0-chart__title" data-b0-ssr="">/);
       expect(c).toMatch(/<svg class="b0-chart__svg"[^>]*role="img"/);
@@ -57,7 +57,9 @@ describe('the server snapshot draws every chart (readers without JavaScript see 
     expect(charts[0]).toContain('class="b0-chart__legend" aria-hidden="true" hidden=""'); // second series hidden at the start
     expect(charts[1].match(/<rect class="b0-fill-s[123]"/g)).toHaveLength(12); // 4 rows × 3 columns
     expect(charts[2].match(/<circle class="b0-fill-s1"/g)).toHaveLength(9); // scatter readings
-    expect(charts[3]).toContain('fill-opacity="0.18"'); // area
+    expect(charts[3].match(/<text class="b0-chart__cat"/g)).toHaveLength(4); // bars by category: one label per row
+    expect(charts[3]).toContain('>Tea in a pot</text>');
+    expect(charts[4]).toContain('fill-opacity="0.18"'); // area
   });
 
   it('the static chart is the initial state: the drinkable mark sits where the sentence says', () => {

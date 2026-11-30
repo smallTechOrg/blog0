@@ -185,7 +185,26 @@ test.describe('gallery: every component works', () => {
     await expect(tabs.locator('b0-tab[label="Every reading"] circle.b0-fill-s1')).toHaveCount(9);
     await expect(page.locator('p[data-b0-when="view == 2"]')).toBeVisible();
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Heat lost' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'By drink' })).toHaveAttribute('aria-selected', 'true');
+    // bars by category: horizontal, one row per text label, tooltip follows the row
+    const byDrink = tabs.locator('b0-tab[label="By drink"] b0-chart');
+    await expect(byDrink.locator('rect.b0-fill-s1')).toHaveCount(4);
+    await expect(byDrink.locator('text.b0-chart__cat')).toHaveCount(4);
+    await expect(byDrink.locator('text.b0-chart__cat').nth(1)).toHaveText('Filter coffee');
+    await expect(byDrink.locator('text.b0-chart__cat').nth(2).locator('tspan')).toHaveText(['Latte (milk cools it', 'first)']); // long labels wrap to two lines
+    const svg = byDrink.locator('svg.b0-chart__svg');
+    await svg.scrollIntoViewIfNeeded();
+    const box = (await svg.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.1);
+    await expect(byDrink.locator('.b0-chart__tip')).toContainText('Espresso (small and thin)');
+    await expect(byDrink.locator('.b0-chart__tip')).toContainText('minutes: 6');
+    await svg.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(byDrink.locator('.b0-chart__tip')).toContainText('Latte (milk cools it first)');
+    await expect(byDrink.locator('table.b0-sr tbody td').first()).toHaveText('Espresso (small and thin)');
+
+    await page.getByRole('tab', { name: 'Heat lost' }).click();
     await expect(tabs.locator('b0-tab[label="Heat lost"] path[fill-opacity="0.18"]')).toHaveCount(1);
   });
 

@@ -58,9 +58,26 @@ export function renderChart(el: HTMLElement, rt: Rt): void {
   const showTip = (svg: SVGSVGElement, i: number) => {
     if (!geom || !geom.xs.length) return;
     const x = geom.xs[Math.max(0, Math.min(geom.xs.length - 1, i))];
-    const px = geom.x(x);
     const hover = svg.querySelector('.b0-chart__hover');
     if (!hover) return;
+    const rows = current.map((s) => {
+      const k = s.xs.indexOf(x);
+      return h('div', { text: `${s.label}: ${k >= 0 ? formatValue(s.ys[k], yFmt) : '—'}` });
+    });
+    const rect = svg.getBoundingClientRect();
+    const scale = rect.width / W || 1;
+    if (geom.labels) {
+      // bars by category: highlight the row, tip beside it
+      const cy = geom.y(x);
+      hover.innerHTML = `<rect class="b0-chart__band" x="0" width="${W}" y="${svgNum(cy - geom.row / 2)}" height="${svgNum(geom.row)}"/>`;
+      tip.replaceChildren(h('div', { text: geom.labels[x] ?? '' }), ...rows);
+      tip.hidden = false;
+      tip.style.top = `${(cy + geom.row / 2) * scale + 4}px`;
+      tip.style.left = '';
+      tip.style.right = '12px';
+      return;
+    }
+    const px = geom.x(x);
     const dots = current
       .map((s) => {
         const k = s.xs.indexOf(x);
@@ -70,16 +87,8 @@ export function renderChart(el: HTMLElement, rt: Rt): void {
       })
       .join('');
     hover.innerHTML = `<line class="b0-chart__rule" x1="${svgNum(px)}" x2="${svgNum(px)}" y1="${geom.plotT}" y2="${svgNum(geom.plotB)}"/>${dots}`;
-    tip.replaceChildren(
-      h('div', { text: `${xLabel ? xLabel + ' ' : ''}${formatValue(x, xFmt)}` }),
-      ...current.map((s) => {
-        const k = s.xs.indexOf(x);
-        return h('div', { text: `${s.label}: ${k >= 0 ? formatValue(s.ys[k], yFmt) : '—'}` });
-      }),
-    );
+    tip.replaceChildren(h('div', { text: `${xLabel ? xLabel + ' ' : ''}${formatValue(x, xFmt)}` }), ...rows);
     tip.hidden = false;
-    const rect = svg.getBoundingClientRect();
-    const scale = rect.width / W || 1;
     const left = px * scale;
     tip.style.top = `${geom.plotT * scale}px`;
     tip.style.left = left > rect.width / 2 ? '' : `${left + 12}px`;
@@ -88,13 +97,16 @@ export function renderChart(el: HTMLElement, rt: Rt): void {
   const bindHover = (svg: SVGSVGElement) => {
     const g = geom;
     if (!g) return;
-    const nearest = (clientX: number) => {
+    const nearest = (e: PointerEvent) => {
       const rect = svg.getBoundingClientRect();
-      const px = ((clientX - rect.left) / (rect.width || 1)) * W;
+      const scale = W / (rect.width || 1);
+      // by row for bars by category, by x otherwise
+      const p = g.labels ? (e.clientY - rect.top) * scale : (e.clientX - rect.left) * scale;
+      const at = g.labels ? g.y : g.x;
       let best = 0;
       let bestD = Infinity;
       g.xs.forEach((x, i) => {
-        const d = Math.abs(g.x(x) - px);
+        const d = Math.abs(at(x) - p);
         if (d < bestD) {
           bestD = d;
           best = i;
@@ -103,7 +115,7 @@ export function renderChart(el: HTMLElement, rt: Rt): void {
       return best;
     };
     svg.addEventListener('pointermove', (e) => {
-      focusIndex = nearest(e.clientX);
+      focusIndex = nearest(e);
       showTip(svg, focusIndex);
     });
     svg.addEventListener('pointerleave', () => {
@@ -113,11 +125,13 @@ export function renderChart(el: HTMLElement, rt: Rt): void {
       if (hover) hover.innerHTML = '';
     });
     svg.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const back = e.key === 'ArrowLeft' || (g.labels !== null && e.key === 'ArrowUp');
+      const fwd = e.key === 'ArrowRight' || (g.labels !== null && e.key === 'ArrowDown');
+      if (!back && !fwd) return;
       e.preventDefault();
       focusIndex = Math.max(
         0,
-        Math.min(g.xs.length - 1, (focusIndex < 0 ? 0 : focusIndex) + (e.key === 'ArrowRight' ? 1 : -1)),
+        Math.min(g.xs.length - 1, (focusIndex < 0 ? 0 : focusIndex) + (fwd ? 1 : -1)),
       );
       showTip(svg, focusIndex);
     });

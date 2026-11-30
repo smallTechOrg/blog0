@@ -35,6 +35,10 @@ export interface ChartGeom {
   plotT: number;
   plotB: number;
   xs: number[];
+  /** Category labels (a bar chart with text in its x column, drawn as horizontal bars), else null. */
+  labels: string[] | null;
+  /** Horizontal bars: the height of one category row. */
+  row: number;
 }
 
 export interface ChartDrawing {
@@ -90,14 +94,15 @@ export function niceTicks(lo: number, hi: number, count = 5): number[] {
 
 const shown = (when: string | null, env: Env) => when === null || isTrue(evalNum(when, env, 0));
 
-function collect(src: ChartSource, env: Env): ChartSeries[] {
+function collect(src: ChartSource, env: Env): { series: ChartSeries[]; labels: string[] | null } {
   const data = src.children.find((c) => c.tag === 'b0-data');
   if (data) {
-    const table = parseCsv(data.text);
-    if (typeof table === 'string') return [];
+    const table = parseCsv(data.text, src.attr('type') === 'bar' ? src.attr('x') : null);
+    if (typeof table === 'string') return { series: [], labels: null };
     const xCol = table.columns.indexOf(src.attr('x') ?? '');
-    if (xCol < 0) return [];
-    return (src.attr('y') ?? '')
+    if (xCol < 0) return { series: [], labels: null };
+    const labels = table.labels;
+    const series = (src.attr('y') ?? '')
       .split(',')
       .map((c) => c.trim())
       .filter(Boolean)
@@ -106,9 +111,11 @@ function collect(src: ChartSource, env: Env): ChartSeries[] {
       .map((x) => ({
         label: x.c,
         color: `s${(x.i % 6) + 1}`,
-        xs: table.rows.map((r) => r[xCol]),
+        // categories are indexed 0…n-1 in document order
+        xs: labels ? labels.map((_, i) => i) : table.rows.map((r) => r[xCol]),
         ys: table.rows.map((r) => r[x.j]),
       }));
+    return { series, labels };
   }
   const out: ChartSeries[] = [];
   src.children
@@ -140,7 +147,87 @@ function collect(src: ChartSource, env: Env): ChartSeries[] {
         ys,
       });
     });
-  return out;
+  return { series: out, labels: null };
+}
+
+/** At most `max` characters, with an ellipsis when cut. */
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : text.slice(0, Math.max(1, max - 1)).trimEnd() + '…';
+}
+
+/** A category label on at most two lines of `width` characters, broken at spaces. */
+function wrap2(text: string, width: number): string[] {
+  if (text.length <= width) return [text];
+  const cut = text.lastIndexOf(' ', width);
+  if (cut <= 0) return [clip(text, width)];
+  return [text.slice(0, cut), clip(text.slice(cut + 1), width)];
+}
+
+const LABEL_WIDTH = 26;
+
+/**
+ * A bar chart by category (text labels in the x column): horizontal bars, one row per category,
+ * labels down the left, the value axis along the bottom. Tall enough for every row.
+ */
+function categoryBars(
+  series: ChartSeries[],
+  labels: string[],
+  yFmt: ReturnType<typeof parseFormat>,
+  yLabel: string | null,
+  yMinSet: number,
+  yMaxSet: number,
+): { kids: B0Element[]; geom: ChartGeom; height: number } {
+  const n = labels.length;
+  const lines = labels.map((l) => wrap2(l, LABEL_WIDTH));
+  const twoLine = lines.some((l) => l.length > 1);
+  const row = Math.max(twoLine ? 36 : 26, 10 + 12 * series.length);
+  const labelChars = Math.max(...lines.flat().map((l) => l.length));
+  const plotL = 14 + Math.max(40, labelChars * 6.4);
+  const plotR = CHART_W - 14;
+  const plotT = 8;
+  const plotB = plotT + n * row;
+  const height = plotB + 26 + (yLabel ? 18 : 0);
+
+  const finite = series.flatMap((x) => x.ys.filter(Number.isFinite));
+  let lo = Number.isFinite(yMinSet) ? yMinSet : Math.min(0, ...finite);
+  let hi = Number.isFinite(yMaxSet) ? yMaxSet : Math.max(0, ...finite);
+  let ticks = niceTicks(lo, hi);
+  if (!Number.isFinite(yMaxSet) && ticks.length) hi = Math.max(hi, ticks[ticks.length - 1]);
+  if (!Number.isFinite(yMinSet) && ticks.length) lo = Math.min(lo, ticks[0]);
+  if (lo === hi) hi = lo + 1;
+  ticks = ticks.filter((t) => t >= lo - 1e-9 && t <= hi + 1e-9);
+  const vPos = (v: number) => plotL + ((v - lo) / (hi - lo)) * (plotR - plotL);
+  const rowTop = (i: number) => plotT + i * row;
+
+  const kids: B0Element[] = [];
+  for (const t of ticks) {
+    const x = svgNum(vPos(t));
+    kids.push(s('line', { class: 'b0-chart__grid', x1: x, x2: x, y1: plotT, y2: svgNum(plotB) }));
+    kids.push(s('text', { x, y: svgNum(plotB + 17), 'text-anchor': 'middle' }, [formatValue(t, yFmt)]));
+  }
+  if (yLabel) kids.push(s('text', { class: 'b0-axis-title', x: svgNum((plotL + plotR) / 2), y: height - 6, 'text-anchor': 'middle' }, [yLabel]));
+  const zero = vPos(Math.max(lo, Math.min(0, hi)));
+  kids.push(s('line', { class: 'b0-chart__axis', x1: svgNum(zero), x2: svgNum(zero), y1: plotT, y2: svgNum(plotB) }));
+  labels.forEach((l, i) => {
+    const ls = lines[i];
+    const x = svgNum(plotL - 8);
+    const mid = rowTop(i) + row / 2;
+    const shown = ls.join(' ');
+    const title = shown === l ? [] : [s('title', {}, [l])];
+    const attrs = { class: 'b0-chart__cat', x, 'text-anchor': 'end', 'dominant-baseline': 'middle' };
+    if (ls.length === 1) kids.push(s('text', { ...attrs, y: svgNum(mid) }, [...title, ls[0]]));
+    else kids.push(s('text', { ...attrs, y: svgNum(mid - 7) }, [...title, s('tspan', { x, y: svgNum(mid - 7) }, [ls[0]]), s('tspan', { x, y: svgNum(mid + 7) }, [ls[1]])]));
+  });
+  const bar = (row - 8) / Math.max(1, series.length);
+  series.forEach((sr, si) => {
+    sr.ys.forEach((v, i) => {
+      if (!Number.isFinite(v) || v === 0) return; // a zero draws nothing (the table still lists it)
+      const x0 = Math.min(vPos(v), zero);
+      kids.push(s('rect', { class: `b0-fill-${sr.color}`, x: svgNum(x0), y: svgNum(rowTop(i) + 4 + bar * si), width: svgNum(Math.max(1, Math.abs(vPos(v) - zero))), height: svgNum(Math.max(1, bar - 2)), rx: 2 }));
+    });
+  });
+  const geom: ChartGeom = { x: vPos, y: (i: number) => rowTop(i) + row / 2, plotL, plotR, plotT, plotB, xs: labels.map((_, i) => i), labels, row };
+  return { kids, geom, height };
 }
 
 /** Draws the chart at the given values. */
@@ -151,7 +238,11 @@ export function drawChart(src: ChartSource, env: Env): ChartDrawing {
   const yFmt = parseFormat(src.attr('y-format'));
   const xLabel = src.attr('x-label');
   const yLabel = src.attr('y-label');
-  const series = collect(src, env);
+  const { series, labels } = collect(src, env);
+  if (labels && type === 'bar') {
+    const cat = categoryBars(series, labels, yFmt, yLabel, evalNum(src.attr('y-min'), env), evalNum(src.attr('y-max'), env));
+    return finish(label, xLabel, (x) => labels[x] ?? '', yFmt, series, cat.geom.xs, cat.kids, cat.geom, cat.height);
+  }
   const marks = src.children
     .filter((c) => c.tag === 'b0-mark' && shown(c.attr('data-b0-when'), env))
     .map((c) => ({ x: evalNum(c.attr('x'), env), label: c.attr('label') ?? '' }))
@@ -200,7 +291,7 @@ export function drawChart(src: ChartSource, env: Env): ChartDrawing {
       ? niceTicks(xMin, xMax, 6).filter((t) => t >= xMin - 1e-9 && t <= xMax + 1e-9)
       : [];
   }
-  const geom: ChartGeom = { x: xPos, y: yPos, plotL, plotR, plotT, plotB, xs: allX };
+  const geom: ChartGeom = { x: xPos, y: yPos, plotL, plotR, plotT, plotB, xs: allX, labels: null, row: 0 };
 
   const kids: B0Element[] = [];
   yTicks.forEach((t, i) => {
@@ -340,7 +431,25 @@ export function drawChart(src: ChartSource, env: Env): ChartDrawing {
       );
     }
   }
-  kids.push(s('g', { class: 'b0-chart__hover' }));
+  return finish(label, xLabel, (x) => formatValue(x, xFmt), yFmt, series, allX, kids, geom, CHART_H);
+}
+
+/** The hover layer, the svg, legend and screen-reader table around the drawn marks. */
+function finish(
+  label: string,
+  xLabel: string | null,
+  xText: (x: number) => string,
+  yFmt: ReturnType<typeof parseFormat>,
+  series: ChartSeries[],
+  allX: number[],
+  kids: B0Element[],
+  geom: ChartGeom,
+  height: number,
+): ChartDrawing {
+  const { plotL, plotR, plotT, plotB } = geom;
+  // the hover layer: behind the bars for categories (a row highlight), on top otherwise
+  if (geom.labels) kids.unshift(s('g', { class: 'b0-chart__hover' }));
+  else kids.push(s('g', { class: 'b0-chart__hover' }));
   kids.push(
     s('rect', {
       class: 'b0-chart__hit',
@@ -355,7 +464,7 @@ export function drawChart(src: ChartSource, env: Env): ChartDrawing {
     'svg',
     {
       class: 'b0-chart__svg',
-      viewBox: `0 0 ${CHART_W} ${CHART_H}`,
+      viewBox: `0 0 ${CHART_W} ${svgNum(height)}`,
       role: 'img',
       'aria-label': label,
       tabindex: 0,
@@ -381,7 +490,7 @@ export function drawChart(src: ChartSource, env: Env): ChartDrawing {
       {},
       rows.map((x) =>
         el('tr', {}, [
-          el('td', {}, [formatValue(x, xFmt)]),
+          el('td', {}, [xText(x)]),
           ...series.map((sr) => {
             const k = sr.xs.indexOf(x);
             return el('td', {}, [k >= 0 ? formatValue(sr.ys[k], yFmt) : '—']);

@@ -213,7 +213,15 @@ Layout components:
 year,sales,costs
 2023,10,7
 2024,14,9
-  </b0-data></b0-chart>)
+  </b0-data></b0-chart>
+  Every CSV cell is a number, except in a bar chart, whose x column may hold text labels (no
+  commas, at most 60 characters); it is then drawn as horizontal bars, one row per label:
+  <b0-chart type="bar" label="..." x="sector" y="incidents" y-label="Incidents"><b0-data>
+sector,incidents
+Technology,10
+Retail and consumer goods,5
+  </b0-data></b0-chart>
+  b0-mark is not allowed on such a chart.)
 <b0-hotspots>
   <svg ...>...</svg>   (or one img)
   <b0-hotspot x="30" y="40" label="Short label"><p>Explanation.</p></b0-hotspot>
