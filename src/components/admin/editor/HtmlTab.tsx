@@ -292,6 +292,13 @@ export function HtmlTab({ article, timeZone, onArticleChanged }: HtmlTabProps) {
                 <IssueList issues={draft.warnings} kind="warning" />
               </>
             ) : null}
+            <details className="htmltab__text" data-testid="html-text">
+            <summary>
+              Text version · {draft.text.words.toLocaleString('en-US')} words — made from the HTML for search engines, RSS and newsletters. Readers
+              don&apos;t see it as a separate mode.
+            </summary>
+            <pre>{draft.text.markdown || '(no text found)'}</pre>
+          </details>
             <div className="htmltab__actions">
               <a className="admin-btn admin-btn--small" href={htmlDownloadUrl(articleId)} download>
                 Download
@@ -328,13 +335,6 @@ export function HtmlTab({ article, timeZone, onArticleChanged }: HtmlTabProps) {
           <div className={`htmltab__preview htmltab__preview--${width}`} data-testid="html-preview">
             <HtmlView key={theme + draft.uploadedAt} content={draft.content} theme={theme === 'site' ? undefined : theme} contained />
           </div>
-          <details className="htmltab__text" data-testid="html-text">
-            <summary>
-              Text version · {draft.text.words.toLocaleString('en-US')} words — made from the HTML for search engines, RSS and newsletters. Readers
-              don&apos;t see it as a separate mode.
-            </summary>
-            <pre>{draft.text.markdown || '(no text found)'}</pre>
-          </details>
         </section>
       ) : null}
     </div>
