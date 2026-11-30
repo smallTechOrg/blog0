@@ -37,6 +37,19 @@ describe('ModeCapsule', () => {
   });
 });
 
+describe('ModeCapsule — HTML mode (SMA-91)', () => {
+  it('shows HTML when the article has one, and hides Read for an HTML-only article', () => {
+    const both = renderToStaticMarkup(<ModeCapsule active="read" times={{ read: 4, tldr: null, listen: null }} onPick={noop} hasHtml />);
+    expect(tab(both, 'HTML')).toContain('aria-label="HTML — interactive"');
+    expect(tab(both, 'Read')).toContain('aria-label="Read — 4 min"');
+
+    const htmlOnly = renderToStaticMarkup(<ModeCapsule active="html" times={{ read: 0, tldr: null, listen: null }} onPick={noop} hasHtml hasRead={false} />);
+    expect(htmlOnly).not.toMatch(/role="tab"[^>]*aria-label="Read/);
+    expect(htmlOnly).not.toContain('TLDR'); // nothing to summarise
+    expect(tab(htmlOnly, 'HTML')).toContain('class="mode is-on"');
+  });
+});
+
 describe('TldrDeck mode switcher', () => {
   const slides = buildDeckSlides('A title', 'A dek', ['One line.', 'Two lines.']);
 

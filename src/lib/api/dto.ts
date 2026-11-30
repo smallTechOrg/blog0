@@ -238,6 +238,51 @@ export interface MarksInvalidDetails {
 }
 
 // ---------------------------------------------------------------------------------------------
+// HTML (SMA-91, spec/capabilities/html-mode.md): one uploaded blog0 HTML v1 file per article.
+// ---------------------------------------------------------------------------------------------
+
+/** missing = no draft; text_changed = paragraphs changed since the upload (warning only, never blocks publishing). */
+export type HtmlStatus = Extract<FormatStatus, 'missing' | 'ready' | 'text_changed'>;
+
+/** One validator finding (spec/b0html/format-v1.md §12). `line`/`column` are 1-based positions in the uploaded file. */
+export interface B0IssueDto {
+  severity: 'error' | 'warning';
+  code: string;
+  message: string;
+  line: number | null;
+  column: number | null;
+  path: string;
+}
+
+export interface HtmlDraftDto {
+  title: string;
+  /** The rebuilt content with the initial values applied — exactly what readers get (render inside `.b0doc`). */
+  content: string;
+  warnings: B0IssueDto[];
+  stats: { elements: number; values: number; components: Record<string, number> };
+  filename: string;
+  bytes: number;
+  imageCount: number;
+  uploadedAt: string;
+  uploadedBy: string;                            // display name
+}
+
+export interface HtmlStateDto {
+  status: HtmlStatus;
+  draft: HtmlDraftDto | null;
+  /** sameAsDraft: the published content is byte-identical to the draft's. */
+  published: { publishedAt: string; sameAsDraft: boolean } | null;
+  limits: { maxFileMb: number; maxImageMb: number };
+  /** Public author kit: the prompt for the writer's own AI, the starter file, the runtime line. */
+  kit: { promptUrl: string; starterUrl: string; runtimeUrl: string; checkerVersion: string };
+}
+
+/** GET/POST/DELETE /api/admin/articles/:id/html */
+export interface HtmlResponse { html: HtmlStateDto }
+/** 422 B0_INVALID → error.details. Nothing was stored. */
+export interface HtmlInvalidDetails { errors: B0IssueDto[]; warnings: B0IssueDto[] }
+
+// ---------------------------------------------------------------------------------------------
 // Media
 // ---------------------------------------------------------------------------------------------
 

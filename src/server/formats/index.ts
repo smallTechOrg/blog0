@@ -2,6 +2,7 @@ import 'server-only';
 
 import { FORMAT_KINDS, type FormatKind } from '@/lib/formats/registry';
 
+import { htmlAdapter } from './html';
 import { listenAdapter } from './listen';
 import { readAdapter } from './read';
 import { tldrAdapter } from './tldr';
@@ -13,6 +14,7 @@ const FORMAT_ADAPTERS: Record<FormatKind, FormatAdapter> = {
   read: readAdapter,
   tldr: tldrAdapter,
   listen: listenAdapter,
+  html: htmlAdapter,
 };
 
 /** Every registered adapter in FORMAT_KINDS order. */

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why your coffee goes cold the way it does</title>
+<meta name="description" content="Newton's law of cooling, explored with a cup of coffee: every blog0 HTML v1 component in one file.">
+<script src="https://blog0.smalltech.in/b0/v1/runtime.js" defer></script>
+</head>
+<body>
+<b0-doc version="1">
+<!-- blog0-conversion v1
+source: written directly in blog0 HTML (the gallery uses every v1 component)
+converted: none
+not converted: none
+-->
+  <p class="b0-lead">A fresh cup loses heat fast, then slower and slower. That curve has a name, Newton's law of cooling, and you can feel every part of it with a cup in your hand.</p>
+
+  <b0-note kind="key" label="The idea in one line">
+    <p>A cup cools in proportion to how much hotter it is than the room. Twice the gap, twice the speed.</p>
+  </b0-note>
+
+  <h3>Your cup</h3>
+  <b0-slider name="start" label="Starting temperature (°C)" min="60" max="100" step="1" value="90" format="int"></b0-slider>
+  <b0-slider name="room" label="Room temperature (°C)" min="0" max="35" step="1" value="21" format="int"></b0-slider>
+  <b0-choice name="material" label="Cup" value="ceramic">
+    <b0-option value="ceramic">Ceramic</b0-option>
+    <b0-option value="paper">Paper</b0-option>
+    <b0-option value="steel">Insulated steel</b0-option>
+  </b0-choice>
+  <b0-toggle name="lid" label="Lid on" value="off"></b0-toggle>
+
+  <b0-calc name="k" expr="if(material == 'ceramic', 0.045, if(material == 'paper', 0.06, 0.012)) * if(lid, 0.6, 1)"></b0-calc>
+  <b0-calc name="t_drink" expr="if(start > 60 and room < 60, ln((start - room) / (60 - room)) / k, 0)"></b0-calc>
+  <b0-calc name="lost_10" expr="1 - exp(-k * 10)"></b0-calc>
+
+  <p>Your coffee drops to a comfortable 60 °C after about <strong class="b0-hl"><b0-value expr="t_drink" format="number:1"></b0-value> minutes</strong>. In the first ten minutes it closes <b0-value expr="lost_10" format="percent"></b0-value> of its gap to the room.</p>
+  <p data-b0-when="lid">The lid traps the steam, and steam carries most of the heat away, so the curve flattens.</p>
+
+  <b0-chart type="line" label="Coffee temperature over the first hour" x-label="Minutes" y-label="°C" x-format="int" y-format="int" y-min="room - 5" y-max="100" class="b0-wide">
+    <b0-series label="Your cup" expr="room + (start - room) * exp(-k * x)" from="0" to="60" step="1"></b0-series>
+    <b0-series label="Ceramic, no lid" expr="room + (start - room) * exp(-0.045 * x)" from="0" to="60" step="1" color="s3" data-b0-when="material != 'ceramic' or lid"></b0-series>
+    <b0-mark x="t_drink" label="Drinkable"></b0-mark>
+  </b0-chart>
+
+  <h3>Where the heat goes</h3>
+  <b0-steps name="mode">
+    <b0-stage>
+      <svg viewBox="0 0 400 160" role="img" aria-label="A cup with three arrows: steam rising from the top, heat passing through the wall, and the cup warming the table">
+        <rect x="140" y="50" width="120" height="90" rx="10" class="b0-fill-surface b0-stroke-border" stroke-width="2"/>
+        <rect x="150" y="58" width="100" height="18" rx="4" class="b0-fill-accent-soft"/>
+        <path d="M 200 44 L 200 10" class="b0-stroke-muted" stroke-width="3" stroke-linecap="round" data-b0-class="b0-stroke-accent: mode == 1"/>
+        <path d="M 266 95 L 320 95" class="b0-stroke-muted" stroke-width="3" stroke-linecap="round" data-b0-class="b0-stroke-accent: mode == 2"/>
+        <path d="M 200 146 L 200 158" class="b0-stroke-muted" stroke-width="3" stroke-linecap="round" data-b0-class="b0-stroke-accent: mode == 3"/>
+        <text x="210" y="24" class="b0-label b0-fill-muted">evaporation</text>
+        <text x="324" y="99" class="b0-label b0-fill-muted">wall</text>
+        <text x="80" y="155" class="b0-label b0-fill-muted">table</text>
+      </svg>
+    </b0-stage>
+    <b0-step label="Evaporation"><p>Most of the heat leaves through the open top. Hot water molecules escape as steam and take their energy with them.</p></b0-step>
+    <b0-step label="Through the wall"><p>Heat crosses the cup wall and warms the air around it. Thin paper lets it through faster than thick ceramic.</p></b0-step>
+    <b0-step label="Into the table" id="table-loss"><p>A little heat leaks into whatever the cup stands on. It is the smallest of the three.</p></b0-step>
+  </b0-steps>
+
+  <b0-hotspots class="b0-wide">
+    <svg viewBox="0 0 400 220" role="img" aria-label="A coffee cup with a lid, seen from the side">
+      <rect x="110" y="40" width="180" height="160" rx="14" class="b0-fill-surface b0-stroke-border" stroke-width="2"/>
+      <rect x="100" y="28" width="200" height="16" rx="6" class="b0-fill-surface2 b0-stroke-border"/>
+      <rect x="122" y="56" width="156" height="30" rx="6" class="b0-fill-accent-soft"/>
+      <path d="M 290 80 C 340 80 340 150 290 150" fill="none" class="b0-stroke-border" stroke-width="10"/>
+    </svg>
+    <figcaption>Tap a number to see what each part does.</figcaption>
+    <b0-hotspot x="50" y="16" label="Lid"><p>Blocks evaporation, the biggest way heat escapes.</p></b0-hotspot>
+    <b0-hotspot x="50" y="32" label="Surface"><p>The hotter the surface, the faster molecules leave it.</p></b0-hotspot>
+    <b0-hotspot x="28" y="65" label="Wall"><p>Thicker or double walls slow the heat that crosses them.</p></b0-hotspot>
+    <b0-hotspot x="80" y="52" label="Handle"><p>Stays cool because ceramic conducts heat poorly.</p></b0-hotspot>
+  </b0-hotspots>
+
+  <h3>Measured, not just modelled</h3>
+  <p>Which drink cools fastest? See <a href="#by-drink">the drink comparison</a>, or go back to <a href="#table-loss">how the table takes heat</a>.</p>
+  <b0-tabs name="view" value="1">
+    <b0-tab label="By cup">
+      <b0-chart type="bar" label="Temperature of three cups at 0, 10, 20 and 30 minutes" x="minute" y="ceramic,paper,steel" y-labels="Ceramic, Paper, Insulated steel" x-label="Minutes" y-label="°C" y-format="int">
+        <b0-data>
+minute,ceramic,paper,steel
+0,90,90,90
+10,65,58,82
+20,48,40,75
+30,38,31,69
+        </b0-data>
+      </b0-chart>
+    </b0-tab>
+    <b0-tab label="Every reading">
+      <b0-chart type="scatter" label="Single readings from the ceramic cup" x="minute" y="temp" x-label="Minutes" y-label="°C" y-format="int">
+        <b0-data>
+minute,temp
+0,90
+3,81
+6,74
+9,68
+12,62
+15,57
+20,50
+25,45
+30,40
+        </b0-data>
+      </b0-chart>
+    </b0-tab>
+    <b0-tab label="By drink" id="by-drink">
+      <b0-chart type="bar" label="Minutes until each drink reaches 60 °C in a ceramic cup" x="drink" y="minutes" y-label="Minutes" y-format="int">
+        <b0-data>
+drink,minutes
+Espresso (small and thin),6
+Filter coffee,12
+Latte (milk cools it first),4
+Tea in a pot,18
+        </b0-data>
+      </b0-chart>
+    </b0-tab>
+    <b0-tab label="Heat lost">
+      <b0-chart type="area" label="Share of the starting gap already lost" x-label="Minutes" y-format="percent" y-min="0" y-max="1">
+        <b0-series label="Lost" expr="1 - exp(-k * x)" from="0" to="60" step="1"></b0-series>
+      </b0-chart>
+    </b0-tab>
+  </b0-tabs>
+  <p data-b0-when="view == 2"><small>The readings wobble around the model's curve: a thermometer in a real cup is never perfectly still.</small></p>
+
+  <b0-compare>
+    <b0-side label="Hot cup, cold room"><p>A big gap. The temperature falls by several degrees a minute.</p></b0-side>
+    <b0-side label="Warm cup, warm room"><p>A small gap. The same cup barely changes for minutes.</p></b0-side>
+  </b0-compare>
+
+  <h3>Watch it cool</h3>
+  <b0-play name="t" label="Play the first hour" from="0" to="60" duration="8" loop></b0-play>
+  <b0-calc name="now" expr="room + (start - room) * exp(-k * t)"></b0-calc>
+  <svg viewBox="0 0 400 60" role="img" aria-label="A thermometer bar that shrinks as the coffee cools">
+    <rect x="10" y="10" width="380" height="20" rx="10" class="b0-fill-surface2"/>
+    <rect x="10" y="10" width="380" height="20" rx="10" class="b0-fill-accent" data-b0-bind-width="380 * clamp((now - room) / (100 - room), 0.02, 1)"/>
+    <text x="10" y="52" class="b0-label b0-fill-muted">Minute <tspan data-b0-text="t" data-b0-format="int">0</tspan>: <tspan data-b0-text="now" data-b0-format="int">90</tspan> °C</text>
+  </svg>
+
+  <b0-reveal label="Show the formula" open>
+    <p><code>T(t) = room + (start − room) × e<sup>−k·t</sup></code>. Here <code>k</code> is how leaky the cup is: <b0-value expr="k" format="number:3"></b0-value> per minute for yours.</p>
+  </b0-reveal>
+
+  <b0-note kind="warn" label="Careful">
+    <p>Above about 65 °C a drink can scald. The model says when it gets there; your tongue gets the final say.</p>
+  </b0-note>
+
+  <h3>Check yourself</h3>
+  <b0-quiz>
+    <b0-prompt><p>The room is 20 °C. Which cup cools faster right now?</p></b0-prompt>
+    <b0-answer correct feedback="Its gap to the room is 70 degrees against 30, so it cools more than twice as fast.">One at 90 °C</b0-answer>
+    <b0-answer feedback="The gap is only 30 degrees, so the heat leaves more slowly.">One at 50 °C</b0-answer>
+  </b0-quiz>
+
+  <b0-quiz multiple>
+    <b0-prompt><p>Which changes make coffee stay hot longer?</p></b0-prompt>
+    <b0-answer correct feedback="It blocks evaporation.">Putting a lid on</b0-answer>
+    <b0-answer correct feedback="Less heat crosses the wall.">An insulated cup</b0-answer>
+    <b0-answer feedback="A colder room widens the gap, so it cools faster.">A colder room</b0-answer>
+  </b0-quiz>
+
+  <p class="b0-center"><small>Numbers are a simple model, rounded. Real cups vary.</small></p>
+</b0-doc>
+</body>
+</html>

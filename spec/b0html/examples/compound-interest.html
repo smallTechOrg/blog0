@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why compound interest feels slow, then sudden</title>
+<script src="https://blog0.smalltech.in/b0/v1/runtime.js" defer></script>
+</head>
+<body>
+<b0-doc version="1">
+  <p class="b0-lead">Put money away at a fixed rate and for years the growth looks flat. Then it bends upward. Move the sliders and watch where the bend happens.</p>
+
+  <b0-slider name="principal" label="Starting amount" min="1000" max="50000" step="1000" value="10000" format="currency:USD:0"></b0-slider>
+  <b0-slider name="rate" label="Yearly interest" min="0.01" max="0.15" step="0.005" value="0.07" format="percent:1"></b0-slider>
+  <b0-slider name="years" label="Years" min="5" max="50" step="1" value="30" format="int"></b0-slider>
+  <b0-toggle name="simple" label="Compare with simple interest"></b0-toggle>
+
+  <b0-calc name="final" expr="principal * (1 + rate) ^ years"></b0-calc>
+  <b0-calc name="final_simple" expr="principal * (1 + rate * years)"></b0-calc>
+  <b0-calc name="doubling" expr="ln(2) / ln(1 + rate)"></b0-calc>
+
+  <p>After <b0-value expr="years" format="int"></b0-value> years, <b0-value expr="principal" format="currency:USD:0"></b0-value> grows to <strong class="b0-hl"><b0-value expr="final" format="currency:USD:0"></b0-value></strong>. It doubles about every <b0-value expr="doubling" format="number:1"></b0-value> years.</p>
+  <p data-b0-when="simple">With simple interest it would reach only <b0-value expr="final_simple" format="currency:USD:0"></b0-value>, which is <b0-value expr="final - final_simple" format="currency:USD:0"></b0-value> less.</p>
+
+  <b0-chart type="line" label="Balance by year" x-label="Year" y-label="Balance" x-format="int" y-format="currency:USD:0" y-min="0" class="b0-wide">
+    <b0-series label="Compound" expr="principal * (1 + rate) ^ x" from="0" to="years" step="1"></b0-series>
+    <b0-series label="Simple" expr="principal * (1 + rate * x)" from="0" to="years" step="1" data-b0-when="simple"></b0-series>
+    <b0-mark x="doubling" label="First doubling"></b0-mark>
+  </b0-chart>
+
+  <b0-note kind="key">
+    <p>The curve doesn't bend because the rate changes. The rate is fixed; the amount it applies to keeps growing.</p>
+  </b0-note>
+
+  <h3>Check yourself</h3>
+  <b0-quiz>
+    <b0-prompt><p>At 7% a year, roughly how long does money take to double?</p></b0-prompt>
+    <b0-answer feedback="That would need about 14% a year.">5 years</b0-answer>
+    <b0-answer correct feedback="Right: 72 ÷ 7 is about 10.">10 years</b0-answer>
+    <b0-answer feedback="That is closer to 3.5% a year.">20 years</b0-answer>
+  </b0-quiz>
+
+  <b0-reveal label="Where does the rule of 72 come from?">
+    <p>Doubling time is ln(2) ÷ ln(1 + r). For small rates ln(1 + r) is close to r, and ln(2) is about 0.693, so the time is roughly 69 ÷ (the rate in percent). People use 72 because it divides evenly by many numbers and it corrects the approximation at typical rates.</p>
+  </b0-reveal>
+</b0-doc>
+</body>
+</html>

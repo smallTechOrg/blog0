@@ -36,6 +36,11 @@ describe('slugFromArticlePath', () => {
     expect(slugFromArticlePath('/p/measure-the-work/tldr')).toBe('measure-the-work');
   });
 
+  it('extracts the slug from the /html share path (SMA-91)', () => {
+    expect(slugFromArticlePath('/p/measure-the-work/html')).toBe('measure-the-work');
+    expect(slugFromArticlePath('/p/a/html/extra')).toBeNull();
+  });
+
   it('extracts the slug from the /listen share path', () => {
     expect(slugFromArticlePath('/p/measure-the-work/listen')).toBe('measure-the-work');
     expect(slugFromArticlePath('/p/measure-the-work/listen/')).toBe('measure-the-work');
@@ -70,8 +75,8 @@ describe('slugFromArticlePath', () => {
 
 describe('proxy config', () => {
   it('matches the article, TLDR and Listen share routes, plus every page that is not a prefetch', () => {
-    expect(config.matcher.slice(0, 3)).toEqual(['/p/:slug', '/p/:slug/tldr', '/p/:slug/listen']);
-    expect(config.matcher[3]).toEqual({
+    expect(config.matcher.slice(0, 4)).toEqual(['/p/:slug', '/p/:slug/tldr', '/p/:slug/listen', '/p/:slug/html']);
+    expect(config.matcher[4]).toEqual({
       source: '/((?!api/|_next/|media/|favicon.ico|robots.txt|sitemap.xml|feed.xml).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
@@ -81,7 +86,7 @@ describe('proxy config', () => {
   });
 
   it('the page matcher excludes API, Next assets, media and the crawler files', () => {
-    const { source } = config.matcher[3] as { source: string };
+    const { source } = config.matcher[4] as { source: string };
     const re = new RegExp(`^${source}$`);
     for (const path of ['/', '/archive', '/admin/login', '/admin', '/p/x/listen', '/about']) expect(re.test(path)).toBe(true);
     for (const path of ['/api/health', '/_next/static/chunks/a.js', '/media/abc', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/feed.xml']) {

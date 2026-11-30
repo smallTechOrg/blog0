@@ -32,8 +32,9 @@ new DTO goes into the matching section.
 | GENERATION_IN_PROGRESS | 409 | A Jev run for this article is already running |
 | NOT_DELETABLE | 409 | Delete of an article that was ever published |
 | LISTEN_NO_AUDIO | 409 | Marks save without an uploaded draft recording |
-| PUBLISH_BLOCKED | 422 | Publish validation failed; `details: { reasons: Array<{ code: 'TITLE_REQUIRED' \| 'TOPIC_REQUIRED' \| 'BODY_REQUIRED' \| 'TLDR_DECK_STALE', message, sids? }> }` — Listen never blocks |
+| PUBLISH_BLOCKED | 422 | Publish validation failed; `details: { reasons: Array<{ code: 'TITLE_REQUIRED' \| 'TOPIC_REQUIRED' \| 'BODY_REQUIRED' \| 'TLDR_DECK_STALE', message, sids? }> }` — Listen never blocks; `BODY_REQUIRED` is not raised when the article has an HTML draft (SMA-91) |
 | DECK_INVALID | 422 | Deck save: unknown/duplicate sid or count outside 1–12; `details.sids` |
+| B0_INVALID | 422 | SMA-91 HTML upload that breaks blog0 HTML v1: `details: { errors: B0IssueDto[], warnings: B0IssueDto[] }` (`spec/b0html/format-v1.md` §12) |
 | MARKS_INVALID | 422 | Aligner-facing `PUT …/listen`: `details: { reasons: Array<{ code: 'UNKNOWN_PID' \| 'MISSING_PID' \| 'DUPLICATE_PID' \| 'OUT_OF_ORDER' \| 'NOT_INCREASING' \| 'OUT_OF_RANGE', pid?, index? }> }` |
 | AUDIO_TOO_LONG | 422 | Recording longer than `BLOG0_MAX_AUDIO_MINUTES`; message carries both values |
 | IMAGE_TOO_LARGE | 422 | Image wider or taller than 12 000 px |
@@ -247,6 +248,10 @@ form parsed; `spec/architecture.md` §9.3).
 | POST `/api/admin/articles/:id/audio` | admin | multipart: `file` (required) | 200 `ListenResponse` with `status 'ready'`, `marks []`, `timing 'estimated'`, `uploadFingerprint` = the current revision's paragraphs fingerprint. Replaces the draft recording (old unreferenced file + row deleted). Errors: `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA`, `AUDIO_TOO_LONG`. `maxDuration = 120`. |
 | DELETE `/api/admin/articles/:id/audio` | admin | — | 200 `ListenResponse` with `status 'missing'`, `audio null`, `marks []` (draft cleared; published Listen untouched; unreferenced file + row deleted). Idempotent. |
 | GET `/api/admin/articles/:id/listen` | admin | — | `ListenStateDto` |
+| GET `/api/admin/articles/:id/html` | admin | — | 200 `HtmlResponse` (SMA-91, `spec/capabilities/html-mode.md`) |
+| POST `/api/admin/articles/:id/html` | admin | multipart `file` (one blog0 HTML v1 file, ≤ 5 MB) | 200 `HtmlResponse`; 422 `B0_INVALID` `details: HtmlInvalidDetails` (every issue; nothing stored); 413; 400 empty. Never calls the AI. |
+| DELETE `/api/admin/articles/:id/html` | admin | — | 200 `HtmlResponse`, status `missing` (published HTML untouched). Idempotent. |
+| GET `/api/admin/articles/:id/html/download` | admin | — | The draft rebuilt as a valid blog0 HTML file: `application/octet-stream`, `Content-Disposition: attachment`, `nosniff`, `Content-Security-Policy: sandbox` |
 | PUT `/api/admin/articles/:id/listen` | admin | `ListenSaveRequest` — `revisionId` must be current | **Aligner-facing** (Phase 6 writes aligned marks here; tests use it; no admin UI calls it). 200 `ListenResponse` (a PUT never changes the status). Errors: `CONFLICT`, `LISTEN_NO_AUDIO`, `MARKS_INVALID` (rules: `spec/capabilities/listen-sync.md`). Stores `marks`, `syncFingerprint` = the revision's paragraphs fingerprint, `syncedAt`/`syncedBy`, `draft_revision_id`; never changes the baseline. |
 | GET `/api/public/articles/:slug/listen` | none | — | `PublicListenDto` — only when the article is published **and** has a published Listen, else 404. `Cache-Control: public, max-age=60`. |
 | GET / HEAD `/media/[...key]` | none | `Range`, `If-None-Match`, `If-Range` optional | Not JSON. 200 / 206 / 304 / 416 per `spec/architecture.md` §9.2. Invalid key, unknown key, or file missing on disk → 404 `NOT_FOUND` as a JSON envelope. Other methods → 405. |

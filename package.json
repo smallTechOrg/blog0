@@ -53,7 +53,9 @@
     "deploy:local": "bash deploy/local/verify.sh",
     "lm:prefix-check": "bash scripts/lm-prefix-check.sh",
     "deploy:smoke": "bash scripts/deploy-smoke.sh",
-    "pg:compat": "bash scripts/pg-compat.sh"
+    "pg:compat": "bash scripts/pg-compat.sh",
+    "b0:runtime": "node scripts/build-b0-runtime.mjs",
+    "test:e2e:b0html": "playwright test -c playwright.b0html.config.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.16",
@@ -65,6 +67,7 @@
     "music-metadata": "^12.1.0",
     "next": "16.4.5",
     "nodemailer": "^10.1.7",
+    "parse5": "^7.3.0",
     "postgres": "3.4.9",
     "react": "19.3.0",
     "react-dom": "19.3.0",

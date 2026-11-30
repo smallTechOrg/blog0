@@ -36,6 +36,14 @@ export interface ListenViewModel {
   shareUrl: string; // absolute …/p/<slug>/listen
 }
 
+/** SMA-91: the published HTML mode — rebuilt, validated blog0 HTML with the initial values applied. */
+export interface HtmlViewModel {
+  title: string;
+  /** Inner HTML for a `.b0doc` container (safe: rebuilt from the validated tree, no author code). */
+  content: string;
+  shareUrl: string; // absolute …/p/<slug>/html
+}
+
 export interface ArticleViewModel {
   slug: string;
   title: string;
@@ -55,6 +63,7 @@ export interface ArticleViewModel {
   times: { read: number; tldr: number | null; listen: number | null };
   deck: DeckViewModel | null; // published deck only
   listen: ListenViewModel | null; // published Listen only; null without one
+  html: HtmlViewModel | null; // SMA-91: published HTML only; null without one
   correctionsHtml: string | null; // publication-record (Frozen — not scheduled): always null
   next: { slug: string; title: string } | null;
   articleUrl: string; // absolute

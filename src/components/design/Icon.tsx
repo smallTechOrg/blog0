@@ -21,6 +21,7 @@ export type IconName =
   | 'bolt'
   | 'text'
   | 'headphones'
+  | 'pointer'
   | 'globe';
 
 const PATHS: Record<IconName, ReactElement> = {
@@ -90,6 +91,13 @@ const PATHS: Record<IconName, ReactElement> = {
   ),
   bolt: <path d="M13 3 5.5 13.5H11l-1 7.5L18.5 10H13z" />,
   text: <path d="M4.5 6.5h15M4.5 11h15M4.5 15.5h10" />,
+  /* SMA-91: the HTML (interactive) mode — a pointer with a tap ring */
+  pointer: (
+    <>
+      <path d="M9 4.5v10.2l2.6-2.4 1.9 4.6 2.1-.9-1.9-4.5H17z" />
+      <path d="M5 8.2a5 5 0 0 1 1.3-3.4M4.2 4.1 3 3" />
+    </>
+  ),
   headphones: (
     <>
       <path d="M4 14v-2a8 8 0 0 1 16 0v2" />

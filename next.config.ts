@@ -40,6 +40,13 @@ const SECURITY_HEADERS = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()' },
 ];
 
+const B0_KIT_HEADERS = [
+  { key: 'Access-Control-Allow-Origin', value: '*' },
+  { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+  // Revalidated on every use: an author must never test or copy a stale prompt or runtime.
+  { key: 'Cache-Control', value: 'public, no-cache' },
+];
+
 /**
  * Listmonk's public endpoints under /lm (src/lib/http/listmonk-proxy.ts): rewrites exist only when
  * BLOG0_LM_PROXY_TARGET is set at build time or this is the image build (BLOG0_STANDALONE=1 →
@@ -74,7 +81,13 @@ const nextConfig: NextConfig = {
     return { beforeFiles: LM_PROXY_TARGET === null ? [] : listmonkProxyRewrites(LM_PROXY_TARGET), afterFiles: [], fallback: [] };
   },
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      // The blog0 HTML author kit (spec/capabilities/html-mode.md): authors' own files, opened from
+      // their disk or any site, load the runtime from here, so it is public to every origin; caches
+      // must revalidate each time (v1 changes are additive; a breaking change gets /b0/v2/).
+      { source: '/b0/:path*', headers: B0_KIT_HEADERS },
+    ];
   },
   poweredByHeader: false,
   typedRoutes: false,

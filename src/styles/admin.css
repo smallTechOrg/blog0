@@ -621,3 +621,32 @@
 .imgpick__thumb { height: 64px; width: auto; max-width: 120px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); }
 .tldrtab__ai { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); }
 .tldrtab__aiactions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+
+/* SMA-91 HTML tab (spec/capabilities/html-mode.md → UI). Reuses .listentab's layout and the dropzone. */
+.htmltab { max-width: 860px; }
+.htmltab__kit { display: grid; gap: 8px; }
+.htmltab__steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-family: var(--font-head); font-size: 14px; line-height: 1.5; color: var(--muted); }
+.htmltab__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.htmltab__actions a.admin-btn { text-decoration: none; }
+.htmltab__rejected { display: grid; gap: 8px; margin-top: 12px; }
+.htmltab__rejected p { margin: 0; }
+.htmltab__issues { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-family: var(--font-head); font-size: 13.5px; line-height: 1.45; }
+.htmltab__issues li { display: grid; grid-template-columns: auto auto 1fr; gap: 2px 10px; align-items: baseline; padding: 6px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); }
+.htmltab__issues--warning li { border-style: dashed; }
+.htmltab__at { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.htmltab__code { font-family: var(--font-mono); font-size: 12px; color: var(--accent-ink); }
+.htmltab__msg { color: var(--text); }
+.htmltab__path { grid-column: 3; font-family: var(--font-mono); font-size: 11.5px; color: var(--faint); overflow-wrap: anywhere; }
+.htmltab__file { margin-top: 12px; display: grid; gap: 8px; }
+.htmltab__file p { margin: 0; }
+.htmltab__previewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.htmltab__previewbar .tldrtab__h { margin: 0; margin-right: auto; }
+.htmltab__switch { display: inline-flex; gap: 4px; }
+.htmltab__switch .admin-btn.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.htmltab__preview { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.htmltab__preview .b0doc { padding: 20px 22px; background: var(--bg); color: var(--text); }
+.htmltab__preview--phone { max-width: 390px; margin-inline: auto; }
+@media (max-width: 600px) {
+  .htmltab__issues li { grid-template-columns: 1fr; }
+  .htmltab__path { grid-column: 1; }
+}

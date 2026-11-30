@@ -30,6 +30,7 @@ export const config = {
     '/p/:slug',
     '/p/:slug/tldr',
     '/p/:slug/listen',
+    '/p/:slug/html',
     {
       source: '/((?!api/|_next/|media/|favicon.ico|robots.txt|sitemap.xml|feed.xml).*)',
       missing: [
@@ -44,7 +45,7 @@ export const config = {
 export const ARTICLE_NOT_FOUND_PATH = '/_blog0/article-not-found';
 
 export function slugFromArticlePath(pathname: string): string | null {
-  const m = /^\/p\/([^/]+)(?:\/tldr|\/listen)?\/?$/.exec(pathname);
+  const m = /^\/p\/([^/]+)(?:\/tldr|\/listen|\/html)?\/?$/.exec(pathname);
   if (!m) return null;
   try {
     return decodeURIComponent(m[1]);
@@ -67,6 +68,7 @@ export function errorCode(err: unknown): string {
 function routeShape(pathname: string): string {
   if (/\/tldr\/?$/.test(pathname)) return '/p/:slug/tldr';
   if (/\/listen\/?$/.test(pathname)) return '/p/:slug/listen';
+  if (/\/html\/?$/.test(pathname)) return '/p/:slug/html';
   return '/p/:slug';
 }
 

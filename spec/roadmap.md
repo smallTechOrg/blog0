@@ -115,6 +115,7 @@ decisions with their defaults in force — they are decisions, not features.
 the one scheduled build on top of the freeze; it does not reopen anything in the Frozen table.
 A second owner-approved exception, **Production deployment kit (Stage B)**, follows it (deploy
 tooling only — no product change).
+A third, **HTML mode (SMA-91, owner 2026-11-30)**, adds the interactive HTML reader mode (below).
 
 ### Planning rules (as used by the built phases)
 
@@ -926,6 +927,32 @@ Any exit 3 / `PENDING DOCKER` makes the gate "pending docker", not passed.
 No labelled stubs are introduced.
 
 ---
+
+### HTML mode (SMA-91) — owner-approved exception to the freeze
+
+**Decided (owner, 2026-11-30):** a fourth reader mode, **HTML**: an interactive explainer the writer
+uploads as one self-contained file in a strict, standardised dialect (blog0 HTML v1,
+`spec/b0html/format-v1.md`) — no author JavaScript or CSS, interactivity only through blog0
+components and value bindings, validated by code (never AI), rebuilt before storing, rendered
+inline and on-theme. Writers make the file with their own AI from the published prompt
+(`spec/b0html/author-prompt.md`) and test it locally before uploading. Games / custom code
+(sandboxed embeds) and desk-side AI conversion are recorded in format §15 as later decisions, not
+part of this build. Capability: `spec/capabilities/html-mode.md`.
+
+Slices: format core (`src/lib/b0html/`), runtime (`src/lib/b0html/runtime/`, built to
+`public/b0/v1/`), desk (API + `src/server/b0html/` + HTML tab), reader (`/p/<slug>/html`, capsule),
+author kit (prompt, starter, prompt ↔ allow-list sync test).
+
+Gate:
+```
+pnpm b0:runtime            # regenerate public/b0/v1/{runtime.js,prompt.txt,starter.html}
+pnpm typecheck && pnpm lint
+pnpm vitest run --project unit tests/unit/b0html tests/unit/formats tests/unit/proxy.test.ts
+pnpm vitest run --project integration tests/integration/html-mode.test.ts tests/integration/articles-api.test.ts
+pnpm test:e2e:b0html       # the examples opened standalone: dev bar ✓, slider/steps/theme, <script> rejected
+# Boot check (background tool): pnpm dev:design   then: /admin → an article → HTML tab → upload
+# spec/b0html/examples/compound-interest.html → Ready + preview; publish → /p/<slug>/html shows it.
+```
 
 ## Frozen — not scheduled
 

@@ -336,3 +336,6 @@ html[data-typing="1"] .split .sw, html[data-typing="1"] .dekin {
 /* Links inside the About texts (home About, /about, the Admin → Site preview): like article links. */
 .abt a.inline, .about-stand a.inline, .aboutbody a.inline { color: var(--accent-ink); border-bottom: 1px solid var(--accent-soft); }
 .abt a.inline:hover, .about-stand a.inline:hover, .aboutbody a.inline:hover { border-bottom-color: var(--accent-ink); }
+
+/* SMA-91 HTML mode: the interactive explainer in the reading column (the capsule docks below). */
+.htmlbody { padding: 28px 0 120px; }

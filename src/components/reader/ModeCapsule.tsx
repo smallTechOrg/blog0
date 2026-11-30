@@ -3,7 +3,7 @@
 import { Icon, type IconName } from '@/components/design/Icon';
 import { cx } from '@/components/design/motion';
 
-export type ReaderMode = 'read' | 'tldr' | 'listen';
+export type ReaderMode = 'read' | 'tldr' | 'listen' | 'html';
 
 /* Each way in carries its own duration, so the capsule is the one place
    that answers "how long will this take me". The same capsule docks under
@@ -18,12 +18,18 @@ export interface ModeCapsuleProps {
   className?: string;
   /** `false` disables a mode that has a time but no way to open it from here. */
   enabled?: Partial<Record<ReaderMode, boolean>>;
+  /** SMA-91: the article has a published HTML mode — the capsule shows HTML ("interactive" instead of minutes). Hidden otherwise. */
+  hasHtml?: boolean;
+  /** SMA-91: `false` for an HTML-only article (no Read body) — the Read tab is hidden, and so is a
+   *  TLDR without a deck (there is no text to summarise). */
+  hasRead?: boolean;
 }
 
 const MODES: Array<[ReaderMode, string, IconName]> = [
   ['read', 'Read', 'text'],
   ['tldr', 'TLDR', 'bolt'],
   ['listen', 'Listen', 'headphones'],
+  ['html', 'HTML', 'pointer'],
 ];
 
 /** The disabled reason per mode (design: "Audio is not recorded yet"; divergence 9 resolved). */
@@ -31,14 +37,33 @@ const MISSING: Record<ReaderMode, { title: string; aria: string }> = {
   read: { title: '', aria: 'Read' },
   tldr: { title: 'No summary yet', aria: 'TLDR — no summary yet' },
   listen: { title: '', aria: 'Listen' }, // never shown: without a recording the tab is hidden
+  html: { title: '', aria: 'HTML' }, // never shown: without a published HTML mode the tab is hidden
 };
 
 /** The Read / TLDR / Listen capsule (design `.modes.modes--timed`). Place inside `.modedock`. */
-export function ModeCapsule({ active, times, onPick, className, enabled }: ModeCapsuleProps) {
+export function ModeCapsule({ active, times, onPick, className, enabled, hasHtml = false, hasRead = true }: ModeCapsuleProps) {
   return (
     <div className={cx('modes', className, 'modes--timed')} role="tablist" aria-label="How to take this in">
-      {MODES.filter(([key]) => key !== 'listen' || times.listen != null).map(([key, label, icon]) => {
+      {MODES.filter(([key]) => (key !== 'listen' || times.listen != null) && (key !== 'html' || hasHtml) && (key !== 'read' || hasRead) && (key !== 'tldr' || hasRead || times.tldr != null)).map(([key, label, icon]) => {
         const on = active === key;
+        if (key === 'html') {
+          return (
+            <button
+              key={key}
+              type="button"
+              className={cx('mode', on && 'is-on')}
+              role="tab"
+              aria-selected={on ? 'true' : 'false'}
+              aria-label="HTML — interactive"
+              disabled={enabled?.html === false}
+              onClick={() => onPick(key)}
+            >
+              <Icon name={icon} size={14} />
+              <span className="mode__t">{label}</span>
+              <span className="mode__d">interactive</span>
+            </button>
+          );
+        }
         const min = times[key];
         const missing = min == null;
         return (
