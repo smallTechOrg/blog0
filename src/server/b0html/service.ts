@@ -7,7 +7,7 @@ import { and, eq } from 'drizzle-orm';
 import type { B0IssueDto, HtmlInvalidDetails, HtmlStateDto } from '@/lib/api/dto';
 import { serializeChildren, standaloneFile } from '@/lib/b0html/serialize';
 import { snapshot } from '@/lib/b0html/snapshot';
-import { LIMITS, RUNTIME_PATH, VALIDATOR_VERSION } from '@/lib/b0html/spec';
+import { LIMITS, VALIDATOR_VERSION } from '@/lib/b0html/spec';
 import { setAttr, walk, type B0Element } from '@/lib/b0html/tree';
 import { validateDocument, type B0Issue } from '@/lib/b0html/validate';
 
@@ -25,6 +25,7 @@ import { probeImage } from '../media/image-probe';
 import { cleanOriginalFilename, readUpload, storeUpload, type UploadRules } from '../media/ingest';
 import { insertMediaAsset } from '../media/repo';
 import { getCurrentSite } from '../site/current';
+import { siteOrigin, siteRuntimeUrl } from './kit';
 import { parseB0Html } from './parse';
 
 // HTML mode (SMA-91, spec/capabilities/html-mode.md): upload → validate (code, not AI) → move
@@ -37,13 +38,10 @@ const MIB = 1024 * 1024;
 
 export const HTML_LIMITS = { maxBytes: LIMITS.fileBytes, maxImageBytes: LIMITS.imageBytes } as const;
 
-function siteOrigin(): string {
-  return new URL(getConfig().publicBaseUrl).origin;
-}
 
 function kitUrls(): HtmlStateDto['kit'] {
   const base = getConfig().publicBaseUrl.replace(/\/+$/, '');
-  return { promptUrl: `${base}/b0/v1/prompt.txt`, starterUrl: `${base}/b0/v1/starter.html`, runtimeUrl: `${base}${RUNTIME_PATH}` };
+  return { promptUrl: `${base}/b0/v1/prompt.txt`, starterUrl: `${base}/b0/v1/starter.html`, runtimeUrl: siteRuntimeUrl() };
 }
 
 function issueDto(i: B0Issue): B0IssueDto {

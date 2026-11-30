@@ -1,7 +1,15 @@
 # blog0 HTML — the prompt authors give their AI
 
-**Status:** v1, 2026-11-30 (`format-v1.md`). blog0 serves the fenced text below at
+**Status:** v1, 2026-11-30 (`format-v1.md`). Every blog0 serves the fenced text below at its own
 `/b0/v1/prompt.txt` and offers it on the desk's HTML tab with a **Copy prompt** button.
+
+**Made per site.** The prompt is generated per request, not a static file: the runtime line in it
+(written below with the canonical `https://blog0.smalltech.in` address) is replaced with the
+serving site's own (`BLOG0_PUBLIC_BASE_URL` + `/b0/v1/runtime.js`), so the file an author's AI
+writes loads that site's runtime, works in their browser straight away, and passes that site's
+upload check — `http://localhost:3410` on a dev server, the public address in production. The
+starter file at `/b0/v1/starter.html` is made the same way. Uploads accept the canonical line and
+the site's own line.
 
 **What it is for:** the author already has an interactive HTML page (made by them or by an AI,
 with whatever JavaScript and CSS it came with). The prompt tells the author's own AI to **convert

@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GET as downloadRoute } from '@/app/api/admin/articles/[id]/html/download/route';
 import { DELETE as deleteRoute, GET as getRoute, POST as uploadRoute } from '@/app/api/admin/articles/[id]/html/route';
 import { PATCH as patchRoute } from '@/app/api/admin/articles/[id]/route';
+import { GET as promptRoute } from '@/app/b0/v1/prompt.txt/route';
+import { GET as starterRoute } from '@/app/b0/v1/starter.html/route';
 import type { ArticleDetailDto, HtmlInvalidDetails, HtmlResponse, HtmlStateDto, UpdateArticleResponse } from '@/lib/api/dto';
 import { validateDocument } from '@/lib/b0html/validate';
 import { resetConfigForTests } from '@/server/config';
@@ -211,5 +213,31 @@ describe('download, remove, publish, text_changed', () => {
     const pub = await publishCall(article.id, revision.id);
     expect(pub.status).toBe(200);
     expect((await getPublishedArticle(article.slug))!.html).not.toBeNull();
+  });
+});
+
+describe('the author kit is made per site (/b0/v1/prompt.txt, /b0/v1/starter.html)', () => {
+  it("the prompt and starter carry this site's runtime URL, and a file made from them uploads", async () => {
+    const prompt = promptRoute();
+    expect(prompt.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    const text = await prompt.text();
+    expect(text).toContain('<script src="http://localhost:3410/b0/v1/runtime.js" defer></script>');
+    expect(text).not.toContain('blog0.smalltech.in');
+    expect(text.startsWith('You are converting an existing HTML page')).toBe(true);
+
+    const starter = starterRoute();
+    expect(starter.headers.get('content-disposition')).toBe('attachment; filename="starter.html"');
+    const file = await starter.text();
+    expect(file).toContain('<script src="http://localhost:3410/b0/v1/runtime.js" defer></script>');
+    const article = await createArticle();
+    expect((await uploadOk(article.id, file)).status).toBe('ready');
+  });
+
+  it("a wrong runtime line is reported with this site's line", async () => {
+    const article = await createArticle();
+    const res = await upload(article.id, example('starter.html').replace('https://blog0.smalltech.in/b0/v1/runtime.js', 'https://cdn.example.com/runtime.js'));
+    expect(res.status).toBe(422);
+    const messages = (err(res.env).details as HtmlInvalidDetails).errors.map((i) => i.message).join(' ');
+    expect(messages).toContain('http://localhost:3410/b0/v1/runtime.js');
   });
 });

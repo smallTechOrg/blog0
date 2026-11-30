@@ -5,24 +5,24 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { PROMPT_TEMPLATE } from '@/lib/b0html/kit-templates.generated';
 import { B0_TOKENS_DARK, B0_TOKENS_LIGHT } from '@/lib/b0html/runtime/styles';
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore -- plain .mjs build script, no types
-import { buildB0Kit, OUT_DIR } from '../../../scripts/build-b0-runtime.mjs';
+import { buildB0Kit, OUT_DIR, TEMPLATES_FILE, templatesModule } from '../../../scripts/build-b0-runtime.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..', '..', '..');
 
 describe('public/b0/v1 author kit', () => {
   it('is up to date with src/lib/b0html and spec/b0html (run pnpm b0:runtime)', async () => {
     const kit = (await buildB0Kit()) as Record<string, string>;
-    for (const [name, body] of Object.entries(kit)) {
-      expect(readFileSync(path.join(OUT_DIR as string, name), 'utf8'), `public/b0/v1/${name} is stale — run pnpm b0:runtime`).toBe(body);
-    }
+    expect(readFileSync(path.join(OUT_DIR as string, 'runtime.js'), 'utf8'), 'public/b0/v1/runtime.js is stale — run pnpm b0:runtime').toBe(kit['runtime.js']);
+    expect(readFileSync(TEMPLATES_FILE as string, 'utf8'), 'kit-templates.generated.ts is stale — run pnpm b0:runtime').toBe(templatesModule(kit['prompt.txt'], kit['starter.html']));
   }, 30_000);
 
-  it('prompt.txt is the prompt block, starting with the role line', () => {
-    const prompt = readFileSync(path.join(ROOT, 'public', 'b0', 'v1', 'prompt.txt'), 'utf8');
+  it('the prompt template is the prompt block, starting with the role line', () => {
+    const prompt = PROMPT_TEMPLATE;
     expect(prompt.startsWith('You are converting an existing HTML page into "blog0 HTML v1"')).toBe(true);
     expect(prompt).not.toContain('````');
   });

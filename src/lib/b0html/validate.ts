@@ -164,6 +164,11 @@ const NOT_ALLOWED_HINTS: Record<string, string> = {
 // Document shape (§2)
 // ---------------------------------------------------------------------------------------------
 
+/** The runtime line to suggest in messages: the checking site's own when it has one. */
+function preferredRuntimeUrl(opts: ValidateOptions): string {
+  return (opts.runtimeOrigins?.[0] ?? CANONICAL_RUNTIME_ORIGIN).replace(/\/+$/, '') + RUNTIME_PATH;
+}
+
 function runtimeUrls(opts: ValidateOptions): Set<string> {
   return new Set([CANONICAL_RUNTIME_ORIGIN, ...(opts.runtimeOrigins ?? [])].map((o) => o.replace(/\/+$/, '') + RUNTIME_PATH));
 }
@@ -223,7 +228,7 @@ export function validateDocument(document: B0Document, opts: ValidateOptions = {
     } else if (el.name === 'script') {
       const src = attr(el, 'src') ?? '';
       if (names !== 'defer,src' || el.children.some((c) => !isBlank(c)) || !allowedRuntimes.has(src)) {
-        ctx.error('B0_HEAD_INVALID', `The only script allowed is the runtime line: <script src="${CANONICAL_RUNTIME_ORIGIN}${RUNTIME_PATH}" defer></script>`, el, p);
+        ctx.error('B0_HEAD_INVALID', `The only script allowed is the runtime line: <script src="${preferredRuntimeUrl(opts)}" defer></script>`, el, p);
       }
       once('runtime script', el);
     } else {
@@ -232,7 +237,7 @@ export function validateDocument(document: B0Document, opts: ValidateOptions = {
   }
   if (!seen.has('meta charset')) ctx.error('B0_HEAD_INVALID', '<head> needs <meta charset="utf-8">', head, 'head');
   if (!seen.has('runtime script')) {
-    ctx.error('B0_HEAD_INVALID', `<head> needs the runtime line: <script src="${CANONICAL_RUNTIME_ORIGIN}${RUNTIME_PATH}" defer></script>`, head, 'head');
+    ctx.error('B0_HEAD_INVALID', `<head> needs the runtime line: <script src="${preferredRuntimeUrl(opts)}" defer></script>`, head, 'head');
   }
 
   // body
