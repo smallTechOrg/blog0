@@ -66,6 +66,35 @@ then reviews (sentences sorted by relevance), edits and publishes.
 - Reader-facing disclosure on the deck stays: "Lines selected by Jev (AI), verbatim from the
   article." (variants for hand-edited / hand-picked decks per `spec/architecture.md` divergence 8).
 
+## Live slides (HTML explainers)
+
+A deck slide can be a **live slide**: one self-contained interactive piece of the article's HTML
+explainer (`spec/capabilities/html-mode.md`) — a chart, a picture with hotspots, a comparison, a
+quiz, a figure — that readers use right in the summary.
+
+- **Pieces** are made at HTML upload (`src/lib/b0html/pieces.ts`): each piece with every control
+  (slider, toggle, choice, play) and calculation it reads, at the initial values, as ready-to-render
+  blog0 HTML. A piece that reads the current tab or step is left out. Pieces without an id get
+  `b0-piece-N`. Stored in the HTML payload (`pieces`); older uploads derive them from the stored
+  source. At most 20.
+- **Slides:** `source: 'live'`, `sid: 'live:<ref>'`, `text` = optional caption, `live: { ref, kind,
+  label, html }` — the piece's content is COPIED into the deck, so a later HTML upload never changes
+  a published deck. The editor flags a live slide whose piece has left the HTML (it keeps its copy;
+  never blocks saving or publishing). The client sends only `ref` + caption; the server copies the piece.
+- **Editor:** "Add an interactive piece" lists the HTML draft's pieces; a live line shows its kind and
+  label with a caption field; reorder/remove like any line.
+- **HTML-only articles** (no Read body): the deck's lines come from the explainer's text version,
+  rendered like a body (`src/server/articles/tldr-source.ts`), so ranking, sentence ids and the editor
+  work unchanged; a generated deck gets the explainer's pieces placed among its lines (after the last
+  chosen line before each piece in the article; charts and pictures first; at most 4). Publishing
+  doesn't check such a deck's lines against a (non-existent) body.
+- **Reader:** a live slide renders the piece (blog0's HTML runtime, inside the deck), its caption (or
+  the piece's label) under it. It holds 12 s; using it (pointer or key inside) pauses the deck; touches
+  on its controls, charts and pictures are not swipes, and arrow keys inside it move the piece, not
+  the deck; a live slide taller than the screen scrolls. A link in the piece to a part of the article
+  outside it closes the deck and opens HTML mode there. For an HTML-only article the deck's switcher
+  offers TLDR · HTML (no Read) and its end button is "Open the interactive article".
+
 ## Success Criteria
 - [ ] Real-key integration: ranking each of the 5 seed posts and `hard-cases.md` returns a score in [0,1] for every eligible sentence (each sid once), a deck of exactly k = `bounds.target` lines, indices ascending, the selected lines' lowest score ≥ the unselected lines' highest score, every line byte-identical to a revision sentence and present verbatim in the article plain text.
 - [ ] Real-key integration with the request budget forced small: the run sends ≥ 2 requests and still scores every sentence.

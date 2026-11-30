@@ -12,10 +12,14 @@ export interface DeckListProps {
   onRemove: (sid: string) => void;
   /** Edit an image line's caption / alt text (SMA-49). */
   onEditImage?: (sid: string, patch: { text?: string; alt?: string }) => void;
+  /** Edit a live line's caption (TLDR live slides). */
+  onEditLive?: (sid: string, text: string) => void;
   disabled?: boolean;
 }
 
-export function DeckList({ lines, onMove, onRemove, onEditImage, disabled }: DeckListProps) {
+const LIVE_KIND: Record<string, string> = { chart: 'Chart', hotspots: 'Picture with points', compare: 'Comparison', quiz: 'Quiz', figure: 'Figure' };
+
+export function DeckList({ lines, onMove, onRemove, onEditImage, onEditLive, disabled }: DeckListProps) {
   return (
     <ol className="deck">
       {lines.map((l, i) => {
@@ -53,11 +57,27 @@ export function DeckList({ lines, onMove, onRemove, onEditImage, disabled }: Dec
                     />
                   </div>
                 </div>
+              ) : l.live ? (
+                <div className="deck__live">
+                  <p className="deck__text">
+                    <span className="deck__livebadge">Live · {LIVE_KIND[l.live.kind] ?? 'Piece'}</span> {l.live.label}
+                  </p>
+                  <input
+                    className="admin-input"
+                    type="text"
+                    maxLength={200}
+                    placeholder="Caption (optional) — one line about what to try"
+                    aria-label={`Caption for slide ${n}`}
+                    value={l.text}
+                    disabled={disabled}
+                    onChange={(e) => onEditLive?.(l.sid, e.target.value)}
+                  />
+                </div>
               ) : (
                 <p className="deck__text">{l.text}</p>
               )}
-              {l.missing ? <p className="deck__missing">No longer in the article</p> : null}
-              <p className="deck__meta">{l.source === 'jev' ? 'AI' : l.image ? 'Image' : 'Added by you'}</p>
+              {l.missing ? <p className="deck__missing">{l.live ? 'No longer in the HTML (the slide keeps its copy)' : 'No longer in the article'}</p> : null}
+              <p className="deck__meta">{l.source === 'jev' ? 'AI' : l.image ? 'Image' : l.live ? 'Interactive piece of the HTML' : 'Added by you'}</p>
             </div>
             <div className="deck__tools">
               <button

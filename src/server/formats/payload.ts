@@ -19,14 +19,31 @@ const tldrImageSchema = z.object({
   height: z.number().int().positive(),
 });
 
+// Live slide (TLDR live slides): one interactive piece of the article's HTML explainer
+// (src/lib/b0html/pieces.ts), its rendered content COPIED in, so the published deck never depends on
+// a later HTML upload. `sid` is `live:<ref>`, `text` an optional caption.
+const tldrLiveSchema = z.object({
+  ref: z.string().min(1).max(100),
+  kind: z.enum(['chart', 'hotspots', 'compare', 'quiz', 'figure']),
+  label: z.string().max(200),
+  html: z.string(),
+});
+
 const tldrSlideSchema = z
   .object({
     sid: z.string().min(1),
     text: z.string(),
-    source: z.enum(['jev', 'writer', 'image']),
+    source: z.enum(['jev', 'writer', 'image', 'live']),
     image: tldrImageSchema.optional(),
+    live: tldrLiveSchema.optional(),
   })
-  .refine((s) => (s.source === 'image' ? s.image !== undefined : s.image === undefined && s.text.length > 0));
+  .refine((s) =>
+    s.source === 'image'
+      ? s.image !== undefined && s.live === undefined
+      : s.source === 'live'
+        ? s.live !== undefined && s.image === undefined
+        : s.image === undefined && s.live === undefined && s.text.length > 0,
+  );
 
 const tldrPayloadSchema = z.object({
   slides: z.array(tldrSlideSchema).min(TLDR_MIN_SLIDES),
@@ -35,6 +52,7 @@ const tldrPayloadSchema = z.object({
 
 export type TldrSlide = z.infer<typeof tldrSlideSchema>;
 export type TldrImage = z.infer<typeof tldrImageSchema>;
+export type TldrLive = z.infer<typeof tldrLiveSchema>;
 export type TldrPayload = z.infer<typeof tldrPayloadSchema>;
 
 /** Parses a stored payload; a corrupt/unknown payload reads as "no deck" (never crashes a page). */
@@ -109,6 +127,18 @@ const htmlPayloadSchema = z.object({
   uploadFingerprint: z.string().nullable(),
   /** The text version (src/lib/b0html/text.ts), made at upload; absent on payloads stored before it existed. */
   text: z.object({ markdown: z.string(), lead: z.string(), words: z.number().int().nonnegative() }).optional(),
+  /** Live pieces for TLDR live slides (src/lib/b0html/pieces.ts); absent on older payloads. */
+  pieces: z
+    .array(
+      z.object({
+        ref: z.string().min(1).max(100),
+        kind: z.enum(['chart', 'hotspots', 'compare', 'quiz', 'figure']),
+        label: z.string().max(200),
+        html: z.string(),
+        after: z.string().max(300),
+      }),
+    )
+    .optional(),
 });
 
 export type HtmlPayload = z.infer<typeof htmlPayloadSchema>;

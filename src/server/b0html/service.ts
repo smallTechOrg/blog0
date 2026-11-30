@@ -26,6 +26,8 @@ import { cleanOriginalFilename, readUpload, storeUpload, type UploadRules } from
 import { insertMediaAsset } from '../media/repo';
 import { getCurrentSite } from '../site/current';
 import { siteOrigin, siteRuntimeUrl } from './kit';
+import { extractPieces } from '@/lib/b0html/pieces';
+
 import { markShareableParagraphs } from './paragraphs';
 import { htmlTextOf, htmlTextOfTree } from './text';
 import { parseB0Html } from './parse';
@@ -145,6 +147,8 @@ export async function uploadHtml(articleId: string, file: File, actor: ActorCont
       setAttr(image.el, 'src', `/media/${asset.key}`);
     }
 
+    // live pieces first: they give id-less pieces an id, which the source and content must carry
+    const pieces = extractPieces(result.doc, result.model);
     const stats = { ...componentStats(result.doc), values: result.model.values.size };
     const snap = snapshot(result.doc, result.model);
     // reader content only: paragraph bookmarks for sharing (the Download source stays as written)
@@ -157,6 +161,7 @@ export async function uploadHtml(articleId: string, file: File, actor: ActorCont
       source: serializeChildren(result.doc),
       content: serializeChildren(snap),
       text: htmlTextOfTree(snap),
+      pieces,
       filename: cleanOriginalFilename(file.name, 'explainer.html'),
       bytes: buffer.length,
       imageAssetIds: [...stored.values()].map((a) => a.id),

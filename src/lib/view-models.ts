@@ -22,7 +22,7 @@ export interface SiteViewModel {
 }
 
 export interface DeckViewModel {
-  slides: Array<{ text: string; image?: { url: string; alt: string } }>;
+  slides: Array<{ text: string; image?: { url: string; alt: string }; live?: { html: string; label: string } }>;
   shareUrl: string; // absolute …/p/<slug>/tldr
 }
 

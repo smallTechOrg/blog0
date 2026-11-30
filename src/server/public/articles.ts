@@ -64,7 +64,8 @@ function published<T>(read: (raw: unknown) => T | null, raw: unknown, event: str
 }
 
 /** A published slide as the reader gets it: the text and, for an image slide, its same-origin URL. */
-export function publicSlide(s: TldrPayload['slides'][number]): { text: string; image?: { url: string; alt: string } } {
+export function publicSlide(s: TldrPayload['slides'][number]): { text: string; image?: { url: string; alt: string }; live?: { html: string; label: string } } {
+  if (s.live) return { text: s.text, live: { html: s.live.html, label: s.live.label } };
   return s.image ? { text: s.text, image: { url: `/media/${s.image.key}`, alt: s.image.alt } } : { text: s.text };
 }
 

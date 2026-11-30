@@ -656,3 +656,13 @@
   .htmltab__issues li { grid-template-columns: 1fr; }
   .htmltab__path { grid-column: 1; }
 }
+
+/* TLDR live slides: the piece picker and live deck lines */
+.tldrtab__pieces { display: grid; gap: 8px; margin-top: 18px; }
+.piecepick { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.piecepick__item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.piecepick__label { flex: 1 1 auto; min-width: 0; font-family: var(--font-head); font-size: 13px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.tldrtab__pieces, .piecepick, .piecepick__item { min-width: 0; }
+.piecepick__item > .admin-btn { flex: 0 0 auto; }
+.deck__livebadge { display: inline-block; font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-ink); background: var(--accent-soft); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+.deck__live { display: grid; gap: 6px; }

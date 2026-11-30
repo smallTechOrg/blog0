@@ -77,7 +77,19 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   const reading = !listening && !exploring;
   const base = '/p/' + a.slug;
   useEffect(() => {
-    if (a.mediaOnly || htmlOnly) return; // a slideshow or HTML-only post keeps the address it was opened at
+    if (a.mediaOnly) return; // a slideshow post keeps its one address, /p/<slug>
+    if (htmlOnly) {
+      // an HTML-only post: /p/<slug>/tldr while its deck is open, else the address it was opened at
+      // (/p/<slug> or /p/<slug>/html) — never a stale /tldr after the deck closed
+      try {
+        const path = window.location.pathname;
+        const target = deck ? base + '/tldr' : /\/tldr\/?$/.test(path) ? base : null;
+        if (target && target !== path) window.history.replaceState(window.history.state, '', target + window.location.hash);
+      } catch {
+        /* history unavailable (sandboxed frames) */
+      }
+      return;
+    }
     try {
       const target = articleAddress({
         base,
@@ -160,7 +172,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             slides={slides}
             title={a.title}
             tag={tagLine}
-            meta={a.publishedLabel + ' · ' + a.times.read + ' min read'}
+            meta={a.publishedLabel + ' · ' + (htmlOnly ? 'interactive' : a.times.read + ' min read')}
             shareLink={a.deck.shareUrl}
             brand={brand}
             editHref={editHref}
@@ -170,10 +182,25 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
               setArrived(false);
               setDeck(false);
             }}
-            onRead={() => {
-              setDeck(false);
-              setMode('read');
-            }}
+            onRead={
+              htmlOnly
+                ? undefined
+                : () => {
+                    setDeck(false);
+                    setMode('read');
+                  }
+            }
+            htmlOnly={htmlOnly}
+            onHtml={
+              a.html
+                ? (hash?: string) => {
+                    setDeck(false);
+                    setMode('html');
+                    // once HTML mode is on screen, go to the part the link named (it opens tabs/steps)
+                    if (hash) window.setTimeout(() => (window.location.hash = hash), 80);
+                  }
+                : undefined
+            }
             onListen={
               a.listen
                 ? () => {

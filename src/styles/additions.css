@@ -339,3 +339,13 @@ html[data-typing="1"] .split .sw, html[data-typing="1"] .dekin {
 
 /* SMA-91 HTML mode: the interactive explainer in the reading column (the capsule docks below). */
 .htmlbody { padding: 28px 0 120px; }
+
+/* --- TLDR live slides: an interactive piece of the HTML explainer inside the deck ------------
+   It takes the photo frame's room, scrolls itself when taller, and reads on the page colour. */
+.tdeck__live {
+  flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  width: min(880px, 100%); margin: 0 auto; display: flex; flex-direction: column; justify-content: center;
+}
+.tdeck__live > .tdeck__livedoc { width: 100%; padding: 4px 2px; }
+.tdeck__live > .tdeck__livedoc > :first-child { margin-top: 0; }
+.tdeck__live > .tdeck__livedoc > :last-child { margin-bottom: 0; }

@@ -28,7 +28,9 @@ export function DeckPreview({ title, dek, topic, dateLabel, readMinutes, lines, 
   const slides = buildDeckSlides(
     title,
     dek,
-    lines.map((l) => (l.image ? { text: l.text, image: { url: l.image.url, alt: l.image.alt } } : { text: l.text })),
+    lines.map((l) =>
+      l.live ? { text: l.text, live: { html: l.live.html, label: l.live.label } } : l.image ? { text: l.text, image: { url: l.image.url, alt: l.image.alt } } : { text: l.text },
+    ),
   );
   const tldr = tldrMinutes(slides);
   const deck = (

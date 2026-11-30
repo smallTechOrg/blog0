@@ -69,6 +69,13 @@ export const saveDeckBody = z.object({
           text: z.string().trim().max(200),
           alt: z.string().trim().max(200),
         }),
+        // TLDR live slides: a piece of the article's HTML; the server copies its content itself.
+        z.object({
+          sid: z.string().trim().min(1).max(120),
+          source: z.literal('live'),
+          ref: z.string().trim().min(1).max(100),
+          text: z.string().trim().max(200),
+        }),
       ]),
     ),
 });

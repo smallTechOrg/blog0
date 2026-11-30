@@ -9,6 +9,8 @@ export interface DeckSlideLike {
   text: string;
   /** An image slide is not a sentence of the article: it is never matched or missing. */
   image?: unknown;
+  /** Nor is a live slide (an interactive piece of the HTML explainer). */
+  live?: unknown;
 }
 
 export interface LineLike {
@@ -36,9 +38,9 @@ export function reconcileSlides<S extends DeckSlideLike>(slides: readonly S[], l
   const attached = new Set<number>(); // indexes of slides that sit on a line now
   // pass 1: a slide whose own sid still carries its text keeps it (so duplicates stay where they were)
   slides.forEach((s, i) => {
-    if (s.image || bySid.get(s.sid) === s.text) {
+    if (s.image || s.live || bySid.get(s.sid) === s.text) {
       attached.add(i);
-      if (!s.image) used.add(s.sid);
+      if (!s.image && !s.live) used.add(s.sid);
     }
   });
 

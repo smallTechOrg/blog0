@@ -5,7 +5,9 @@ import 'server-only';
 
 import { standaloneFile } from '@/lib/b0html/serialize';
 import { CANONICAL_RUNTIME_ORIGIN, RUNTIME_PATH } from '@/lib/b0html/spec';
+import { extractPieces, type LivePiece } from '@/lib/b0html/pieces';
 import { extractText, leadParagraph } from '@/lib/b0html/text';
+import { validateDocument } from '@/lib/b0html/validate';
 import { walk, type B0Element } from '@/lib/b0html/tree';
 
 import type { HtmlPayload } from '../formats/payload';
@@ -32,4 +34,15 @@ export function htmlTextOf(payload: HtmlPayload): HtmlText {
     if (!doc && el.name === 'b0-doc') doc = el;
   });
   return doc ? htmlTextOfTree(doc) : { markdown: '', lead: '', words: 0 };
+}
+
+/**
+ * A payload's live pieces (TLDR live slides); for payloads stored before pieces existed, made from
+ * the stored source (validated again — it was rebuilt from a validated tree, so it passes).
+ */
+export function htmlPiecesOf(payload: HtmlPayload): LivePiece[] {
+  if (payload.pieces) return payload.pieces;
+  const file = standaloneFile({ title: payload.title || 'x', description: null, content: payload.source, runtimeUrl: CANONICAL_RUNTIME_ORIGIN + RUNTIME_PATH });
+  const result = validateDocument(parseB0Html(file));
+  return result.doc && result.model ? extractPieces(result.doc, result.model) : [];
 }
