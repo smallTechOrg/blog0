@@ -4,10 +4,11 @@
 //   /p/<slug>/tldr     the deck, explicitly (the share link of a deck)
 //   /p/<slug>?read     Read, explicitly — what the page shows after the deck is closed / Read is picked
 //   /p/<slug>/listen   Listen
+//   /p/<slug>/html     HTML (SMA-91), the interactive explainer
 //
 // `articleAddress` says what the address should become after a mode change, or null to leave it.
 
-export type ArticleMode = 'deck' | 'read' | 'listen';
+export type ArticleMode = 'deck' | 'read' | 'listen' | 'html';
 
 export function articleAddress(o: { base: string; mode: ArticleMode; hasDeck: boolean; pathname: string; search: string }): string | null {
   const path = o.pathname.replace(/\/+$/, '') || '/';
@@ -21,6 +22,8 @@ export function articleAddress(o: { base: string; mode: ArticleMode; hasDeck: bo
     want = o.base;
   } else if (o.mode === 'listen') {
     want = o.base + '/listen';
+  } else if (o.mode === 'html') {
+    want = o.base + '/html';
   } else {
     want = o.base;
     // without a deck, plain IS Read; with one, Read has to be asked for

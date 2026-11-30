@@ -21,6 +21,7 @@
 | Container image | `container-image.md` | 5 | One non-root OCI image: web server + release step (migrate/verify/seed), live/ready probes, storage volume, graceful shutdown, deploy runbook |
 | Backup and restore | `backup-restore.md` | 5 | Snapshot-consistent Postgres dump + storage archive + manifest; restore into a named DB/dir with a row/file-count check |
 | Abuse protection | `abuse-protection.md` | 5 | Login/newsletter caps counted atomically in Postgres (survive restarts, shared across instances); nonce CSP + security headers |
+| HTML mode | `html-mode.md` | SMA-91 (owner-approved exception to the freeze, 2026-11-30) | Fourth mode: upload one self-contained blog0 HTML v1 file (`spec/b0html/format-v1.md`), validated by code, rebuilt, rendered inline on-theme; author prompt for the writer's own AI; no AI cost |
 | Whisper alignment (exact Listen timing, sentence-level Listen) | none (never written) | **Frozen — not scheduled** (was Phase 6) | Local Whisper auto-sync writing marks through `PUT …/listen` |
 
 **Frozen — development complete (Scaffold, Phases 1–3, 5, 7, 8 done).** No further phases or

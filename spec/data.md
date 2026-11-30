@@ -196,7 +196,7 @@ text validated against `src/lib/formats/registry.ts` (extensible without migrati
 | id | uuid pk | |
 | site_id | uuid fk | |
 | article_id | uuid fk → article on delete cascade | |
-| kind | text not null | `tldr`, `listen` (Read is implied by the revision; no row needed) |
+| kind | text not null | `tldr`, `listen`, `html` (Read is implied by the revision; no row needed) |
 | draft_payload | jsonb null | writer's working copy |
 | draft_revision_id | uuid null fk → article_revision | revision the draft was built against |
 | draft_fingerprint | text null | sentences fp (tldr) at draft time / for listen the **baseline** paragraphs fp = `draft_payload.uploadFingerprint ?? draft_payload.syncFingerprint` (null for legacy rows that had neither) so the generic chip query reads one column; `PUT …/listen` never changes it |
@@ -239,6 +239,9 @@ interface ListenPayload {
                                     // (legacy rows read as null → baseline falls back to syncFingerprint)
 }
 ```
+
+// kind = 'html' (SMA-91) — src/server/formats/payload.ts `htmlPayloadSchema`; full shape in spec/capabilities/html-mode.md → Data.
+// Rebuilt blog0 HTML only (`source` clean, `content` with initial values applied); the uploaded bytes are never stored.
 
 A `listen` row exists from the first upload. `draft_payload` null (after Remove audio) = no draft.
 `draft_revision_id` = the revision of the last upload or PUT. Reader marks are **never stored**:

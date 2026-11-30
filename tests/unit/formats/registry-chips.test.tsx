@@ -68,14 +68,14 @@ const revision = {
 
 describe('format registry → chips', () => {
   it('a registered fake kind is part of the registry', () => {
-    expect(FORMAT_KINDS).toEqual(['read', 'tldr', 'listen', 'quiz']);
+    expect(FORMAT_KINDS).toEqual(['read', 'tldr', 'listen', 'html', 'quiz']);
     expect(FORMATS[QUIZ]).toEqual({ label: 'Quiz', icon: 'bolt' });
   });
 
   it('buildChips emits one chip per registered kind, in registry order, the fake included', () => {
     const chips = buildChips({ article, revision, rows: [], latestTldrGeneration: null, now: NOW });
 
-    expect(chips.map((c) => c.kind)).toEqual(['read', 'tldr', 'listen', 'quiz']);
+    expect(chips.map((c) => c.kind)).toEqual(['read', 'tldr', 'listen', 'html', 'quiz']);
     expect(chips.at(-1)).toEqual({ kind: 'quiz', status: 'missing', published: false, hasUnpublishedChanges: false });
   });
 
@@ -86,12 +86,13 @@ describe('format registry → chips', () => {
 
     expect(chips.find((c) => c.kind === QUIZ)?.status).toBe('ready');
     const items = html.match(/<li [^>]*data-kind="[a-z]+"[^>]*>[^<]*/g) ?? [];
-    expect(items).toHaveLength(4);
-    expect(items.map((li) => /data-kind="([a-z]+)"/.exec(li)![1])).toEqual(['read', 'tldr', 'listen', 'quiz']);
-    expect(items[3]).toContain('data-status="ready"');
-    expect(items[3]).toMatch(/>Quiz ready$/);
+    expect(items).toHaveLength(5);
+    expect(items.map((li) => /data-kind="([a-z]+)"/.exec(li)![1])).toEqual(['read', 'tldr', 'listen', 'html', 'quiz']);
+    expect(items[4]).toContain('data-status="ready"');
+    expect(items[4]).toMatch(/>Quiz ready$/);
     expect(html).toContain('Read ✓');
     expect(html).toContain('TLDR missing');
     expect(html).toContain('Listen missing');
+    expect(html).toContain('HTML missing');
   });
 });

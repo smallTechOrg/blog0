@@ -11,6 +11,7 @@ import { AdminLoadError } from '../AdminLoad';
 import { apiRequest, articleApi, signInHref } from '../api';
 import { FORMAT_STATUS_LABEL } from '../labels';
 import { HistoryTab } from './HistoryTab';
+import { HtmlTab } from './HtmlTab';
 import { ListenTab } from './ListenTab';
 import { PublishBar } from './PublishBar';
 import { TldrTab } from './TldrTab';
@@ -21,11 +22,12 @@ import { WriteTab } from './WriteTab';
 // revision); Cmd/Ctrl+S saves; a 409 CONFLICT names the newer revision and offers Reload; the
 // textarea never loses typed text on a failed save; beforeunload guards unsaved work.
 
-type TabId = 'write' | 'tldr' | 'listen' | 'history';
+type TabId = 'write' | 'tldr' | 'listen' | 'html' | 'history';
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'write', label: 'Write' },
   { id: 'tldr', label: 'TLDR' },
   { id: 'listen', label: 'Listen' },
+  { id: 'html', label: 'HTML' },
   { id: 'history', label: 'History' },
 ];
 
@@ -180,6 +182,7 @@ export function ArticleEditor({ articleId, timeZone }: ArticleEditorProps) {
   }
   const tldrChip = article.formats.find((f) => f.kind === 'tldr');
   const listenChip = article.formats.find((f) => f.kind === 'listen');
+  const htmlChip = article.formats.find((f) => f.kind === 'html');
 
   return (
     <main className="editor">
@@ -228,6 +231,11 @@ export function ArticleEditor({ articleId, timeZone }: ArticleEditorProps) {
               {t.id === 'tldr' && tldrChip ? (
                 <span className={`tabchip tabchip--${tldrChip.status}`}>{FORMAT_STATUS_LABEL[tldrChip.status]}</span>
               ) : null}
+              {t.id === 'html' && htmlChip && htmlChip.status !== 'missing' ? (
+                <span className={`tabchip tabchip--${htmlChip.status}`} data-testid="html-tabchip">
+                  {FORMAT_STATUS_LABEL[htmlChip.status]}
+                </span>
+              ) : null}
               {t.id === 'listen' && listenChip ? (
                 <span className={`tabchip tabchip--${listenChip.status}`} data-testid="listen-tabchip">
                   {FORMAT_STATUS_LABEL[listenChip.status]}
@@ -266,6 +274,9 @@ export function ArticleEditor({ articleId, timeZone }: ArticleEditorProps) {
               active={tab === 'listen'}
             />
           ) : null}
+        </section>
+        <section id="panel-html" role="tabpanel" aria-labelledby="tab-html" hidden={tab !== 'html'}>
+          {visited.has('html') ? <HtmlTab article={article} timeZone={timeZone} onArticleChanged={() => void refreshArticle()} /> : null}
         </section>
         <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden={tab !== 'history'}>
           <HistoryTab revisionCount={article.revisionCount} />

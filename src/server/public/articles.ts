@@ -19,7 +19,7 @@ import { getConfig } from '../config';
 import { getRenderedRevision } from '../content';
 import { getDb } from '../db/client';
 import { appUser, article, articleFormat, articleRevision } from '../db/schema';
-import { readListenPayload, readTldrPayload, type ListenPayload, type TldrPayload } from '../formats/payload';
+import { readHtmlPayload, readListenPayload, readTldrPayload, type ListenPayload, type TldrPayload } from '../formats/payload';
 import { log } from '../log';
 import { getCurrentSite } from '../site/current';
 import { loadImageDims, mediaImageSrcs } from './image-dims';
@@ -43,11 +43,14 @@ export function publishedWhere(siteId: string) {
 
 /** The `listen` format row joined beside the `tldr` one (two rows of the same table). */
 const listenFormat = alias(articleFormat, 'listen_format');
+/** SMA-91: the `html` format row, a third join of the same table. */
+const htmlFormat = alias(articleFormat, 'html_format');
 
 /** Join conditions: the published revision, the tldr format row, the listen format row. */
 const onPublishedRevision = eq(articleRevision.id, article.publishedRevisionId);
 const onTldr = and(eq(articleFormat.articleId, article.id), eq(articleFormat.kind, 'tldr'));
 const onListen = and(eq(listenFormat.articleId, article.id), eq(listenFormat.kind, 'listen'));
+const onHtml = and(eq(htmlFormat.articleId, article.id), eq(htmlFormat.kind, 'html'));
 
 /** A stored published payload, validated; null (with a warning log) when malformed — readers then simply don't get that format. */
 function published<T>(read: (raw: unknown) => T | null, raw: unknown, event: string, articleId: string): T | null {
@@ -153,12 +156,14 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       bodyMd: articleRevision.bodyMd,
       deckPayload: articleFormat.publishedPayload,
       listenPayload: listenFormat.publishedPayload,
+      htmlPayload: htmlFormat.publishedPayload,
     })
     .from(article)
     .innerJoin(articleRevision, onPublishedRevision)
     .innerJoin(appUser, eq(appUser.id, article.createdBy))
     .leftJoin(articleFormat, onTldr)
     .leftJoin(listenFormat, onListen)
+    .leftJoin(htmlFormat, onHtml)
     .where(and(publishedWhere(site.id), eq(article.slug, slug)))
     .limit(1);
   if (!row) return null;
@@ -176,6 +181,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
   const deck = published(readTldrPayload, row.deckPayload, 'public.deck_invalid', row.id);
   const listenPayload = published(readListenPayload, row.listenPayload, 'public.listen_invalid', row.id);
   const listen = listenPayload ? listenViewModel(listenPayload, rendered.paragraphs, row.slug) : null;
+  const htmlPayload = published(readHtmlPayload, row.htmlPayload, 'public.html_invalid', row.id);
   const candidates = await getDb()
     .select({ slug: article.slug, title: articleRevision.title, firstPublishedAt: article.firstPublishedAt })
     .from(article)
@@ -210,6 +216,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
           }
         : null,
       listen,
+      html: htmlPayload ? { title: htmlPayload.title, content: htmlPayload.content, shareUrl: absolute(articlePath(row.slug) + '/html') } : null,
       correctionsHtml: null, // revision history (corrections) is deferred
       next: nextArticleOf(candidates as NextCandidate[], row.slug),
       articleUrl: absolute(articlePath(row.slug)),

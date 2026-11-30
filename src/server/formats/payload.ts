@@ -78,3 +78,42 @@ export function readListenPayload(value: unknown): ListenPayload | null {
   const parsed = listenPayloadSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// html (SMA-91, spec/capabilities/html-mode.md → Data). One validated blog0 HTML v1 upload. Both
+// HTML strings were REBUILT from the validated tree (never the uploaded bytes): `source` is the
+// clean b0-doc content (the desk's Download re-wraps it into a valid file), `content` is the same
+// with every binding applied at the initial values (what readers get). `data:` images were moved
+// into the media library, so both hold /media/ URLs only.
+// ---------------------------------------------------------------------------------------------
+
+const htmlIssueSchema = z.object({
+  code: z.string().min(1).max(40),
+  message: z.string().max(400),
+  line: z.number().int().nullable(),
+  path: z.string().max(300),
+});
+
+const htmlPayloadSchema = z.object({
+  version: z.literal(1),
+  validatorVersion: z.string().min(1).max(20),
+  title: z.string().max(200),
+  description: z.string().max(300).nullable(),
+  source: z.string(),
+  content: z.string(),
+  filename: z.string().max(255),
+  bytes: z.number().int().nonnegative(),
+  imageAssetIds: z.array(z.string().uuid()),
+  warnings: z.array(htmlIssueSchema),
+  stats: z.object({ elements: z.number().int().nonnegative(), values: z.number().int().nonnegative(), components: z.record(z.string(), z.number().int()) }),
+  uploadFingerprint: z.string().nullable(),
+});
+
+export type HtmlPayload = z.infer<typeof htmlPayloadSchema>;
+
+/** Parses a stored HTML payload; a corrupt/unknown payload reads as "no draft" (never crashes a page). */
+export function readHtmlPayload(value: unknown): HtmlPayload | null {
+  if (value === null || value === undefined) return null;
+  const parsed = htmlPayloadSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}

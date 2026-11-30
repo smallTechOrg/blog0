@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How binary search finds things fast</title>
+<script src="https://blog0.smalltech.in/b0/v1/runtime.js" defer></script>
+</head>
+<body>
+<b0-doc version="1">
+  <h2>How binary search finds things fast</h2>
+  <p class="b0-lead">In a sorted list you never need to look at every item. Check the middle, throw away the half that can't hold the answer, repeat.</p>
+
+  <!-- The search range for each step: positions lo to 7, middle = mid. -->
+  <b0-calc name="lo" expr="if(step <= 2, 0, if(step == 3, 4, 6))"></b0-calc>
+  <b0-calc name="mid" expr="floor((lo + 7) / 2)"></b0-calc>
+
+  <b0-steps name="step" class="b0-wide">
+    <b0-stage>
+      <svg viewBox="0 0 500 120" role="img" aria-label="A sorted list of eight numbers; the search range is solid and the rest is faded">
+        <g data-b0-when="step > 1" data-b0-translate="36 + mid * 60, 0">
+          <text x="0" y="12" text-anchor="middle" class="b0-label b0-fill-accent">mid</text>
+          <path d="M -7 18 L 7 18 L 0 30 Z" class="b0-fill-accent"/>
+        </g>
+        <rect x="10" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(0 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 0"/>
+        <rect x="70" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(1 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 1"/>
+        <rect x="130" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(2 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 2"/>
+        <rect x="190" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(3 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 3"/>
+        <rect x="250" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(4 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 4"/>
+        <rect x="310" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(5 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 5"/>
+        <rect x="370" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(6 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 6; b0-fill-accent-soft: step == 4"/>
+        <rect x="430" y="36" width="52" height="44" rx="6" class="b0-fill-surface b0-stroke-border" data-b0-bind-opacity="if(7 >= lo, 1, 0.3)" data-b0-class="b0-stroke-accent: step > 1 and mid == 7"/>
+        <text y="64" text-anchor="middle" class="b0-fill-text">
+          <tspan x="36">3</tspan><tspan x="96">8</tspan><tspan x="156">12</tspan><tspan x="216">19</tspan><tspan x="276">25</tspan><tspan x="336">31</tspan><tspan x="396">40</tspan><tspan x="456">47</tspan>
+        </text>
+        <text y="100" text-anchor="middle" class="b0-label b0-fill-muted">
+          <tspan x="36">0</tspan><tspan x="96">1</tspan><tspan x="156">2</tspan><tspan x="216">3</tspan><tspan x="276">4</tspan><tspan x="336">5</tspan><tspan x="396">6</tspan><tspan x="456">7</tspan>
+        </text>
+      </svg>
+    </b0-stage>
+    <b0-step label="Start"><p>We're looking for 40. At first the whole list is in range: positions 0 to 7.</p></b0-step>
+    <b0-step label="Check the middle"><p>The middle is position 3, which holds 19. 40 is bigger, so position 3 and everything to its left can't hold it.</p></b0-step>
+    <b0-step label="Halve again"><p>The range is now 4 to 7. Its middle, position 5, holds 31. Still smaller than 40, so drop 4 and 5 too.</p></b0-step>
+    <b0-step label="Found"><p>The range is 6 to 7 and its middle, position 6, holds 40. Three checks instead of the seven a front-to-back scan would need.</p></b0-step>
+  </b0-steps>
+
+  <h3>Why it scales</h3>
+  <p>Each check throws away half of what's left. Press play to watch a search through 1,024 items.</p>
+  <b0-play name="t" label="Play the halving" from="0" to="10" duration="6"></b0-play>
+  <b0-calc name="checks" expr="floor(t)"></b0-calc>
+  <svg viewBox="0 0 500 64" role="img" aria-label="A bar that halves in width with every check">
+    <rect x="10" y="10" width="480" height="24" rx="4" class="b0-fill-surface2"/>
+    <rect x="10" y="10" width="480" height="24" rx="4" class="b0-fill-accent" data-b0-bind-width="480 / 2 ^ checks"/>
+    <text x="10" y="56" class="b0-label b0-fill-muted"><tspan data-b0-text="1024 / 2 ^ checks" data-b0-format="int">1024</tspan> items left after <tspan data-b0-text="checks" data-b0-format="int">0</tspan> checks</text>
+  </svg>
+
+  <h3>Linear search against binary search</h3>
+  <b0-choice name="size" label="List size" value="thousand">
+    <b0-option value="eight">8</b0-option>
+    <b0-option value="thousand">1,000</b0-option>
+    <b0-option value="million">1,000,000</b0-option>
+  </b0-choice>
+  <b0-calc name="n" expr="if(size == 'eight', 8, if(size == 'thousand', 1000, 1000000))"></b0-calc>
+  <b0-compare>
+    <b0-side label="Linear search"><p>Worst case: <strong><b0-value expr="n" format="int"></b0-value></strong> checks.</p></b0-side>
+    <b0-side label="Binary search"><p>Worst case: <strong class="b0-hl"><b0-value expr="floor(log2(n)) + 1" format="int"></b0-value></strong> checks.</p></b0-side>
+  </b0-compare>
+
+  <b0-tabs>
+    <b0-tab label="In plain words">
+      <p>Keep two markers, the lowest and highest positions that could still hold the answer. Look at the middle. If it's the answer, stop. If it's too small, move the low marker past it; if too big, move the high marker below it.</p>
+    </b0-tab>
+    <b0-tab label="As code">
+      <pre><code>lo, hi = 0, len(items) - 1
+while lo &lt;= hi:
+    mid = (lo + hi) // 2
+    if items[mid] == target: return mid
+    if items[mid] &lt; target: lo = mid + 1
+    else: hi = mid - 1
+return None</code></pre>
+    </b0-tab>
+  </b0-tabs>
+
+  <b0-note kind="warn" label="Only for sorted lists">
+    <p>Binary search relies on order. On an unsorted list, throwing away half is throwing away the answer.</p>
+  </b0-note>
+</b0-doc>
+</body>
+</html>
