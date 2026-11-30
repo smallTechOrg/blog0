@@ -203,8 +203,7 @@ TLDR/Listen → back to Read) → Read: `.readhead` (tag, in-progress badge "Dra
 byline `<b>author</b> | date`, `SplitHeadline` h1, `Dek`, rule) → `.readbody` → `ArticleBody`
 (html blocks in `.prose` + figure components) → `.artfoot` (**Share article** button; in-progress
 note copy from the design when flagged; "Next: <title> →"). `.modedock` capsule at viewport
-bottom: Read (`readMinutes`), TLDR (`tldrMinutes` of the published deck; **disabled** with title
-"No summary yet" without one), Listen (`Listen · N min`; **hidden** without a published recording — SMA-41, replacing div. 9's
+bottom: Read (`readMinutes`), TLDR (`tldrMinutes` of the published deck; **hidden** without one), Listen (`Listen · N min`; **hidden** without a published recording — SMA-41, replacing div. 9's
 disabled tab).
 - **SMA-95 — closing goes back where the reader came from; switchers only with a choice.** When
   the article was opened from another page of the site (archive, home, a topic, another article),
@@ -213,9 +212,10 @@ disabled tab).
   a reload, a new tab) the rules above hold. The `.modedock` capsule is shown only when at least
   two modes are usable (Read with a body, a published deck, a recording, HTML). Cards on Home and
   rows in the Archive show every mode the post has — Read · N min, TLDR, Listen, HTML ·
-  interactive — even when there is only one (a slideshow post shows TLDR). In the article's mode
-  switcher (the docked capsule and the deck's foot) the default mode comes first; the rest keep the
-  order Read, TLDR, Listen, HTML. Read minutes on cards are estimated
+  interactive — even when there is only one (a slideshow post shows TLDR). Everywhere modes are listed —
+  cards, archive rows, the article's switcher (the docked capsule and the deck's foot) — the default
+  mode comes first and the rest keep the order Read, TLDR, Listen, HTML (`modeOrder`,
+  src/lib/opens-in.ts). A mode the article doesn't have is never listed (no greyed-out TLDR). Read minutes on cards are estimated
   from the published Markdown (`estimateReadMinutes`). Navigation origin: `components/site/nav-origin.ts`.
 - **Default mode per article** (`article.opens_in`, `src/lib/opens-in.ts`): what the plain address
   `/p/<slug>` opens. The writer picks it in Write → Settings → "Opens in": Automatic (default) —

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { Dek } from '@/components/design/Dek';
 import { Icon } from '@/components/design/Icon';
@@ -10,6 +10,7 @@ import { SplitHeadline } from '@/components/design/SplitHeadline';
 import type { PublicTldrDto } from '@/lib/api/dto';
 import type { PublicListenDto } from '@/lib/api/dto';
 import type { Envelope } from '@/lib/api/envelope';
+import { modeOrder } from '@/lib/opens-in';
 import type { PostCardViewModel } from '@/lib/view-models';
 
 import { modeHref } from '@/components/reader/article-address';
@@ -136,22 +137,30 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
           beat as the excerpt, so the card assembles as one thing */}
       {hasQuick ? (
         <Dek tag="div" className="quick" delay={excerptDelay}>
-          {only.read != null ? (
-            <Link className="quick__btn" href={modeHref(p.slug, 'read', p.plainMode)} aria-label={'Read ' + p.title + ' — ' + p.times.read + ' min'}>
-              <Icon name="text" size={14} />
-              <span>Read</span>
-              <span className="quick__d">{p.times.read + ' min'}</span>
-            </Link>
-          ) : null}
-          {only.tldr != null ? quickButton('tldr', only.tldr) : null}
-          {only.listen != null ? quickButton('listen', only.listen) : null}
-          {only.html ? (
-            <Link className="quick__btn" href={'/p/' + p.slug + '/html'} aria-label={p.title + ' — HTML, interactive'}>
-              <Icon name="pointer" size={14} />
-              <span>HTML</span>
-              <span className="quick__d">interactive</span>
-            </Link>
-          ) : null}
+          {/* the default mode first, then Read, TLDR, Listen, HTML (the article page's order) */}
+          {modeOrder(p.plainMode).map((m) => {
+            if (m === 'read' && only.read != null) {
+              return (
+                <Link key={m} className="quick__btn" href={modeHref(p.slug, 'read', p.plainMode)} aria-label={'Read ' + p.title + ' — ' + only.read + ' min'}>
+                  <Icon name="text" size={14} />
+                  <span>Read</span>
+                  <span className="quick__d">{only.read + ' min'}</span>
+                </Link>
+              );
+            }
+            if (m === 'deck' && only.tldr != null) return <Fragment key={m}>{quickButton('tldr', only.tldr)}</Fragment>;
+            if (m === 'listen' && only.listen != null) return <Fragment key={m}>{quickButton('listen', only.listen)}</Fragment>;
+            if (m === 'html' && only.html) {
+              return (
+                <Link key={m} className="quick__btn" href={modeHref(p.slug, 'html', p.plainMode)} aria-label={p.title + ' — HTML, interactive'}>
+                  <Icon name="pointer" size={14} />
+                  <span>HTML</span>
+                  <span className="quick__d">interactive</span>
+                </Link>
+              );
+            }
+            return null;
+          })}
         </Dek>
       ) : null}
       {open ? (
