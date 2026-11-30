@@ -26,6 +26,7 @@ import { cleanOriginalFilename, readUpload, storeUpload, type UploadRules } from
 import { insertMediaAsset } from '../media/repo';
 import { getCurrentSite } from '../site/current';
 import { siteOrigin, siteRuntimeUrl } from './kit';
+import { htmlTextOf, htmlTextOfTree } from './text';
 import { parseB0Html } from './parse';
 
 // HTML mode (SMA-91, spec/capabilities/html-mode.md): upload → validate (code, not AI) → move
@@ -144,13 +145,15 @@ export async function uploadHtml(articleId: string, file: File, actor: ActorCont
     }
 
     const stats = { ...componentStats(result.doc), values: result.model.values.size };
+    const snap = snapshot(result.doc, result.model);
     const payloadBase = {
       version: 1 as const,
       validatorVersion: VALIDATOR_VERSION,
       title: result.title,
       description: result.description,
       source: serializeChildren(result.doc),
-      content: serializeChildren(snapshot(result.doc, result.model)),
+      content: serializeChildren(snap),
+      text: htmlTextOfTree(snap),
       filename: cleanOriginalFilename(file.name, 'explainer.html'),
       bytes: buffer.length,
       imageAssetIds: [...stored.values()].map((a) => a.id),
@@ -233,6 +236,7 @@ export async function buildHtmlState(siteId: string, row: ArticleRow, now: Date 
           filename: draft.filename,
           bytes: draft.bytes,
           imageCount: draft.imageAssetIds.length,
+          text: (({ markdown, words }) => ({ markdown, words }))(htmlTextOf(draft)),
           uploadedAt: (formatRow?.draftUpdatedAt ?? now).toISOString(),
           uploadedBy: (formatRow?.draftUpdatedBy && names.get(formatRow.draftUpdatedBy)) || UNKNOWN_USER,
         }

@@ -120,6 +120,17 @@ only content rebuilt from the validated tree — so there is no raw author HTML 
   article head (topic, byline, date, title, dek) above the explainer, and the capsule has no Read
   tab and no TLDR tab (there is no text to summarise); the X goes back to all articles.
 
+- **Text version.** At upload blog0 extracts the explainer's text from the server snapshot
+  (`src/lib/b0html/text.ts`): headings, paragraphs, lists, table rows, captions, the content of
+  every tab, step, reveal, note and hotspot (labels in bold), values at their starting values;
+  controls, chart data and SVG internals are left out, charts and pictures become one-line figure
+  notes from their labels, and parts hidden at the start (`data-b0-when`) are skipped. It is stored
+  in the HTML payload (`text: { markdown, lead, words }`; older payloads derive it from their
+  content) and shown on the desk's HTML tab. It is never a Read mode — HTML is the reading. It is
+  used where text is needed: the meta description and JSON-LD `description` when the dek is empty,
+  JSON-LD `articleBody` + `wordCount` for an HTML-only article, the RSS item description when the
+  dek is empty, and the newsletter excerpt when the article has no Read body.
+
 ## UI
 - **Editor → HTML tab** (beside TLDR and Listen): an empty state with **Copy prompt**, **Download
   starter**, **Open the prompt**; an upload drop zone; after an upload, the warnings, the

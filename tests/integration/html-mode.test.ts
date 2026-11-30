@@ -20,7 +20,8 @@ import { resetConfigForTests } from '@/server/config';
 import { parseB0Html } from '@/server/b0html/parse';
 import { getDb } from '@/server/db/client';
 import { aiGeneration, articleFormat, mediaAsset } from '@/server/db/schema';
-import { getPublishedArticle, listPublishedPostCards } from '@/server/public/articles';
+import { getPublishedArticle, listPublishedPostCards, loadPublishedArticle } from '@/server/public/articles';
+import { articleRouteMetadata, articleStructuredData, rssFeed } from '@/server/public/metadata';
 
 import { actAs, call, createArticle as create, data, err, publish as publishCall } from '../helpers/api';
 import { resetDb } from '../helpers/db';
@@ -262,5 +263,23 @@ describe('an HTML-only article (no Read body)', () => {
     const card = (await listPublishedPostCards()).find((c) => c.slug === article.slug)!;
     expect(card.times.read).toBeNull();
     expect(card.hasHtml).toBe(true);
+  });
+
+  it('the text version is stored at upload and gives an article without a dek its description, JSON-LD body and RSS description', async () => {
+    const article = await create({ title: 'Coffee, explained', topic: 'Craft', bodyMd: '', dek: '' });
+    const html = await uploadOk(article.id, example('gallery.html'));
+    expect(html.draft!.text.words).toBeGreaterThan(300);
+    expect(html.draft!.text.markdown).toContain('**Evaporation**');
+    const row = await htmlRow(article.id);
+    expect((row!.draftPayload as { text: { lead: string } }).text.lead).toMatch(/^A fresh cup loses heat fast/);
+
+    expect((await publishCall(article.id, article.currentRevision.id)).status).toBe(200);
+    const page = (await loadPublishedArticle(article.slug))!;
+    expect(String(articleRouteMetadata(page, 'read').description)).toMatch(/^A fresh cup loses heat fast/);
+    expect(String(articleRouteMetadata(page, 'read').description).length).toBeLessThanOrEqual(161);
+    const ld = articleStructuredData(page);
+    expect(ld.articleBody).toContain('Newton');
+    expect(ld.wordCount).toBeGreaterThan(300);
+    expect(await rssFeed()).toContain('<description>A fresh cup loses heat fast');
   });
 });

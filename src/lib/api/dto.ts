@@ -263,6 +263,8 @@ export interface HtmlDraftDto {
   filename: string;
   bytes: number;
   imageCount: number;
+  /** The text version made from the HTML: what search, RSS and newsletters use (never a Read mode). */
+  text: { markdown: string; words: number };
   uploadedAt: string;
   uploadedBy: string;                            // display name
 }

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { IssuePost } from '@/lib/api/dto';
@@ -21,6 +21,7 @@ import { excerptFrom } from './excerpt';
 // BLOG0_PUBLIC_BASE_URL. A draft issue re-snapshots on every preview; a sent one is frozen.
 
 const listenFormat = alias(articleFormat, 'issue_listen_format');
+const htmlFormat = alias(articleFormat, 'issue_html_format');
 
 function absolute(path: string): string {
   return getConfig().publicBaseUrl.replace(/\/+$/, '') + path;
@@ -51,11 +52,14 @@ export async function snapshotPosts(db: Executor, siteId: string, articleIds: st
       bodyMd: articleRevision.bodyMd,
       deckPayload: articleFormat.publishedPayload,
       listenPayload: listenFormat.publishedPayload,
+      // SMA-91: an HTML-only article's excerpt comes from its explainer's text version
+      htmlLead: sql<string | null>`${htmlFormat.publishedPayload} -> 'text' ->> 'lead'`,
     })
     .from(article)
     .innerJoin(articleRevision, eq(articleRevision.id, article.publishedRevisionId))
     .leftJoin(articleFormat, and(eq(articleFormat.articleId, article.id), eq(articleFormat.kind, 'tldr')))
     .leftJoin(listenFormat, and(eq(listenFormat.articleId, article.id), eq(listenFormat.kind, 'listen')))
+    .leftJoin(htmlFormat, and(eq(htmlFormat.articleId, article.id), eq(htmlFormat.kind, 'html')))
     .where(and(publishedWhere(siteId), inArray(article.id, articleIds)));
 
   const byId = new Map(rows.map((r) => [r.id, r]));
@@ -72,7 +76,7 @@ export async function snapshotPosts(db: Executor, siteId: string, articleIds: st
       slug: r.slug,
       title: r.title,
       dek: r.dek,
-      excerpt: excerptFrom(rendered.paragraphs),
+      excerpt: excerptFrom(rendered.paragraphs) || excerptFrom(r.htmlLead ? [{ kind: 'p', text: r.htmlLead }] : []),
       topic: r.topic ?? '',
       publishedLabel: r.firstPublishedAt ? fmtDate(r.firstPublishedAt, timezone) : '',
       readUrl: absolute(path),

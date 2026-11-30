@@ -625,6 +625,9 @@
 /* SMA-91 HTML tab (spec/capabilities/html-mode.md → UI). Reuses .listentab's layout and the dropzone. */
 .htmltab { max-width: 860px; }
 .htmltab__kit { display: grid; gap: 8px; }
+.htmltab__text { margin-top: 12px; font-family: var(--font-head); font-size: 13px; color: var(--muted); }
+.htmltab__text summary { cursor: pointer; }
+.htmltab__text pre { white-space: pre-wrap; max-height: 360px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 12px; color: var(--text); }
 .htmltab__steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-family: var(--font-head); font-size: 14px; line-height: 1.5; color: var(--muted); }
 .htmltab__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .htmltab__actions a.admin-btn { text-decoration: none; }

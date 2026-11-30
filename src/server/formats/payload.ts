@@ -107,6 +107,8 @@ const htmlPayloadSchema = z.object({
   warnings: z.array(htmlIssueSchema),
   stats: z.object({ elements: z.number().int().nonnegative(), values: z.number().int().nonnegative(), components: z.record(z.string(), z.number().int()) }),
   uploadFingerprint: z.string().nullable(),
+  /** The text version (src/lib/b0html/text.ts), made at upload; absent on payloads stored before it existed. */
+  text: z.object({ markdown: z.string(), lead: z.string(), words: z.number().int().nonnegative() }).optional(),
 });
 
 export type HtmlPayload = z.infer<typeof htmlPayloadSchema>;

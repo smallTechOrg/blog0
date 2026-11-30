@@ -18,6 +18,7 @@ import { isValidSlug } from '../articles/slug';
 import { getConfig } from '../config';
 import { getRenderedRevision } from '../content';
 import { countWords, WORDS_PER_MINUTE } from '../content/stats';
+import { htmlTextOf, type HtmlText } from '../b0html/text';
 import { getDb } from '../db/client';
 import { appUser, article, articleFormat, articleRevision } from '../db/schema';
 import { readHtmlPayload, readListenPayload, readTldrPayload, type ListenPayload, type TldrPayload } from '../formats/payload';
@@ -129,6 +130,8 @@ export interface PublishedArticlePage {
   /** `article.content_updated_at` (JSON-LD dateModified falls back to the first publish). */
   contentUpdatedAt: Date | null;
   site: { wordmark: string; timezone: string };
+  /** SMA-91: the HTML explainer's text version (server-side only: search metadata, JSON-LD). */
+  htmlText: HtmlText | null;
 }
 
 /** The reader page's data for `/p/<slug>` — null for unknown, malformed or unpublished slugs. */
@@ -226,6 +229,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
     updatedAt: row.contentUpdatedAt ?? row.lastPublishedAt ?? null,
     contentUpdatedAt: (row.contentUpdatedAt as Date | null) ?? null,
     site: { wordmark: site.wordmark, timezone: site.timezone },
+    htmlText: htmlPayload ? htmlTextOf(htmlPayload) : null,
   };
 }
 
