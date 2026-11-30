@@ -225,8 +225,8 @@ disabled tab).
   kept; src/proxy.ts). The canonical URL stays `/p/<slug>`. This generalises SMA-65 (TLDR first)
   with HTML ahead of it.
 - **Authorship tag** (SMA-70, renamed): every article carries one — **AI-Crafted** when the writer
-  ticks the flag (`ai_generated`), **Hand-Crafted** otherwise — on the article head, cards and as an RSS
-  `<category>`.
+  ticks the flag (`ai_generated`), **Hand-Crafted** otherwise — on the article head (not on cards)
+  and as an RSS `<category>`. Both read the same: the muted grey outline at 70% opacity.
 - **TLDR deck**: opening sets URL `/p/<slug>/tldr` via `history.replaceState`; closing (X, Esc,
   Read) returns to `/p/<slug>`; loading `/p/<slug>/tldr` directly opens it. Slides =
   `[{kind:'intro', text: title, sub: dek}]` + one per published line. Intro slide adds

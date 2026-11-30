@@ -14,7 +14,6 @@ import type { PostCardViewModel } from '@/lib/view-models';
 
 import { modeHref } from '@/components/reader/article-address';
 
-import { AuthorshipTag } from './AuthorshipTag';
 import { publicListenUrl, publicTldrUrl, SummaryHost, type SummaryMode } from './SummaryHost';
 
 /* ============================================================
@@ -122,7 +121,6 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
         <Dek tag="div" className="post__top" delay={0}>
           <span className="tag">{p.topic}</span>
           {p.subtopic ? <span className="tag tag--sub">{p.subtopic}</span> : null}
-          <AuthorshipTag aiGenerated={p.aiGenerated} />
           {p.inProgress ? <span className="tag tag--draft">Draft</span> : null}
           {/* A featured card may be evergreen and carry no date, but the row is
               reserved either way so featured and regular cards line up. */}
