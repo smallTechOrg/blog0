@@ -3,6 +3,7 @@
 import { Dek } from '@/components/design/Dek';
 import { dekDelay } from '@/components/design/motion';
 import { SplitHeadline } from '@/components/design/SplitHeadline';
+import { AuthorshipTag } from '@/components/site/AuthorshipTag';
 
 /* Read: tag and author/date across the top, then title, dek, rule
    (design ArticlePage `.readhead`). Shared by the public article page and the
@@ -13,7 +14,7 @@ export interface ReadHeadProps {
   topic: string;
   /** SMA-64: optional second tag after the topic. */
   subtopic?: string;
-  /** SMA-70: shows the 'AI-generated' label. */
+  /** SMA-70: 'AI+Human' when set, otherwise 'Human'. */
   aiGenerated?: boolean;
   bylineName: string;
   /** Already formatted, e.g. "8 Sep 2026" (`fmtDate`). The preview passes its own label. */
@@ -29,7 +30,7 @@ export function ReadHead({ title, dek, topic, subtopic, aiGenerated, bylineName,
         <div className="arthead__tags" style={{ margin: 0 }}>
           {topic ? <span className="tag">{topic}</span> : null}
           {subtopic ? <span className="tag tag--sub">{subtopic}</span> : null}
-          {aiGenerated ? <span className="tag tag--ai">AI-generated</span> : null}
+          <AuthorshipTag aiGenerated={Boolean(aiGenerated)} />
           {inProgress ? <span className="tag tag--draft">Draft — in progress</span> : null}
         </div>
         <div className="readhead__by">

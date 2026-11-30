@@ -206,6 +206,18 @@ note copy from the design when flagged; "Next: <title> →"). `.modedock` capsul
 bottom: Read (`readMinutes`), TLDR (`tldrMinutes` of the published deck; **disabled** with title
 "No summary yet" without one), Listen (`Listen · N min`; **hidden** without a published recording — SMA-41, replacing div. 9's
 disabled tab).
+- **SMA-95 — closing goes back where the reader came from; switchers only with a choice.** When
+  the article was opened from another page of the site (archive, home, a topic, another article),
+  the X of the view it opened in (Read, the deck, Listen, HTML) goes back there (`router.back()`);
+  a view switched to inside the article closes to Read. Without an in-site origin (a shared link,
+  a reload, a new tab) the rules above hold. The `.modedock` capsule is shown only when at least
+  two modes are usable (Read with a body, a published deck, a recording, HTML). Cards on Home and
+  rows in the Archive show every mode the post has — Read · N min, TLDR, Listen, HTML ·
+  interactive — and no row at all when there is only one. Read minutes on cards are estimated
+  from the published Markdown (`estimateReadMinutes`). Navigation origin: `components/site/nav-origin.ts`.
+- **Authorship tag** (SMA-70, renamed): every article carries one — **AI+Human** when the writer
+  ticks the flag (`ai_generated`), **Human** otherwise — on the article head, cards and as an RSS
+  `<category>`.
 - **TLDR deck**: opening sets URL `/p/<slug>/tldr` via `history.replaceState`; closing (X, Esc,
   Read) returns to `/p/<slug>`; loading `/p/<slug>/tldr` directly opens it. Slides =
   `[{kind:'intro', text: title, sub: dek}]` + one per published line. Intro slide adds

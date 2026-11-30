@@ -46,11 +46,11 @@ test('SMA-64 / SMA-70: a sub-topic and the AI-generated label show on the page, 
   await page.goto(`/admin/articles/${article.id}`);
   await page.getByLabel('Sub-topic (optional)').fill('Coastal');
   await page.getByText('Settings', { exact: true }).click();
-  await page.getByLabel(/^AI-generated/).check();
+  await page.getByLabel(/^AI\+Human/).check();
   // the live preview shows both before saving
   const preview = page.getByRole('region', { name: 'Live preview' });
   await expect(preview.locator('.tag--sub')).toHaveText('Coastal');
-  await expect(preview.locator('.tag--ai')).toHaveText('AI-generated');
+  await expect(preview.locator('.tag--ai')).toHaveText('AI+Human');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.pubbar__state')).toHaveText(/Saved/);
   await publishApi(page.request, origin, article.id, article.currentRevision.id);
@@ -59,13 +59,13 @@ test('SMA-64 / SMA-70: a sub-topic and the AI-generated label show on the page, 
   await page.goto(`/p/${article.slug}`);
   await expect(page.locator('.readhead .tag').first()).toHaveText('Walks');
   await expect(page.locator('.readhead .tag--sub')).toHaveText('Coastal');
-  await expect(page.locator('.readhead .tag--ai')).toHaveText('AI-generated');
+  await expect(page.locator('.readhead .tag--ai')).toHaveText('AI+Human');
 
   // the home card
   await page.goto('/');
   const card = page.locator('.post, .fcard').filter({ has: page.locator(`a[href="/p/${article.slug}"]`) }).first();
   await expect(card.locator('.tag--sub')).toHaveText('Coastal');
-  await expect(card.locator('.tag--ai')).toHaveText('AI-generated');
+  await expect(card.locator('.tag--ai')).toHaveText('AI+Human');
 
   // the archive: choosing the topic offers its sub-topics, and a sub-topic filters
   await page.goto('/archive?topic=Walks');

@@ -14,8 +14,24 @@ export function useHeadTop(): number {
       setHeadTop(el ? Math.max(0, Math.round(el.getBoundingClientRect().bottom)) : 0);
     }
     measure();
+    // The header can still be settling when an overlay opens on page load (web fonts, the masthead
+    // typing in): follow its size, not just window resizes, or its first, short measurement leaves
+    // the site header covering the overlay's own top strip.
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true });
+    const head = document.querySelector('.sitehead');
+    const ro = typeof ResizeObserver === 'function' && head ? new ResizeObserver(measure) : null;
+    if (ro && head) ro.observe(head);
+    let alive = true;
+    void document.fonts?.ready.then(() => {
+      if (alive) measure();
+    });
+    return () => {
+      alive = false;
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure);
+      ro?.disconnect();
+    };
   }, []);
   return headTop;
 }

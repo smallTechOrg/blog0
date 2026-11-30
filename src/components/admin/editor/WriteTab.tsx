@@ -192,7 +192,7 @@ export function WriteTab({ article, fields, onField, dateLabel, timeZone }: Writ
               checked={fields.aiGenerated}
               onChange={(e) => onField('aiGenerated', e.target.checked)}
             />
-            AI-generated — readers see an ‘AI-generated’ label on this article
+            AI+Human — readers see an ‘AI+Human’ label on this article (otherwise ‘Human’)
           </label>
           <label className="admin-check">
             <input

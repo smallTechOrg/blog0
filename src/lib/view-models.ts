@@ -79,7 +79,10 @@ export interface PostCardViewModel {
   publishedLabel: string;
   inProgress: boolean;
   mediaOnly?: boolean;
-  times: { tldr: number | null; listen: number | null };
+  /** `read`: estimated minutes of the Read body, null when the article has none (HTML-only, SMA-91). */
+  times: { read: number | null; tldr: number | null; listen: number | null };
+  /** SMA-91/SMA-95: the article has a published HTML mode. */
+  hasHtml: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------

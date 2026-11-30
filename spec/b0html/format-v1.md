@@ -399,7 +399,7 @@ Numbers use the site's locale. Non-finite values show `—`.
 ## 9a. The article head
 
 blog0 shows the article's own head above the content in HTML mode, as in Read: topic, title,
-standfirst, author, date and the AI-generated label. The file does not repeat them; its content
+standfirst, author, date and the authorship label (AI+Human or Human). The file does not repeat them; its content
 starts after the headline. The standalone preview shows a placeholder head made from `<title>`
 and the meta description, so authors see where it goes.
 

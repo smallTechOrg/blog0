@@ -67,7 +67,7 @@ function itemXml(item: RssItem): string {
   if (item.bylineName.trim() !== '') lines.push(el('dc:creator', item.bylineName));
   if (item.topic.trim() !== '') lines.push(el('category', item.topic));
   if (item.subtopic && item.subtopic.trim() !== '') lines.push(el('category', item.subtopic));
-  if (item.aiGenerated) lines.push(el('category', 'AI-generated'));
+  lines.push(el('category', item.aiGenerated ? 'AI+Human' : 'Human'));
   return `    <item>\n${lines.map((l) => '      ' + l).join('\n')}\n    </item>`;
 }
 

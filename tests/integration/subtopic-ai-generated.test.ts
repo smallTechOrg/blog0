@@ -88,7 +88,7 @@ describe('AI-generated (SMA-70)', () => {
     const published = data((await publish(created.id, article.currentRevision.id)).env).article;
     expect((await getPublishedArticle(published.slug))!.aiGenerated).toBe(true);
     expect((await listPublishedPostCards())[0].aiGenerated).toBe(true);
-    expect(await rssFeed()).toContain('<category>AI-generated</category>');
+    expect(await rssFeed()).toContain('<category>AI+Human</category>');
 
     const off = await patch(created.id, { baseRevisionId: article.currentRevision.id, aiGenerated: false });
     expect(off.article.aiGenerated).toBe(false);
@@ -98,6 +98,7 @@ describe('AI-generated (SMA-70)', () => {
     const created = await createArticle({ title: 'Human made', topic: 'Essays', bodyMd: BODY });
     await publish(created.id, created.currentRevision.id);
     expect((await listPublishedPostCards())[0].aiGenerated).toBe(false);
-    expect(await rssFeed()).not.toContain('AI-generated');
+    expect(await rssFeed()).not.toContain('AI+Human');
+    expect(await rssFeed()).toContain('<category>Human</category>'); // every other article says Human
   });
 });

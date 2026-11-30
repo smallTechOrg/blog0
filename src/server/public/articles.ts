@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { buildDeckSlides, tldrMinutes } from '@/lib/deck/timing';
@@ -17,6 +17,7 @@ import {
 import { isValidSlug } from '../articles/slug';
 import { getConfig } from '../config';
 import { getRenderedRevision } from '../content';
+import { countWords, WORDS_PER_MINUTE } from '../content/stats';
 import { getDb } from '../db/client';
 import { appUser, article, articleFormat, articleRevision } from '../db/schema';
 import { readHtmlPayload, readListenPayload, readTldrPayload, type ListenPayload, type TldrPayload } from '../formats/payload';
@@ -276,11 +277,15 @@ export async function publishedCards(): Promise<PublishedCard[]> {
       dek: articleRevision.dek,
       deckPayload: articleFormat.publishedPayload,
       listenPayload: listenFormat.publishedPayload,
+      bodyMd: articleRevision.bodyMd,
+      // only whether HTML is published — not the (large) payload itself
+      hasHtml: sql<boolean>`${htmlFormat.publishedPayload} is not null`,
     })
     .from(article)
     .innerJoin(articleRevision, onPublishedRevision)
     .leftJoin(articleFormat, onTldr)
     .leftJoin(listenFormat, onListen)
+    .leftJoin(htmlFormat, onHtml)
     .where(publishedWhere(site.id))
     .orderBy(desc(article.firstPublishedAt), article.slug);
 
@@ -302,7 +307,9 @@ export async function publishedCards(): Promise<PublishedCard[]> {
         publishedLabel: fmtDate(firstPublishedAt, site.timezone),
         inProgress: r.inProgress,
         mediaOnly: r.mediaOnly,
+        hasHtml: Boolean(r.hasHtml),
         times: {
+          read: estimateReadMinutes(r.bodyMd),
           tldr: deckMinutes(r.title, r.dek, published(readTldrPayload, r.deckPayload, 'public.deck_invalid', r.id)),
           // the published recording's minutes — never the draft's (spec/capabilities/listen-audio.md)
           listen: listen ? listenMinutes(listen.audio.durationMs) : null,
@@ -310,6 +317,20 @@ export async function publishedCards(): Promise<PublishedCard[]> {
       },
     };
   });
+}
+
+/**
+ * A card's Read minutes without rendering the article: words of the Markdown with code blocks,
+ * images, link targets and markup removed, at the article page's rate. Null for an empty body.
+ */
+export function estimateReadMinutes(bodyMd: string): number | null {
+  const text = bodyMd
+    .replace(/^```[\s\S]*?^```/gm, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\]\([^)]*\)/g, ']')
+    .replace(/[#>*_`~\[\]|-]+/g, ' ');
+  const words = countWords(text);
+  return words === 0 ? null : Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
 }
 
 /** Home "Latest" / the archive: every published article as a card, newest first. */

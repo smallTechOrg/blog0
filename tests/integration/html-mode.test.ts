@@ -20,7 +20,7 @@ import { resetConfigForTests } from '@/server/config';
 import { parseB0Html } from '@/server/b0html/parse';
 import { getDb } from '@/server/db/client';
 import { aiGeneration, articleFormat, mediaAsset } from '@/server/db/schema';
-import { getPublishedArticle } from '@/server/public/articles';
+import { getPublishedArticle, listPublishedPostCards } from '@/server/public/articles';
 
 import { actAs, call, createArticle as create, data, err, publish as publishCall } from '../helpers/api';
 import { resetDb } from '../helpers/db';
@@ -258,5 +258,9 @@ describe('an HTML-only article (no Read body)', () => {
     const reader = await getPublishedArticle(article.slug);
     expect(reader!.blocks).toEqual([]);
     expect(reader!.html!.title).toBe('Why your coffee goes cold the way it does');
+    // SMA-95: its card knows there is no Read body and that HTML is there
+    const card = (await listPublishedPostCards()).find((c) => c.slug === article.slug)!;
+    expect(card.times.read).toBeNull();
+    expect(card.hasHtml).toBe(true);
   });
 });

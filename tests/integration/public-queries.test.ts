@@ -275,7 +275,8 @@ describe('listPublishedPostCards', () => {
       mediaOnly: false,
       subtopic: '',
       aiGenerated: false,
-      times: { tldr: null, listen: null },
+      times: { read: expect.any(Number), tldr: null, listen: null },
+      hasHtml: false,
     });
     expect(cards[1].times.tldr).toBe(tldrMinutes(buildDeckSlides('With deck', 'A short standfirst.', [pre.sentences[0].text, pre.sentences[1].text])));
     expect(cards[1].publishedLabel).toBe('3 Sep 2026');
