@@ -20,6 +20,9 @@ export interface ModeCapsuleProps {
   enabled?: Partial<Record<ReaderMode, boolean>>;
   /** SMA-91: the article has a published HTML mode — the capsule shows HTML ("interactive" instead of minutes). Hidden otherwise. */
   hasHtml?: boolean;
+  /** SMA-91: `false` for an HTML-only article (no Read body) — the Read tab is hidden, and so is a
+   *  TLDR without a deck (there is no text to summarise). */
+  hasRead?: boolean;
 }
 
 const MODES: Array<[ReaderMode, string, IconName]> = [
@@ -38,10 +41,10 @@ const MISSING: Record<ReaderMode, { title: string; aria: string }> = {
 };
 
 /** The Read / TLDR / Listen capsule (design `.modes.modes--timed`). Place inside `.modedock`. */
-export function ModeCapsule({ active, times, onPick, className, enabled, hasHtml = false }: ModeCapsuleProps) {
+export function ModeCapsule({ active, times, onPick, className, enabled, hasHtml = false, hasRead = true }: ModeCapsuleProps) {
   return (
     <div className={cx('modes', className, 'modes--timed')} role="tablist" aria-label="How to take this in">
-      {MODES.filter(([key]) => (key !== 'listen' || times.listen != null) && (key !== 'html' || hasHtml)).map(([key, label, icon]) => {
+      {MODES.filter(([key]) => (key !== 'listen' || times.listen != null) && (key !== 'html' || hasHtml) && (key !== 'read' || hasRead) && (key !== 'tldr' || hasRead || times.tldr != null)).map(([key, label, icon]) => {
         const on = active === key;
         if (key === 'html') {
           return (

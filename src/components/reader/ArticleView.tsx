@@ -42,8 +42,10 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   const router = useRouter();
   /* the deck's eyebrow: topic · sub-topic */
   const tagLine = [a.topic, a.subtopic].filter(Boolean).join(' · ');
+  /* SMA-91: an article can be HTML only (no Read body): it opens in HTML and has no Read tab */
+  const htmlOnly = a.blocks.length === 0 && a.html != null;
   const [mode, setMode] = useState<'read' | 'listen' | 'html'>(
-    initialMode === 'listen' && a.listen != null ? 'listen' : initialMode === 'html' && a.html != null ? 'html' : 'read',
+    htmlOnly ? 'html' : initialMode === 'listen' && a.listen != null ? 'listen' : initialMode === 'html' && a.html != null ? 'html' : 'read',
   );
   /* the deck is part of the address: /p/<slug>/tldr opens it, closing returns to /p/<slug> */
   const [deck, setDeck] = useState((initialMode === 'tldr' || a.mediaOnly) && a.deck != null);
@@ -56,7 +58,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   const reading = !listening && !exploring;
   const base = '/p/' + a.slug;
   useEffect(() => {
-    if (a.mediaOnly) return; // a slideshow post keeps its one address, /p/<slug>
+    if (a.mediaOnly || htmlOnly) return; // a slideshow or HTML-only post keeps the address it was opened at
     try {
       const target = articleAddress({
         base,
@@ -69,7 +71,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
     } catch {
       /* history unavailable (sandboxed frames) — the deck and the player still work */
     }
-  }, [deck, listening, exploring, base, a.mediaOnly, a.deck]);
+  }, [deck, listening, exploring, base, a.mediaOnly, a.deck, htmlOnly]);
 
   /* A shared paragraph link (…/p/<slug>#p-…) is for the paragraph: it opens Read, not the default deck. */
   useEffect(() => {
@@ -98,6 +100,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
     }
     if (k === 'listen' && !a.listen) return;
     if (k === 'html' && !a.html) return;
+    if (k === 'read' && htmlOnly) return;
     setMode(k);
   }
 
@@ -164,11 +167,27 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
           mode={listening ? 'listen' : exploring ? 'html' : 'read'}
           title={a.title}
           editHref={editHref}
+          closeLabel={htmlOnly ? 'Back to all articles' : undefined}
           onClose={() => {
-            if (!reading) setMode('read');
+            if (!reading && !htmlOnly) setMode('read');
             else router.push('/');
           }}
         />
+
+        {/* An HTML-only article has no Read view, so its head (title, dek, byline, date) sits above the HTML. */}
+        {exploring && htmlOnly ? (
+          <ReadHead
+            key={a.slug + '-head'}
+            title={a.title}
+            dek={a.dek}
+            topic={a.topic}
+            subtopic={a.subtopic}
+            aiGenerated={a.aiGenerated}
+            bylineName={a.bylineName}
+            dateLabel={a.publishedLabel}
+            inProgress={a.inProgress}
+          />
+        ) : null}
 
         {/* HTML: the interactive explainer in the reading column (SMA-91). Read comes back with the capsule or the X. */}
         {exploring && a.html ? (
@@ -239,7 +258,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
       {deck ? null : (
         // types with the page head (data-type-early), not after the whole article
         <div className="modedock" data-type-early="">
-          <ModeCapsule active={listening ? 'listen' : exploring ? 'html' : 'read'} times={a.times} onPick={pickMode} hasHtml={a.html != null} />
+          <ModeCapsule active={listening ? 'listen' : exploring ? 'html' : 'read'} times={a.times} onPick={pickMode} hasHtml={a.html != null} hasRead={!htmlOnly} />
         </div>
       )}
     </main>

@@ -241,3 +241,21 @@ describe('the author kit is made per site (/b0/v1/prompt.txt, /b0/v1/starter.htm
     expect(messages).toContain('http://localhost:3410/b0/v1/runtime.js');
   });
 });
+
+describe('an HTML-only article (no Read body)', () => {
+  it('publishes with an empty body once an HTML version is uploaded; without one it is still refused', async () => {
+    const article = await create({ title: 'Only interactive', topic: 'Craft', bodyMd: '' });
+    const blocked = await publishCall(article.id, article.currentRevision.id);
+    expect(blocked.status).toBe(422);
+    const reasons = (err(blocked.env).details as { reasons: Array<{ code: string; message: string }> }).reasons;
+    expect(reasons.map((r) => r.code)).toEqual(['BODY_REQUIRED']);
+    expect(reasons[0].message).toContain('HTML tab');
+
+    await uploadOk(article.id, example('gallery.html'));
+    const pub = await publishCall(article.id, article.currentRevision.id);
+    expect(pub.status, JSON.stringify(pub.env)).toBe(200);
+    const reader = await getPublishedArticle(article.slug);
+    expect(reader!.blocks).toEqual([]);
+    expect(reader!.html!.title).toBe('Why your coffee goes cold the way it does');
+  });
+});

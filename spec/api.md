@@ -32,7 +32,7 @@ new DTO goes into the matching section.
 | GENERATION_IN_PROGRESS | 409 | A Jev run for this article is already running |
 | NOT_DELETABLE | 409 | Delete of an article that was ever published |
 | LISTEN_NO_AUDIO | 409 | Marks save without an uploaded draft recording |
-| PUBLISH_BLOCKED | 422 | Publish validation failed; `details: { reasons: Array<{ code: 'TITLE_REQUIRED' \| 'TOPIC_REQUIRED' \| 'BODY_REQUIRED' \| 'TLDR_DECK_STALE', message, sids? }> }` — Listen never blocks |
+| PUBLISH_BLOCKED | 422 | Publish validation failed; `details: { reasons: Array<{ code: 'TITLE_REQUIRED' \| 'TOPIC_REQUIRED' \| 'BODY_REQUIRED' \| 'TLDR_DECK_STALE', message, sids? }> }` — Listen never blocks; `BODY_REQUIRED` is not raised when the article has an HTML draft (SMA-91) |
 | DECK_INVALID | 422 | Deck save: unknown/duplicate sid or count outside 1–12; `details.sids` |
 | B0_INVALID | 422 | SMA-91 HTML upload that breaks blog0 HTML v1: `details: { errors: B0IssueDto[], warnings: B0IssueDto[] }` (`spec/b0html/format-v1.md` §12) |
 | MARKS_INVALID | 422 | Aligner-facing `PUT …/listen`: `details: { reasons: Array<{ code: 'UNKNOWN_PID' \| 'MISSING_PID' \| 'DUPLICATE_PID' \| 'OUT_OF_ORDER' \| 'NOT_INCREASING' \| 'OUT_OF_RANGE', pid?, index? }> }` |

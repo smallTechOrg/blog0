@@ -113,6 +113,12 @@ only content rebuilt from the validated tree — so there is no raw author HTML 
   (`src/lib/b0html/`) used by the server, the desk and the standalone runtime, so a file passes
   or fails identically everywhere it can be checked.
 
+- **HTML-only articles.** The Read body is optional once an HTML version is uploaded: publishing
+  refuses an empty body (`BODY_REQUIRED`) only when there is no HTML draft (and the post is not a
+  slideshow). Readers of such an article land in HTML at `/p/<slug>` (the address stays), see the
+  article head (topic, byline, date, title, dek) above the explainer, and the capsule has no Read
+  tab and no TLDR tab (there is no text to summarise); the X goes back to all articles.
+
 ## UI
 - **Editor → HTML tab** (beside TLDR and Listen): an empty state with **Copy prompt**, **Download
   starter**, **Open the prompt**; an upload drop zone; after an upload, the warnings, the

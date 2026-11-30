@@ -17,7 +17,7 @@ import { renderArticle } from '../content/render';
 import { getDb, type Tx } from '../db/client';
 import { article, articleRevision, type ArticleRow, type RevisionRow } from '../db/schema';
 import { formatAdapters } from '../formats';
-import { readTldrPayload } from '../formats/payload';
+import { readHtmlPayload, readTldrPayload } from '../formats/payload';
 import { ApiError } from '../http/api';
 import { log } from '../log';
 import { audioRefOf, deleteAssetIfUnreferenced, deleteStoredFiles } from '../media/cleanup';
@@ -285,8 +285,12 @@ async function publishReasons(
   const reasons: Reason[] = [];
   if (revision.title.trim() === '') reasons.push({ code: 'TITLE_REQUIRED', message: 'Add a title before publishing.' });
   if (row.topic.trim() === '') reasons.push({ code: 'TOPIC_REQUIRED', message: 'Choose a topic before publishing.' });
-  if (revision.bodyMd.trim() === '' && !row.mediaOnly) reasons.push({ code: 'BODY_REQUIRED', message: 'The article body is empty.' });
   const rows = await formatRows(siteId, [row.id], tx);
+  // SMA-91: an article whose content is its HTML mode needs no Read body (like a slideshow post).
+  const hasHtml = readHtmlPayload(rows.find((r) => r.kind === 'html')?.draftPayload) !== null;
+  if (revision.bodyMd.trim() === '' && !row.mediaOnly && !hasHtml) {
+    reasons.push({ code: 'BODY_REQUIRED', message: 'The article body is empty. Write the article, or upload an HTML version on the HTML tab.' });
+  }
   if (row.mediaOnly && !readTldrPayload(rows.find((r) => r.kind === 'tldr')?.draftPayload)) {
     reasons.push({ code: 'DECK_REQUIRED', message: 'A slideshow post needs a TLDR deck — add at least one slide.' });
   }
