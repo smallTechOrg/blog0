@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import { ARTICLE_LIMITS as MAX } from '@/lib/articles/limits';
+import { OPENS_IN } from '@/lib/opens-in';
 
 import { SLUG_RE } from './slug';
 
@@ -37,6 +38,7 @@ export const updateArticleBody = z.object({
   topic: topic.optional(),
   subtopic: subtopic.optional(),
   aiGenerated: z.boolean().optional(),
+  opensIn: z.enum(OPENS_IN).optional(),
   slug: z
     .string()
     .trim()

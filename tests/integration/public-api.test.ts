@@ -228,7 +228,7 @@ describe('GET /feed.xml', () => {
     expect(xml).toContain(`<pubDate>${day(5).toUTCString()}</pubDate>`);
     expect(xml).toContain('<category>Op-Ed</category>');
     expect(xml.match(/<category>/g)).toHaveLength(3); // one topic + an authorship label on each of the two items
-    expect(xml).toContain('<category>Human</category>');
+    expect(xml).toContain('<category>Hand-Crafted</category>');
   });
 
   it('lists at most the 50 newest articles', async () => {

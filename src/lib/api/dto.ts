@@ -4,6 +4,7 @@
 import type { Block } from '@/lib/content/types';
 import type { FormatKind, FormatStatus } from '@/lib/formats/registry';
 import type { ListenTiming } from '@/lib/listen/estimate';
+import type { OpensIn } from '@/lib/opens-in';
 import type { MarkIssueCode } from '@/lib/listen/marks';
 
 export type { FormatKind, FormatStatus, ListenTiming, MarkIssueCode };
@@ -61,7 +62,7 @@ export interface ArticleListItemDto {
 export interface RevisionRefDto { id: string; number: number; createdAt: string; createdBy: string }
 export interface ArticleDetailDto {
   id: string; slug: string; slugLocked: boolean; status: ArticleStatus;
-  topic: string; subtopic: string; aiGenerated: boolean; bylineName: string; isFeatured: boolean; featuredRank: number | null; inProgress: boolean; mediaOnly: boolean;
+  topic: string; subtopic: string; aiGenerated: boolean; opensIn: OpensIn; bylineName: string; isFeatured: boolean; featuredRank: number | null; inProgress: boolean; mediaOnly: boolean;
   firstPublishedAt: string | null; lastPublishedAt: string | null;
   currentRevision: RevisionRefDto & { title: string; dek: string; bodyMd: string; wordCount: number; eligibleSentenceCount: number };
   publishedRevisionId: string | null;
@@ -94,7 +95,7 @@ export type GetArticleResponse = ArticleResponse;
 /** PATCH /api/admin/articles/:id */
 export interface UpdateArticleRequest {
   baseRevisionId: string;
-  title?: string; dek?: string; bodyMd?: string; topic?: string; subtopic?: string; aiGenerated?: boolean; slug?: string;
+  title?: string; dek?: string; bodyMd?: string; topic?: string; subtopic?: string; aiGenerated?: boolean; opensIn?: OpensIn; slug?: string;
   isFeatured?: boolean; featuredRank?: number | null; inProgress?: boolean; mediaOnly?: boolean;
 }
 export interface UpdateArticleResponse { article: ArticleDetailDto; revisionCreated: boolean }

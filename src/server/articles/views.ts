@@ -93,6 +93,7 @@ export async function buildArticleDetail(siteId: string, row: ArticleRow, now: D
     topic: row.topic,
     subtopic: row.subtopic,
     aiGenerated: row.aiGenerated,
+    opensIn: row.opensIn,
     // The byline is the author's current display name (owner decision 2026-11-09), not a stored copy.
     bylineName: names.get(row.createdBy) ?? row.bylineName,
     isFeatured: row.isFeatured,

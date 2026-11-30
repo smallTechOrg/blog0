@@ -214,6 +214,7 @@ export async function updateArticle(
       if (body.topic !== undefined && body.topic !== row.topic) patch.topic = body.topic;
       if (body.subtopic !== undefined && body.subtopic !== row.subtopic) patch.subtopic = body.subtopic;
       if (body.aiGenerated !== undefined && body.aiGenerated !== row.aiGenerated) patch.aiGenerated = body.aiGenerated;
+      if (body.opensIn !== undefined && body.opensIn !== row.opensIn) patch.opensIn = body.opensIn;
       if (body.isFeatured !== undefined && body.isFeatured !== row.isFeatured) patch.isFeatured = body.isFeatured;
       if (body.featuredRank !== undefined && body.featuredRank !== row.featuredRank) patch.featuredRank = body.featuredRank;
       if (body.inProgress !== undefined && body.inProgress !== row.inProgress) patch.inProgress = body.inProgress;

@@ -213,10 +213,16 @@ disabled tab).
   a reload, a new tab) the rules above hold. The `.modedock` capsule is shown only when at least
   two modes are usable (Read with a body, a published deck, a recording, HTML). Cards on Home and
   rows in the Archive show every mode the post has — Read · N min, TLDR, Listen, HTML ·
-  interactive — and no row at all when there is only one. Read minutes on cards are estimated
+  interactive — even when there is only one (a slideshow post has no row). Read minutes on cards are estimated
   from the published Markdown (`estimateReadMinutes`). Navigation origin: `components/site/nav-origin.ts`.
-- **Authorship tag** (SMA-70, renamed): every article carries one — **AI+Human** when the writer
-  ticks the flag (`ai_generated`), **Human** otherwise — on the article head, cards and as an RSS
+- **Default mode per article** (`article.opens_in`, `src/lib/opens-in.ts`): what the plain address
+  `/p/<slug>` opens. The writer picks it in Write → Settings → "Opens in": Automatic (default) —
+  HTML when it is published, else the TLDR deck, else Read — or TLDR, Read, HTML, Listen. A pick
+  that isn't published falls back to Automatic. Every mode keeps its own address (`/tldr`,
+  `/listen`, `/html`, `?read` when the plain address opens something else); card and archive Read
+  links use `?read` in that case. This generalises SMA-65 (TLDR first) with HTML ahead of it.
+- **Authorship tag** (SMA-70, renamed): every article carries one — **AI-Crafted** when the writer
+  ticks the flag (`ai_generated`), **Hand-Crafted** otherwise — on the article head, cards and as an RSS
   `<category>`.
 - **TLDR deck**: opening sets URL `/p/<slug>/tldr` via `history.replaceState`; closing (X, Esc,
   Read) returns to `/p/<slug>`; loading `/p/<slug>/tldr` directly opens it. Slides =

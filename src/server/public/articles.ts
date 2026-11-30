@@ -5,6 +5,7 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { buildDeckSlides, tldrMinutes } from '@/lib/deck/timing';
 import { fmtDate } from '@/lib/format-date';
+import { plainModeOf } from '@/lib/opens-in';
 import type { RenderedArticle } from '@/lib/content/types';
 import { resolveMarks, toTimedParagraphs } from '@/lib/listen/estimate';
 import { listenMinutes } from '@/lib/listen/marks';
@@ -147,6 +148,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       topic: article.topic,
       subtopic: article.subtopic,
       aiGenerated: article.aiGenerated,
+      opensIn: article.opensIn,
       // The author's current display name: renaming the user renames every byline (owner decision
       // 2026-11-09); article.byline_name is only the name at creation.
       bylineName: appUser.displayName,
@@ -208,6 +210,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       updatedLabel: null, // revision history (content_updated_at label) is deferred
       inProgress: row.inProgress,
       mediaOnly: row.mediaOnly,
+      plainMode: plainModeOf(row.opensIn, { read: rendered.blocks.length > 0, deck: deck != null, listen: listen != null, html: htmlPayload != null }),
       blocks: rendered.blocks,
       times: {
         read: rendered.stats.readMinutes,
@@ -273,6 +276,7 @@ export async function publishedCards(): Promise<PublishedCard[]> {
       topic: article.topic,
       subtopic: article.subtopic,
       aiGenerated: article.aiGenerated,
+      opensIn: article.opensIn,
       inProgress: article.inProgress,
       mediaOnly: article.mediaOnly,
       isFeatured: article.isFeatured,
@@ -297,6 +301,8 @@ export async function publishedCards(): Promise<PublishedCard[]> {
   return rows.map((r) => {
     const firstPublishedAt = r.firstPublishedAt as Date;
     const listen = published(readListenPayload, r.listenPayload, 'public.listen_invalid', r.id);
+    const deck = published(readTldrPayload, r.deckPayload, 'public.deck_invalid', r.id);
+    const readMinutes = estimateReadMinutes(r.bodyMd);
     return {
       slug: r.slug,
       firstPublishedAt,
@@ -313,9 +319,10 @@ export async function publishedCards(): Promise<PublishedCard[]> {
         inProgress: r.inProgress,
         mediaOnly: r.mediaOnly,
         hasHtml: Boolean(r.hasHtml),
+        plainMode: plainModeOf(r.opensIn, { read: readMinutes != null, deck: deck != null, listen: listen != null, html: Boolean(r.hasHtml) }),
         times: {
-          read: estimateReadMinutes(r.bodyMd),
-          tldr: deckMinutes(r.title, r.dek, published(readTldrPayload, r.deckPayload, 'public.deck_invalid', r.id)),
+          read: readMinutes,
+          tldr: deckMinutes(r.title, r.dek, deck),
           // the published recording's minutes — never the draft's (spec/capabilities/listen-audio.md)
           listen: listen ? listenMinutes(listen.audio.durationMs) : null,
         },

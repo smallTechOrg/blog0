@@ -192,7 +192,23 @@ export function WriteTab({ article, fields, onField, dateLabel, timeZone }: Writ
               checked={fields.aiGenerated}
               onChange={(e) => onField('aiGenerated', e.target.checked)}
             />
-            AI+Human — readers see an ‘AI+Human’ label on this article (otherwise ‘Human’)
+            AI-Crafted — readers see an ‘AI-Crafted’ label on this article (otherwise ‘Hand-Crafted’)
+          </label>
+          <label className="admin-field">
+            <span className="admin-label">Opens in</span>
+            <select
+              className="admin-input"
+              value={fields.opensIn}
+              onChange={(e) => onField('opensIn', e.target.value as EditorFields['opensIn'])}
+              aria-describedby={`opens-note-${id}`}
+            >
+              <option value="auto">Automatic — HTML if it has one, else TLDR, else Read</option>
+              <option value="tldr">TLDR</option>
+              <option value="read">Read</option>
+              <option value="html">HTML</option>
+              <option value="listen">Listen</option>
+            </select>
+            <span className="admin-hint" id={`opens-note-${id}`}>What the article’s link opens. A mode that isn’t published falls back to Automatic.</span>
           </label>
           <label className="admin-check">
             <input

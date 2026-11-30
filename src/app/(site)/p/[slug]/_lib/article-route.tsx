@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
-import { opensDeckByDefault } from '@/components/reader/article-address';
+import { plainOpens } from '@/components/reader/article-address';
 import { ArticleView, type ArticleInitialMode } from '@/components/reader/ArticleView';
 import { JsonLd } from '@/components/site/JsonLd';
 import { viewerIsSignedIn } from '@/server/auth/viewer';
@@ -36,9 +36,13 @@ export function articleRoute(initialMode: ArticleInitialMode) {
       const { slug } = await params;
       const page = await loadArticlePage(slug);
       if (!page) notFound();
-      // SMA-65: TLDR is the default — the plain address opens the deck when there is one (?read asks for Read).
-      const mode: ArticleInitialMode =
-        initialMode === 'read' && opensDeckByDefault(page.article.deck != null, (await searchParams) ?? {}) ? 'tldr' : initialMode;
+      // The plain address opens the article's default mode (src/lib/opens-in.ts: HTML when there is
+      // one, else the TLDR deck, else Read — or the writer's pick); ?read asks for Read.
+      let mode: ArticleInitialMode = initialMode;
+      if (initialMode === 'read') {
+        const plain = plainOpens(page.article.plainMode, (await searchParams) ?? {});
+        mode = plain === 'deck' ? 'tldr' : plain;
+      }
       const nonce = (await headers()).get('x-nonce') ?? undefined;
       // SMA-51: a signed-in author/admin gets an Edit button; nobody else ever sees the article id.
       const editHref = (await viewerIsSignedIn()) ? `/admin/articles/${page.articleId}` : undefined;

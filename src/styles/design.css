@@ -1221,7 +1221,7 @@ table.data td.neg { color: var(--accent-ink); }
 .arthead__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .arthead__tags .tag { margin-bottom: 0; }
 .tag--draft { background: var(--surface-2); color: var(--muted); }
-/* SMA-64 / SMA-70: the second-level topic and the authorship label (AI+Human / Human) */
+/* SMA-64 / SMA-70: the second-level topic and the authorship label (AI-Crafted / Hand-Crafted) */
 .tag--sub { background: transparent; color: var(--muted); border: 1px solid var(--border-strong); }
 .tag--ai { background: var(--surface-2); color: var(--accent-ink); border: 1px dashed var(--accent); }
 .tag--human { background: transparent; color: var(--muted); border: 1px solid var(--border); }

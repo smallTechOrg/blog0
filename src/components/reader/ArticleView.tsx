@@ -94,7 +94,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
       const target = articleAddress({
         base,
         mode: deck ? 'deck' : listening ? 'listen' : exploring ? 'html' : 'read',
-        hasDeck: a.deck != null,
+        plain: a.plainMode,
         pathname: window.location.pathname,
         search: window.location.search,
       });
@@ -102,13 +102,16 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
     } catch {
       /* history unavailable (sandboxed frames) — the deck and the player still work */
     }
-  }, [deck, listening, exploring, base, a.mediaOnly, a.deck, htmlOnly]);
+  }, [deck, listening, exploring, base, a.mediaOnly, a.plainMode, htmlOnly]);
 
-  /* A shared paragraph link (…/p/<slug>#p-…) is for the paragraph: it opens Read, not the default deck. */
+  /* A shared paragraph link (…/p/<slug>#p-…) is for the paragraph: it opens Read, not the default
+     deck or HTML (an HTML paragraph link is …/p/<slug>/html#p-…; an HTML-only article stays in HTML). */
   useEffect(() => {
     // The fragment is invisible to the server, so this can only be decided after hydration (once).
+    if (!/^#p-/.test(window.location.hash) || window.location.pathname.replace(/\/+$/, '') !== base) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (initialMode === 'tldr' && /^#p-/.test(window.location.hash) && !/\/tldr\/?$/.test(window.location.pathname)) setDeck(false);
+    if (initialMode === 'tldr') setDeck(false);
+    else if (initialMode === 'html' && !htmlOnly) setMode('read');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

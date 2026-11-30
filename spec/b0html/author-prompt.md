@@ -121,7 +121,7 @@ Nothing else may go in <head>. Nothing else may go in <body> besides the one <b0
 - The markup must be valid HTML5 with no parse errors: close every tag, quote every attribute.
 - Headings start at h2.
 - blog0 shows the article's head above your content: its title, standfirst, topic, author,
-  date and authorship label (AI+Human or Human). Put the page title in <title> and the one-sentence summary in the meta
+  date and authorship label (AI-Crafted or Hand-Crafted). Put the page title in <title> and the one-sentence summary in the meta
   description, and do NOT repeat the title, author, date or a "by ..." line at the top of
   <b0-doc>. Start with what comes after the headline: a kicker line, the lead paragraph
   (class b0-lead) or the first section.

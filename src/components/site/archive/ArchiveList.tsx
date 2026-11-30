@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { Icon } from '@/components/design/Icon';
 import { cx } from '@/components/design/motion';
+import { modeHref } from '@/components/reader/article-address';
 import type { PostCardViewModel } from '@/lib/view-models';
 
 import { archiveHref, archiveSubtopics, archiveSummary, archiveTopics, filterArchive, groupByMonth, rowDate } from './archive-model';
@@ -87,11 +88,11 @@ export function ArchiveList({ posts, topic: initialTopic, subtopic: initialSub =
                 <span className="meta">{rowDate(it.publishedLabel)}</span>
                 <span className="t">{it.title}</span>
               </Link>
-              {/* SMA-95: every mode the post has, as links — only when there is more than one */}
-              {[it.times.read != null, it.times.tldr != null, it.times.listen != null, it.hasHtml].filter(Boolean).length >= 2 && !it.mediaOnly ? (
+              {/* SMA-95: every mode the post has, as links — even just one (a slideshow post is its deck) */}
+              {!it.mediaOnly ? (
                 <div className="quick quick--row">
                   {it.times.read != null ? (
-                    <Link className="quick__btn" href={'/p/' + it.slug} aria-label={'Read ' + it.title + ' — ' + it.times.read + ' min'}>
+                    <Link className="quick__btn" href={modeHref(it.slug, 'read', it.plainMode)} aria-label={'Read ' + it.title + ' — ' + it.times.read + ' min'}>
                       <Icon name="text" size={14} />
                       <span>Read</span>
                       <span className="quick__d">{it.times.read + ' min'}</span>

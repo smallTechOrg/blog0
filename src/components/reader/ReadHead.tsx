@@ -14,7 +14,7 @@ export interface ReadHeadProps {
   topic: string;
   /** SMA-64: optional second tag after the topic. */
   subtopic?: string;
-  /** SMA-70: 'AI+Human' when set, otherwise 'Human'. */
+  /** SMA-70: 'AI-Crafted' when set, otherwise 'Hand-Crafted'. */
   aiGenerated?: boolean;
   bylineName: string;
   /** Already formatted, e.g. "8 Sep 2026" (`fmtDate`). The preview passes its own label. */

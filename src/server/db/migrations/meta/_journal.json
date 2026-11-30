@@ -78,6 +78,13 @@
       "when": 1795956342952,
       "tag": "0010_article_subtopic_ai_generated",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796044424708,
+      "tag": "0011_article_opens_in",
+      "breakpoints": true
     }
   ]
 }

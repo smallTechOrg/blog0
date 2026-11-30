@@ -2,6 +2,7 @@
 // components, produced by src/server/public. Pure + isomorphic.
 
 import type { Block } from '@/lib/content/types';
+import type { PlainMode } from '@/lib/opens-in';
 
 export interface SiteViewModel {
   wordmark: string;
@@ -59,6 +60,8 @@ export interface ArticleViewModel {
   inProgress: boolean;
   /** SMA-49: a slideshow-only post — the page is its deck, no Read / Listen. */
   mediaOnly: boolean;
+  /** What /p/<slug> opens (src/lib/opens-in.ts): the writer's pick when published, else HTML, TLDR, Read. */
+  plainMode: PlainMode;
   blocks: Block[]; // from RenderedArticle
   times: { read: number; tldr: number | null; listen: number | null };
   deck: DeckViewModel | null; // published deck only
@@ -83,6 +86,8 @@ export interface PostCardViewModel {
   times: { read: number | null; tldr: number | null; listen: number | null };
   /** SMA-91/SMA-95: the article has a published HTML mode. */
   hasHtml: boolean;
+  /** What /p/<slug> opens (src/lib/opens-in.ts) — the card's Read link asks for Read when it isn't that. */
+  plainMode: PlainMode;
 }
 
 // ---------------------------------------------------------------------------------------------

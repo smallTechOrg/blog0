@@ -88,7 +88,7 @@ describe('AI-generated (SMA-70)', () => {
     const published = data((await publish(created.id, article.currentRevision.id)).env).article;
     expect((await getPublishedArticle(published.slug))!.aiGenerated).toBe(true);
     expect((await listPublishedPostCards())[0].aiGenerated).toBe(true);
-    expect(await rssFeed()).toContain('<category>AI+Human</category>');
+    expect(await rssFeed()).toContain('<category>AI-Crafted</category>');
 
     const off = await patch(created.id, { baseRevisionId: article.currentRevision.id, aiGenerated: false });
     expect(off.article.aiGenerated).toBe(false);
@@ -98,7 +98,29 @@ describe('AI-generated (SMA-70)', () => {
     const created = await createArticle({ title: 'Human made', topic: 'Essays', bodyMd: BODY });
     await publish(created.id, created.currentRevision.id);
     expect((await listPublishedPostCards())[0].aiGenerated).toBe(false);
-    expect(await rssFeed()).not.toContain('AI+Human');
-    expect(await rssFeed()).toContain('<category>Human</category>'); // every other article says Human
+    expect(await rssFeed()).not.toContain('AI-Crafted');
+    expect(await rssFeed()).toContain('<category>Hand-Crafted</category>'); // every other article says Hand-Crafted
+  });
+});
+
+describe('opens in (default mode per article)', () => {
+  it('defaults to automatic, saves the writer’s pick, validates it, and falls back when the pick is not published', async () => {
+    const created = await createArticle({ title: 'Modes', topic: 'Essays', bodyMd: BODY });
+    expect(created.opensIn).toBe('auto');
+
+    const bad = await call<UpdateArticleResponse>(patchRoute, 'PATCH', `/api/admin/articles/${created.id}`, {
+      body: { baseRevisionId: created.currentRevision.id, opensIn: 'video' },
+      id: created.id,
+    });
+    expect(bad.status).toBe(400);
+
+    const { article } = await patch(created.id, { baseRevisionId: created.currentRevision.id, opensIn: 'listen' });
+    expect(article.opensIn).toBe('listen');
+    expect(article.currentRevision.id).toBe(created.currentRevision.id); // not a content change
+
+    const published = data((await publish(created.id, article.currentRevision.id)).env).article;
+    // no Listen, deck or HTML published: the pick falls back to automatic → Read
+    expect((await getPublishedArticle(published.slug))!.plainMode).toBe('read');
+    expect((await listPublishedPostCards())[0].plainMode).toBe('read');
   });
 });

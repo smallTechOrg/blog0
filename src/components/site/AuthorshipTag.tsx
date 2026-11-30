@@ -1,6 +1,6 @@
-/* SMA-70 → renamed: every article says who made it. The writer's "AI+Human" flag (stored as
-   `ai_generated`) shows "AI+Human"; every other article shows "Human". */
-export const AUTHORSHIP_LABEL = { ai: 'AI+Human', human: 'Human' } as const;
+/* SMA-70 → renamed: every article says who made it. The writer's "AI-Crafted" flag (stored as
+   `ai_generated`) shows "AI-Crafted"; every other article shows "Hand-Crafted". */
+export const AUTHORSHIP_LABEL = { ai: 'AI-Crafted', human: 'Hand-Crafted' } as const;
 
 export function authorshipLabel(aiGenerated: boolean): string {
   return aiGenerated ? AUTHORSHIP_LABEL.ai : AUTHORSHIP_LABEL.human;
