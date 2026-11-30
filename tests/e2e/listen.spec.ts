@@ -237,7 +237,7 @@ test.describe('Listen walk: upload → ready → image → publish → follow al
     for (let k = 1; k < live.marks.length; k += 1) expect(live.marks[k].tMs).toBeGreaterThan(live.marks[k - 1].tMs);
     j.marks = live.marks;
 
-    await page.goto(`/p/${slug}?read`);
+    await page.goto(`/p/${slug}/read`);
     const capsule = page.locator('.modedock');
     const listenTab = capsule.getByRole('tab', { name: 'Listen — 1 min' });
     await expect(listenTab).toBeEnabled();

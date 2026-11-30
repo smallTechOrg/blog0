@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { articleAddress, modeHref, plainOpens, type ArticleMode } from '@/components/reader/article-address';
+import { articleAddress, legacyReadTarget, modeHref, type ArticleMode } from '@/components/reader/article-address';
 import { plainModeOf } from '@/lib/opens-in';
 
 const base = '/p/hello';
@@ -15,17 +15,19 @@ describe('articleAddress (SMA-65, plain = TLDR)', () => {
     expect(a('deck', '/p/hello', '?read')).toBe('/p/hello'); // came back to the deck from Read
   });
 
-  it('Read after the deck: asks for it explicitly with ?read, keeping other params', () => {
-    expect(a('read', '/p/hello')).toBe('/p/hello?read');
-    expect(a('read', '/p/hello/tldr')).toBe('/p/hello?read');
-    expect(a('read', '/p/hello', '?utm_source=x')).toBe('/p/hello?utm_source=x&read');
-    expect(a('read', '/p/hello', '?read')).toBeNull();
+  it('Read after the deck: its own address, keeping other params; the legacy ?read is dropped', () => {
+    expect(a('read', '/p/hello')).toBe('/p/hello/read');
+    expect(a('read', '/p/hello/tldr')).toBe('/p/hello/read');
+    expect(a('read', '/p/hello', '?utm_source=x')).toBe('/p/hello/read?utm_source=x');
+    expect(a('read', '/p/hello', '?read')).toBe('/p/hello/read');
+    expect(a('read', '/p/hello/read')).toBeNull();
   });
 
   it('an article whose plain address is Read: plain IS Read', () => {
     expect(a('read', '/p/hello', '', 'read')).toBeNull();
     expect(a('read', '/p/hello/tldr', '', 'read')).toBe('/p/hello');
     expect(a('read', '/p/hello', '?read', 'read')).toBe('/p/hello');
+    expect(a('read', '/p/hello/read', '', 'read')).toBeNull(); // opened at /read: kept
   });
 
   it('Listen has its own address', () => {
@@ -42,25 +44,30 @@ describe('articleAddress, plain = HTML', () => {
     expect(a('html', '/p/hello/tldr', '', 'html')).toBe('/p/hello'); // the deck closed back to HTML
   });
 
-  it('the deck gets /tldr, Read gets ?read', () => {
+  it('the deck gets /tldr, Read gets /read', () => {
     expect(a('deck', '/p/hello', '', 'html')).toBe('/p/hello/tldr');
-    expect(a('read', '/p/hello', '', 'html')).toBe('/p/hello?read');
+    expect(a('read', '/p/hello', '', 'html')).toBe('/p/hello/read');
   });
 });
 
-describe('plainOpens', () => {
-  it('opens the default mode unless Read was asked for', () => {
-    expect(plainOpens('deck', {})).toBe('deck');
-    expect(plainOpens('html', { utm_source: 'x' })).toBe('html');
-    expect(plainOpens('deck', { read: '' })).toBe('read');
-    expect(plainOpens('read', {})).toBe('read');
+describe('legacyReadTarget (/p/<slug>?read → /p/<slug>/read)', () => {
+  it('redirects the plain address with ?read, keeping other params', () => {
+    expect(legacyReadTarget('/p/hello', '?read')).toBe('/p/hello/read');
+    expect(legacyReadTarget('/p/hello/', '?read=')).toBe('/p/hello/read');
+    expect(legacyReadTarget('/p/hello', '?utm_source=x&read')).toBe('/p/hello/read?utm_source=x');
+  });
+  it('leaves everything else alone', () => {
+    expect(legacyReadTarget('/p/hello', '')).toBeNull();
+    expect(legacyReadTarget('/p/hello', '?utm_source=x')).toBeNull();
+    expect(legacyReadTarget('/p/hello/tldr', '?read')).toBeNull();
+    expect(legacyReadTarget('/archive', '?read')).toBeNull();
   });
 });
 
 describe('modeHref', () => {
-  it('links the default mode plainly and Read with ?read when it is not the default', () => {
+  it('links the default mode plainly and every other mode by its path', () => {
     expect(modeHref('hello', 'read', 'read')).toBe('/p/hello');
-    expect(modeHref('hello', 'read', 'deck')).toBe('/p/hello?read');
+    expect(modeHref('hello', 'read', 'deck')).toBe('/p/hello/read');
     expect(modeHref('hello', 'html', 'html')).toBe('/p/hello');
     expect(modeHref('hello', 'deck', 'html')).toBe('/p/hello/tldr');
   });

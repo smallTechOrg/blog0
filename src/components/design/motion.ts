@@ -21,8 +21,8 @@ export function prefersReducedMotion(): boolean {
    else the page is complete at first paint. */
 export const TYPE_ROUTES = ['/', '/archive', '/about'] as const;
 
-/** An article's Read page (not its /listen or /tldr routes). */
-export const ARTICLE_TYPE_ROUTE = /^\/p\/[^/]+$/;
+/** An article's plain address and its Read page, /p/<slug>/read (not its /listen, /tldr or /html routes). */
+export const ARTICLE_TYPE_ROUTE = /^\/p\/[^/]+(?:\/read)?$/;
 
 export function isTypeRoute(pathname: string): boolean {
   const p = String(pathname || '').replace(/\/+$/, '') || '/';

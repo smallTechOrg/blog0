@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { legacyReadTarget } from '@/components/reader/article-address';
 import { isListmonkProxyPath } from '@/lib/http/listmonk-proxy';
 import { isHttpsOrigin, runtimeSecurityHeaders } from '@/lib/http/csp';
 import { getConfig } from '@/server/config';
@@ -28,6 +29,7 @@ import { publishedSlugExists } from '@/server/public/articles';
 export const config = {
   matcher: [
     '/p/:slug',
+    '/p/:slug/read',
     '/p/:slug/tldr',
     '/p/:slug/listen',
     '/p/:slug/html',
@@ -45,7 +47,7 @@ export const config = {
 export const ARTICLE_NOT_FOUND_PATH = '/_blog0/article-not-found';
 
 export function slugFromArticlePath(pathname: string): string | null {
-  const m = /^\/p\/([^/]+)(?:\/tldr|\/listen|\/html)?\/?$/.exec(pathname);
+  const m = /^\/p\/([^/]+)(?:\/read|\/tldr|\/listen|\/html)?\/?$/.exec(pathname);
   if (!m) return null;
   try {
     return decodeURIComponent(m[1]);
@@ -66,6 +68,7 @@ export function errorCode(err: unknown): string {
 
 /** The matched route shape for the failure log (never the slug itself). */
 function routeShape(pathname: string): string {
+  if (/\/read\/?$/.test(pathname)) return '/p/:slug/read';
   if (/\/tldr\/?$/.test(pathname)) return '/p/:slug/tldr';
   if (/\/listen\/?$/.test(pathname)) return '/p/:slug/listen';
   if (/\/html\/?$/.test(pathname)) return '/p/:slug/html';
@@ -102,6 +105,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // styles/scripts, so blog0's nonce CSP must not be stamped on them. Any other /lm/* path stays a normal
   // blog0 404 with the full security headers.
   if (process.env.BLOG0_LM_PROXY_ENABLED === '1' && isListmonkProxyPath(request.nextUrl.pathname)) return NextResponse.next();
+  // the legacy Read address /p/<slug>?read is now /p/<slug>/read (links shared before keep working)
+  const legacy = legacyReadTarget(request.nextUrl.pathname, request.nextUrl.search);
+  if (legacy) return NextResponse.redirect(new URL(legacy, request.url), 308);
   const security = pageSecurity(request);
   const slug = slugFromArticlePath(request.nextUrl.pathname);
   if (slug === null) return next(security);
