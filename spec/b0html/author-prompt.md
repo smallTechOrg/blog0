@@ -191,6 +191,12 @@ Controls (each defines one named value):
 Showing values:
 <b0-value expr="area" format="number:1"></b0-value>          inline in text
 
+Explaining a word:
+skimmers<b0-info label="Skimmers">Hidden code that copies card details at checkout.</b0-info>
+  (a small "i" right after the word; tapping it opens the explanation. Content: inline text only,
+  at most a sentence or two; label is the term, optional, at most 60 characters. Use it for
+  tooltips and "what does this mean" notes; never write "ⓘ" or a title attribute for this.)
+
 Layout components:
 <b0-note kind="note|key|warn" label="Optional heading">...</b0-note>
 <b0-reveal label="Show the answer">...</b0-reveal>   hidden until clicked (add open to start opened)
@@ -303,6 +309,8 @@ Expressions at most 300 characters.
   walkthrough, slides or a carousel -> b0-steps (shared diagram in b0-stage). Two columns
   compared -> b0-compare. A quiz or "check your answer" -> b0-quiz. A callout, tip or warning
   box -> b0-note. Labelled points on a picture or tooltips on a diagram -> b0-hotspots.
+- Tooltips, info icons, "?" bubbles and title attributes that explain a term -> b0-info right
+  after the term (abbr only for real abbreviations, with title="the expansion").
 - Elements shown and hidden by JavaScript -> data-b0-when. Highlighting by JavaScript ->
   data-b0-class.
 - <div> and other layout wrappers -> section, p, figure, or nothing at all. <h1> -> the <title>

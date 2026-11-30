@@ -175,10 +175,23 @@ ${S} b0-slider:not(:defined),${S} b0-toggle:not(:defined),${S} b0-play:not(:defi
 ${S} b0-step:not(:defined),${S} b0-tab:not(:defined),${S} b0-side:not(:defined){display:block;margin:0 0 1em}
 ${S} b0-step:not(:defined)::before,${S} b0-tab:not(:defined)::before,${S} b0-side:not(:defined)::before{content:attr(label);display:block;font:600 .85rem var(--font-head);color:var(--muted)}
 ${S} b0-hotspot:not(:defined)::before{content:attr(label);display:block;font:600 .85rem var(--font-head);color:var(--muted)}
+${S} b0-info:not(:defined){font-size:.85em;color:var(--muted)}
+${S} b0-info:not(:defined)::before{content:" ("}
+${S} b0-info:not(:defined)::after{content:")"}
 ${S} b0-reveal:not(:defined)::before{content:attr(label);display:block;font:600 .9rem var(--font-head)}
 ${S} b0-chart:not(:defined):not(:has(> [data-b0-ssr]))::before{content:attr(label);display:block;font:600 .9rem var(--font-head);color:var(--muted);padding:1em;border:1px dashed var(--border);border-radius:8px}
 ${S} b0-chart > b0-series,${S} b0-chart > b0-data,${S} b0-chart > b0-mark{display:none}
 ${S} b0-option:not(:defined){display:inline-block;margin-right:.6em}
+
+/* b0-info: a small "i" beside a word; its card opens below */
+${S} b0-info{position:relative;display:inline-block;vertical-align:baseline;line-height:1}
+${S} .b0-info__btn{display:inline-flex;align-items:center;justify-content:center;width:1.05em;height:1.05em;margin:0 .1em;padding:0;border:0;background:none;color:var(--muted);cursor:pointer;vertical-align:-.12em;border-radius:50%}
+${S} .b0-info__btn svg{width:100%;height:100%;display:block}
+${S} .b0-info__btn:hover,${S} b0-info.is-open .b0-info__btn{color:var(--accent-ink)}
+${S} .b0-info__pop{position:absolute;z-index:5;top:calc(100% + 6px);left:-8px;width:max-content;max-width:min(300px,80vw);background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:8px;padding:.55em .75em;box-shadow:var(--shadow);font:400 .85rem/1.45 var(--font-body);text-align:left;white-space:normal}
+${S} .b0-info__term{display:block;font:600 .8rem var(--font-head);margin:0 0 .2em}
+/* abbreviations: a dotted underline, the title on hover */
+${S} abbr[title]{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
 
 /* b0-slider / b0-toggle / b0-choice / b0-play */
 ${S} b0-slider,${S} b0-toggle,${S} b0-choice,${S} b0-play{display:block;margin:0 0 1em}

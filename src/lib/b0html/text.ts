@@ -38,7 +38,7 @@ const TEXT_BLOCK: Record<string, TextBlockKind> = {
   'b0-answer': 'li',
 };
 /** Containers that never count as inline text of their parent block. */
-const NESTED_BLOCKS = new Set(['ul', 'ol', 'table', 'svg', 'figure', 'section', ...SKIP]);
+const NESTED_BLOCKS = new Set(['ul', 'ol', 'table', 'svg', 'figure', 'section', 'b0-info', ...SKIP]);
 /** Components whose `label` heads their content (b0-note's heading is already in the snapshot). */
 const LABELLED = new Set(['b0-reveal', 'b0-tab', 'b0-side', 'b0-step', 'b0-hotspot']);
 

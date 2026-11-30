@@ -103,6 +103,8 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   /* one share surface for the page: paragraphs, selections and Share article */
   const sharing = useShare(brand);
   const readRef = useRef<HTMLDivElement>(null);
+  /* SMA-91: HTML mode shares paragraphs like Read (links open HTML at the paragraph) */
+  const htmlRef = useRef<HTMLDivElement>(null);
 
   const slides = useMemo(
     () => (a.deck ? buildDeckSlides(a.title, a.dek, a.deck.slides) : []),
@@ -213,7 +215,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
 
         {/* HTML: the interactive explainer in the reading column (SMA-91). Read comes back with the capsule or the X. */}
         {exploring && a.html ? (
-          <div className="readbody htmlbody">
+          <div className="readbody htmlbody" ref={htmlRef} data-type-skip="">
             <HtmlView key={a.slug + '-html'} content={a.html.content} />
           </div>
         ) : null}
@@ -272,6 +274,9 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             brand={brand}
             controller={sharing}
           />
+        ) : null}
+        {exploring && a.html ? (
+          <ParagraphShare key={a.slug + '-html-share'} scopeRef={htmlRef} articleUrl={a.html.shareUrl} brand={brand} controller={sharing} />
         ) : null}
         {sharing.menu}
       </div>

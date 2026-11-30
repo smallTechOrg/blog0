@@ -15,7 +15,9 @@ export const TYPE_CHAR_MS = 10;
 export const HIGHLIGHT_NAME = 'blog0-untyped';
 
 /** Skipped: screen-reader-only copies and anything not rendered. */
-const SKIP_SELECTOR = '.sr, script, style, noscript, template, [hidden]';
+/* `[data-type-skip]`: content that must never be hidden while the page types (the interactive
+   HTML explainer: its pictures and controls are part of what the reader uses at once) */
+const SKIP_SELECTOR = '.sr, script, style, noscript, template, [hidden], [data-type-skip]';
 
 /** Number of characters that cost typing time (whitespace is free: it has no glyph). */
 export function weight(text: string): number {

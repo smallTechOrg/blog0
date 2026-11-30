@@ -100,8 +100,8 @@ describe('POST /api/admin/articles/:id/html', () => {
     expect(html.kit.promptUrl).toMatch(/\/b0\/v1\/prompt\.txt$/);
 
     const row = await htmlRow(article.id);
-    expect(row!.draftPayload).toMatchObject({ version: 1, validatorVersion: '1.1.0' });
-    expect(html.kit.checkerVersion).toBe('1.1.0');
+    expect(row!.draftPayload).toMatchObject({ version: 1, validatorVersion: '1.2.0' });
+    expect(html.kit.checkerVersion).toBe('1.2.0');
 
     const got = await call<HtmlResponse>(getRoute, 'GET', `/api/admin/articles/${article.id}/html`, { id: article.id });
     expect(data(got.env).html.status).toBe('ready');
@@ -270,6 +270,10 @@ describe('an HTML-only article (no Read body)', () => {
     const html = await uploadOk(article.id, example('gallery.html'));
     expect(html.draft!.text.words).toBeGreaterThan(300);
     expect(html.draft!.text.markdown).toContain('**Evaporation**');
+    // paragraphs carry Read's share bookmarks in the reader content, never in the Download source
+    expect(html.draft!.content).toMatch(/<p class="b0-lead para" id="p-[0-9a-f]{8}">A fresh cup/);
+    expect(html.draft!.content).toContain('<p class="b0-note__label">The idea in one line</p>');
+    expect((await htmlRow(article.id))!.draftPayload).not.toMatchObject({ source: expect.stringContaining('class="para"') });
     const row = await htmlRow(article.id);
     expect((row!.draftPayload as { text: { lead: string } }).text.lead).toMatch(/^A fresh cup loses heat fast/);
 

@@ -26,6 +26,7 @@ import { cleanOriginalFilename, readUpload, storeUpload, type UploadRules } from
 import { insertMediaAsset } from '../media/repo';
 import { getCurrentSite } from '../site/current';
 import { siteOrigin, siteRuntimeUrl } from './kit';
+import { markShareableParagraphs } from './paragraphs';
 import { htmlTextOf, htmlTextOfTree } from './text';
 import { parseB0Html } from './parse';
 
@@ -146,6 +147,8 @@ export async function uploadHtml(articleId: string, file: File, actor: ActorCont
 
     const stats = { ...componentStats(result.doc), values: result.model.values.size };
     const snap = snapshot(result.doc, result.model);
+    // reader content only: paragraph bookmarks for sharing (the Download source stays as written)
+    markShareableParagraphs(snap);
     const payloadBase = {
       version: 1 as const,
       validatorVersion: VALIDATOR_VERSION,

@@ -131,6 +131,14 @@ only content rebuilt from the validated tree — so there is no raw author HTML 
   JSON-LD `articleBody` + `wordCount` for an HTML-only article, the RSS item description when the
   dek is empty, and the newsletter excerpt when the article has no Read body.
 
+- **Sharing in HTML mode.** At upload every plain paragraph and list item of the reader content
+  gets Read's kind of bookmark (`p-<8 hex of its text>`, class `para`; `src/server/b0html/paragraphs.ts`),
+  so HTML mode has Read's paragraph share: tap a paragraph or select words to copy or share them
+  with a link to `/p/<slug>/html#p-…`. Opening that link reveals the paragraph (its tab, step or
+  reveal) and lights it. Files uploaded before this need a re-upload to get bookmarks.
+- The explainer is excluded from the page typewriter (`data-type-skip`): its pictures and controls
+  are there at once.
+
 ## UI
 - **Editor → HTML tab** (beside TLDR and Listen): an empty state with **Copy prompt**, **Download
   starter**, **Open the prompt**; an upload drop zone; after an upload, the warnings, the

@@ -9,7 +9,7 @@ import type { Value } from '../expr';
 import { BIND_PREFIX, COMPONENTS, TRANSFORM_BINDINGS } from '../spec';
 import { computeCalcs, initialValues, validateContent } from '../validate';
 import { renderChart } from './chart';
-import { renderChoice, renderCompare, renderHotspots, renderNote, renderPlay, renderQuiz, renderReveal, renderSlider, renderSteps, renderTabs, renderToggle } from './components';
+import { renderChoice, renderCompare, renderHotspots, renderInfo, renderNote, renderPlay, renderQuiz, renderReveal, renderSlider, renderSteps, renderTabs, renderToggle } from './components';
 import { domElement } from './dom-tree';
 import type { Rt } from './dom';
 import { B0_COMPONENT_CSS } from './styles';
@@ -55,6 +55,7 @@ const RENDERERS: Record<string, (el: HTMLElement, rt: Rt) => void> = {
   'b0-quiz': renderQuiz,
   'b0-chart': renderChart,
   'b0-hotspots': renderHotspots,
+  'b0-info': renderInfo,
 };
 
 /** Elements whose attributes carry bindings (re-applied on every change). */

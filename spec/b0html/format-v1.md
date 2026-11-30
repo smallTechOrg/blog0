@@ -360,6 +360,12 @@ Plus 0–6 `b0-mark`: a labelled vertical line at `x` (expression, required), wi
 Charts update live when the values they read change. Every chart also gets a visually hidden
 data table for screen readers.
 
+### 7.14a `b0-info` (v1 addition, checker 1.2.0)
+A small "i" placed right after a word that opens a short explanation (tap, click, Enter/Space;
+Escape or a click elsewhere closes it). Attribute: optional `label` (the term, ≤ 60 characters,
+shown as the card's heading). Content: inline HTML only, the explanation. Allowed wherever inline
+text is. Without JavaScript the explanation reads in parentheses. Left out of the text version.
+
 ### 7.15 `b0-hotspots` + `b0-hotspot`
 Numbered pins on a picture that open short explanations. Children: exactly one `img` or `svg`
 first, optional `figcaption`, then 1–20 `b0-hotspot`: `x`, `y` (required, 0–100, percent of the

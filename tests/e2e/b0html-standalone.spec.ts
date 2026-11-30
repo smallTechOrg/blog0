@@ -244,6 +244,23 @@ test.describe('gallery: every component works', () => {
     await expect(multi.locator('.b0-quiz__result')).toHaveText('Correct.');
   });
 
+  test('b0-info: a small icon opens the explanation; Escape and a click elsewhere close it', async ({ page }) => {
+    const info = page.locator('b0-info').first();
+    const btn = info.getByRole('button', { name: 'About The gap' });
+    await expect(info.locator('.b0-info__pop')).toBeHidden();
+    const box = (await btn.boundingBox())!;
+    expect(box.width).toBeLessThan(24); // a small icon, not a glyph in the text
+    await btn.click();
+    await expect(info.locator('.b0-info__pop')).toBeVisible();
+    await expect(info.locator('.b0-info__pop')).toContainText('The gap');
+    await expect(info.locator('.b0-info__pop')).toContainText('in degrees');
+    await page.keyboard.press('Escape');
+    await expect(info.locator('.b0-info__pop')).toBeHidden();
+    await btn.click();
+    await page.locator('h3').first().click();
+    await expect(info.locator('.b0-info__pop')).toBeHidden();
+  });
+
   test('in-page links open the hidden tab or step they point to', async ({ page }) => {
     await expect(page.locator('#by-drink')).toBeHidden();
     await page.getByRole('link', { name: 'the drink comparison' }).click();

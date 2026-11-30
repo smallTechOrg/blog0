@@ -348,3 +348,52 @@ export function renderHotspots(el: HTMLElement, rt: Rt): void {
   });
   set(-1, false);
 }
+
+// ---------------------------------------------------------------------------------------------
+// b0-info: a small "i" in the text that opens a short explanation (tap, click, Enter/Space;
+// Escape or a click elsewhere closes it). The explanation is the element's own inline content.
+// ---------------------------------------------------------------------------------------------
+
+export function renderInfo(el: HTMLElement, rt: Rt): void {
+  const term = el.getAttribute('label');
+  const id = rt.uid('b0-info');
+  const pop = h('span', { class: 'b0-info__pop', id, role: 'note', hidden: true });
+  if (term) pop.append(h('strong', { class: 'b0-info__term', text: term }));
+  const body = h('span', { class: 'b0-info__body' });
+  body.append(...Array.from(el.childNodes));
+  pop.append(body);
+  const btn = h('button', {
+    type: 'button',
+    class: 'b0-info__btn',
+    'aria-expanded': 'false',
+    'aria-controls': id,
+    'aria-label': term ? `About ${term}` : 'More information',
+  });
+  btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="5" r="0.95" fill="currentColor"/><path d="M8 7.3v4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  el.replaceChildren(btn, pop);
+  const set = (open: boolean) => {
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    el.classList.toggle('is-open', open);
+    if (!open) return;
+    // keep the card inside the viewport
+    pop.style.left = '';
+    const r = pop.getBoundingClientRect();
+    const over = r.right - (document.documentElement.clientWidth - 8);
+    if (over > 0) pop.style.left = `${-over}px`;
+    else if (r.left < 8) pop.style.left = `${8 - r.left}px`;
+  };
+  on(rt, btn, 'click', (e) => {
+    e.stopPropagation();
+    set(pop.hidden);
+  });
+  on(rt, document, 'click', (e) => {
+    if (!pop.hidden && !el.contains(e.target as Node)) set(false);
+  });
+  on(rt, el, 'keydown', (e) => {
+    if (e.key === 'Escape' && !pop.hidden) {
+      set(false);
+      btn.focus();
+    }
+  });
+}
