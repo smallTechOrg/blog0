@@ -41,7 +41,7 @@ export const HTML_LIMITS = { maxBytes: LIMITS.fileBytes, maxImageBytes: LIMITS.i
 
 function kitUrls(): HtmlStateDto['kit'] {
   const base = getConfig().publicBaseUrl.replace(/\/+$/, '');
-  return { promptUrl: `${base}/b0/v1/prompt.txt`, starterUrl: `${base}/b0/v1/starter.html`, runtimeUrl: siteRuntimeUrl() };
+  return { promptUrl: `${base}/b0/v1/prompt.txt`, starterUrl: `${base}/b0/v1/starter.html`, runtimeUrl: siteRuntimeUrl(), checkerVersion: VALIDATOR_VERSION };
 }
 
 function issueDto(i: B0Issue): B0IssueDto {

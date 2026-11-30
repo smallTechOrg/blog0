@@ -99,7 +99,8 @@ describe('POST /api/admin/articles/:id/html', () => {
     expect(html.kit.promptUrl).toMatch(/\/b0\/v1\/prompt\.txt$/);
 
     const row = await htmlRow(article.id);
-    expect(row!.draftPayload).toMatchObject({ version: 1, validatorVersion: '1.0.0' });
+    expect(row!.draftPayload).toMatchObject({ version: 1, validatorVersion: '1.1.0' });
+    expect(html.kit.checkerVersion).toBe('1.1.0');
 
     const got = await call<HtmlResponse>(getRoute, 'GET', `/api/admin/articles/${article.id}/html`, { id: article.id });
     expect(data(got.env).html.status).toBe('ready');

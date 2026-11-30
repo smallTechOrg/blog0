@@ -274,7 +274,7 @@ export interface HtmlStateDto {
   published: { publishedAt: string; sameAsDraft: boolean } | null;
   limits: { maxFileMb: number; maxImageMb: number };
   /** Public author kit: the prompt for the writer's own AI, the starter file, the runtime line. */
-  kit: { promptUrl: string; starterUrl: string; runtimeUrl: string };
+  kit: { promptUrl: string; starterUrl: string; runtimeUrl: string; checkerVersion: string };
 }
 
 /** GET/POST/DELETE /api/admin/articles/:id/html */

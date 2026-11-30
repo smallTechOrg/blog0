@@ -3,7 +3,10 @@
 
 export const B0HTML_VERSION = '1';
 /** The v1.x allow-list version recorded on every accepted upload. Bump the minor on additions. */
-export const VALIDATOR_VERSION = '1.0.0';
+// The checker's version (same code on the desk and in the standalone runtime). Bumped with every
+// v1 addition, and shown in both places so a stale cached runtime is easy to spot.
+// 1.1.0: bars by category, y-labels.
+export const VALIDATOR_VERSION = '1.1.0';
 export const CANONICAL_RUNTIME_ORIGIN = 'https://blog0.smalltech.in';
 export const RUNTIME_PATH = '/b0/v1/runtime.js';
 export const SVG_NS_URI = 'http://www.w3.org/2000/svg';

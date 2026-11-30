@@ -116,7 +116,7 @@ export function HtmlTab({ article, timeZone, onArticleChanged }: HtmlTabProps) {
       setState(res.data.html);
       setNow(new Date());
       const w = res.data.html.draft?.warnings.length ?? 0;
-      setNotice({ tone: 'ok', text: `Uploaded — it follows the format${w ? ` (${w} warning${w === 1 ? '' : 's'})` : ''}. Readers get it on the next publish.` });
+      setNotice({ tone: 'ok', text: `Uploaded — it follows the format${w ? ` (${w} warning${w === 1 ? '' : 's'})` : ''}. Readers get it on the next publish. Checked with checker ${state?.kit.checkerVersion ?? ""}.` });
       onArticleChanged();
     } else if (res.error.code === 'B0_INVALID') {
       const d = res.error.details as HtmlInvalidDetails | undefined;
@@ -266,6 +266,9 @@ export function HtmlTab({ article, timeZone, onArticleChanged }: HtmlTabProps) {
         {rejection ? (
           <div className="admin-alert htmltab__rejected" role="alert" data-testid="html-rejected">
             <p>{rejection.message}</p>
+            <p className="admin-hint">
+              Checked with checker {state.kit.checkerVersion}. If your browser&apos;s check bar shows a different version, reload your file with Cmd/Ctrl+Shift+R.
+            </p>
             <IssueList issues={rejection.errors} kind="error" />
             {rejection.warnings.length ? <p className="admin-hint">Warnings</p> : null}
             <IssueList issues={rejection.warnings} kind="warning" />

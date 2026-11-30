@@ -69,7 +69,7 @@ function devBar(issues: B0Issue[]): HTMLElement {
   return h(
     'header',
     { class: 'b0dev', role: 'region', 'aria-label': 'blog0 HTML check' },
-    h('div', { class: 'b0dev__bar' }, h('span', { class: 'b0dev__brand', text: 'blog0 HTML v1' }), status, theme, width, h('span', { class: 'b0dev__note', text: 'Line numbers appear when you upload to blog0.' })),
+    h('div', { class: 'b0dev__bar' }, h('span', { class: 'b0dev__brand', title: 'If this differs from the checker version on the desk, reload with Cmd/Ctrl+Shift+R', text: `blog0 HTML v1 · checker ${VALIDATOR_VERSION}` }), status, theme, width, h('span', { class: 'b0dev__note', text: 'Line numbers appear when you upload to blog0.' })),
     list,
   );
 }
