@@ -474,17 +474,19 @@ export function TldrDeck(props: TldrDeckProps) {
               </>
             );
           } else if (sl.live) {
-            /* a live slide: the piece of the explainer, usable right here, its caption under it.
-               Mounted only next to the current slide, so a long deck stays light. */
+            /* a live slide: the piece of the explainer, usable right here, with the whole slide to
+               itself (no caption — a chart with controls under it needs the room). Mounted only next
+               to the current slide, so a long deck stays light. */
             inner = (
               <>
-                <div key="l" className="tdeck__live" data-testid="tdeck-live">
+                <div key="l" className="tdeck__live" data-testid="tdeck-live" role="group" aria-label={sl.live.label}>
                   {Math.abs(d) <= 1 ? <HtmlView content={sl.live.html} contained className="tdeck__livedoc" /> : null}
                 </div>
-                <div key="g" className="tdeck__photofoot">
-                  <p className="tdeck__cap">{sl.text || sl.live.label}</p>
-                  {tail}
-                </div>
+                {tail ? (
+                  <div key="g" className="tdeck__photofoot">
+                    {tail}
+                  </div>
+                ) : null}
               </>
             );
           } else if (lay === 'photo' && sl.img) {

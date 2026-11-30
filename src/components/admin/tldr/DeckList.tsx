@@ -12,14 +12,12 @@ export interface DeckListProps {
   onRemove: (sid: string) => void;
   /** Edit an image line's caption / alt text (SMA-49). */
   onEditImage?: (sid: string, patch: { text?: string; alt?: string }) => void;
-  /** Edit a live line's caption (TLDR live slides). */
-  onEditLive?: (sid: string, text: string) => void;
   disabled?: boolean;
 }
 
 const LIVE_KIND: Record<string, string> = { chart: 'Chart', hotspots: 'Picture with points', compare: 'Comparison', quiz: 'Quiz', figure: 'Figure' };
 
-export function DeckList({ lines, onMove, onRemove, onEditImage, onEditLive, disabled }: DeckListProps) {
+export function DeckList({ lines, onMove, onRemove, onEditImage, disabled }: DeckListProps) {
   return (
     <ol className="deck">
       {lines.map((l, i) => {
@@ -62,16 +60,6 @@ export function DeckList({ lines, onMove, onRemove, onEditImage, onEditLive, dis
                   <p className="deck__text">
                     <span className="deck__livebadge">Live · {LIVE_KIND[l.live.kind] ?? 'Piece'}</span> {l.live.label}
                   </p>
-                  <input
-                    className="admin-input"
-                    type="text"
-                    maxLength={200}
-                    placeholder="Caption (optional) — one line about what to try"
-                    aria-label={`Caption for slide ${n}`}
-                    value={l.text}
-                    disabled={disabled}
-                    onChange={(e) => onEditLive?.(l.sid, e.target.value)}
-                  />
                 </div>
               ) : (
                 <p className="deck__text">{l.text}</p>

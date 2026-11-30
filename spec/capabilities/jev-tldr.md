@@ -77,19 +77,19 @@ quiz, a figure — that readers use right in the summary.
   blog0 HTML. A piece that reads the current tab or step is left out. Pieces without an id get
   `b0-piece-N`. Stored in the HTML payload (`pieces`); older uploads derive them from the stored
   source. At most 20.
-- **Slides:** `source: 'live'`, `sid: 'live:<ref>'`, `text` = optional caption, `live: { ref, kind,
+- **Slides:** `source: 'live'`, `sid: 'live:<ref>'`, `text` = '' (live slides carry no caption — SMA-95 feedback: a chart with controls needs the whole slide), `live: { ref, kind,
   label, html }` — the piece's content is COPIED into the deck, so a later HTML upload never changes
   a published deck. The editor flags a live slide whose piece has left the HTML (it keeps its copy;
-  never blocks saving or publishing). The client sends only `ref` + caption; the server copies the piece.
+  never blocks saving or publishing). The client sends only `ref`; the server copies the piece.
 - **Editor:** "Add an interactive piece" lists the HTML draft's pieces; a live line shows its kind and
-  label with a caption field; reorder/remove like any line.
+  label (no caption field); reorder/remove like any line.
 - **HTML-only articles** (no Read body): the deck's lines come from the explainer's text version,
   rendered like a body (`src/server/articles/tldr-source.ts`), so ranking, sentence ids and the editor
   work unchanged; a generated deck gets the explainer's pieces placed among its lines (after the last
   chosen line before each piece in the article; charts and pictures first; at most 4). Publishing
   doesn't check such a deck's lines against a (non-existent) body.
-- **Reader:** a live slide renders the piece (blog0's HTML runtime, inside the deck), its caption (or
-  the piece's label) under it. It holds 12 s; using it (pointer or key inside) pauses the deck; touches
+- **Reader:** a live slide renders the piece (blog0's HTML runtime, inside the deck), with the whole slide to itself — no caption under it
+  (the piece's label is its accessible name). It holds 12 s; using it (pointer or key inside) pauses the deck; touches
   on its controls, charts and pictures are not swipes, and arrow keys inside it move the piece, not
   the deck; a live slide taller than the screen scrolls. A link in the piece to a part of the article
   outside it closes the deck and opens HTML mode there. For an HTML-only article the deck's switcher

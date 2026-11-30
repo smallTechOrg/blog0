@@ -69,14 +69,9 @@ export function imageLine(asset: ImageUploadResponse['asset'], alt: string): Dec
   return { sid: `img:${asset.id}`, text: '', source: 'image', relevance: null, missing: false, image };
 }
 
-/** A piece of the HTML as a deck line (TLDR live slides): `sid` is `live:<ref>`, no caption yet. */
+/** A piece of the HTML as a deck line (TLDR live slides): `sid` is `live:<ref>`; live slides have no caption. */
 export function liveLine(piece: DeckLiveDto): DeckLine {
   return { sid: `live:${piece.ref}`, text: '', source: 'live', relevance: null, missing: false, live: piece };
-}
-
-/** Edits a live line's caption. */
-export function editLive(deck: DeckLine[], sid: string, text: string): DeckLine[] {
-  return deck.map((l) => (l.sid === sid && l.live ? { ...l, text } : l));
 }
 
 /** Appends an image line; no-op when that image is already in the deck. */
@@ -108,7 +103,7 @@ export function toSaveSlides(deck: readonly DeckLine[]): SaveDeckRequest['slides
     l.source === 'image' && l.image
       ? { sid: l.sid, source: 'image', assetId: l.image.assetId, text: l.text, alt: l.image.alt }
       : l.live
-        ? { sid: l.sid, source: 'live', ref: l.live.ref, text: l.text }
+        ? { sid: l.sid, source: 'live', ref: l.live.ref, text: '' }
         : { sid: l.sid, source: l.source === 'image' || l.source === 'live' ? 'writer' : l.source },
   );
 }

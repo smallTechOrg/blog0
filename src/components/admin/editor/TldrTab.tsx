@@ -26,7 +26,6 @@ import {
   deckFromPicks,
   deckIsDirty,
   editImage,
-  editLive,
   imageLine,
   liveLine,
   moveLine,
@@ -359,7 +358,6 @@ export function TldrTab(props: TldrTabProps) {
               onMove={(pos, delta) => setDeck((prev) => ({ ...prev, lines: moveLine(prev.lines, pos, delta) }))}
               onRemove={(sid) => setDeck((prev) => ({ ...prev, lines: removeLine(prev.lines, sid) }))}
               onEditImage={(sid, patch) => setDeck((prev) => ({ ...prev, lines: editImage(prev.lines, sid, patch) }))}
-              onEditLive={(sid, text) => setDeck((prev) => ({ ...prev, lines: editLive(prev.lines, sid, text) }))}
             />
           )}
 
