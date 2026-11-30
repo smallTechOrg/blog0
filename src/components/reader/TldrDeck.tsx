@@ -57,6 +57,8 @@ export interface TldrDeckProps {
   /** A slideshow-only post (SMA-49): no Read / Listen to hand over to, so the mode capsule and the
    *  "Read the full article" button are left out. */
   slideshow?: boolean;
+  /** SMA-49: the deck is the page's first view (it opened with the page): no fade-in over the article. */
+  arrived?: boolean;
   /** SMA-51: the desk editor for this article; set only for a signed-in author/admin. */
   editHref?: string;
 }
@@ -325,7 +327,7 @@ export function TldrDeck(props: TldrDeckProps) {
 
   return (
     <div
-      className="tdeck"
+      className={cx('tdeck', props.arrived && 'tdeck--arrived')}
       ref={rootRef}
       tabIndex={-1}
       role="dialog"

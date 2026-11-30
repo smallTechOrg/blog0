@@ -105,3 +105,26 @@ test('SMA-68: the theme follows the OS live until the visitor picks one; then th
   expect(await theme()).toBe('dark');
   await context.close();
 });
+
+test('SMA-49: an article that opens on its deck shows the deck at once — no typewriter, no fade-in over Read', async ({ page }) => {
+  // the plain address (deck by default): the pre-paint typing mark is lifted while the HTML parses
+  await page.goto(`/p/${SEEDED_WITH_DECK}`, { waitUntil: 'commit' });
+  const deck = page.locator('.tdeck');
+  await expect(deck).toBeVisible();
+  await expect(deck).toHaveClass(/tdeck--arrived/);
+  expect(await deck.evaluate((el) => getComputedStyle(el).opacity)).toBe('1'); // no fade from 0
+  expect(await page.evaluate(() => document.documentElement.dataset.typing ?? null)).toBeNull();
+  await expect(deck.locator('.tdeck__big')).toHaveText(/\S/);
+
+  // closing it shows Read without typing it in; opening it again from the capsule slides it in
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.readbody')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.dataset.typing ?? null)).toBeNull();
+  await page.locator('.modedock').getByRole('tab', { name: /^TLDR/ }).click();
+  await expect(page.locator('.tdeck')).not.toHaveClass(/tdeck--arrived/);
+
+  // Read asked for explicitly still types in, as before
+  await page.goto(`/p/${SEEDED_WITH_DECK}?read`, { waitUntil: 'commit' });
+  await expect(page.locator('.readbody')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.dataset.typing ?? null)).toBe('1');
+});

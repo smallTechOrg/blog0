@@ -16,6 +16,9 @@ import { loadArticlePage } from '@/server/public/page-data';
 // Unknown, malformed and unpublished slugs are rewritten by src/proxy.ts to the root not-found
 // (404 with the site chrome); the notFound() below is the fallback for a race.
 
+/** Lifts the page typewriter's pre-paint hide: the deck is the first thing the reader sees. */
+const DECK_FIRST_SCRIPT = "try{document.documentElement.removeAttribute('data-typing')}catch(e){}";
+
 interface Props {
   params: Promise<{ slug: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -40,8 +43,12 @@ export function articleRoute(initialMode: ArticleInitialMode) {
       // SMA-51: a signed-in author/admin gets an Edit button; nobody else ever sees the article id.
       const editHref = (await viewerIsSignedIn()) ? `/admin/articles/${page.articleId}` : undefined;
       // Stage A: one Article JSON-LD block with the request's CSP nonce (spec/ui.md §3).
+      // SMA-49: a page that opens on its deck shows the deck at once — no page typewriter, no Read
+      // first. This runs while the HTML is parsed, before the article paints (the pre-paint hide is on).
+      const opensOnDeck = page.article.deck != null && (mode === 'tldr' || page.article.mediaOnly);
       return (
         <>
+          {opensOnDeck ? <script nonce={nonce} dangerouslySetInnerHTML={{ __html: DECK_FIRST_SCRIPT }} /> : null}
           <JsonLd data={articleStructuredData(page)} nonce={nonce} />
           <ArticleView article={page.article} initialMode={mode} brand={page.site.wordmark} editHref={editHref} />
         </>

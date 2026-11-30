@@ -118,7 +118,13 @@ describe('image slides and slideshow decks (SMA-49)', () => {
     expect(slides).toEqual([{ kind: 'line', text: '', img: '/media/a.png', alt: '' }]);
   });
 
-  it('holds a captionless image for 4.5 s', () => {
-    expect(tldrDwell({ kind: 'line', text: '', img: '/media/a.png' })).toBe(4500);
+  it('holds a picture 6 s, plus its caption\'s reading time, never more than 12 s', () => {
+    expect(tldrDwell({ kind: 'line', text: '', img: '/media/a.png' })).toBe(6000);
+    // 4 words ≈ 1.3 s of reading on top
+    expect(tldrDwell({ kind: 'line', text: 'A short caption here', img: '/media/a.png' })).toBe(7290);
+    // a captioned picture always holds longer than the same words without the picture
+    const caption = 'A short caption here';
+    expect(tldrDwell({ kind: 'line', text: caption, img: '/media/a.png' })).toBeGreaterThan(tldrDwell({ kind: 'line', text: caption }));
+    expect(tldrDwell({ kind: 'line', text: words(80), img: '/media/a.png' })).toBe(12000);
   });
 });
