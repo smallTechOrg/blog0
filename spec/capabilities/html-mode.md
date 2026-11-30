@@ -100,7 +100,8 @@ only content rebuilt from the validated tree — so there is no raw author HTML 
 - The kit is public and meant to be loaded by other origins: `runtime.js` loads from `file://`
   pages and any site (a classic script), and `/b0/*` is served with `Access-Control-Allow-Origin: *`,
   `Cross-Origin-Resource-Policy: cross-origin` and
-  `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` (`next.config.ts`).
+  `Cache-Control: public, no-cache` (`next.config.ts`): every use revalidates, so an author never
+  copies a stale prompt or tests against a stale runtime.
 - The prompt is a **conversion** prompt: the author pastes their existing HTML page after it, and
   their AI rewrites it into v1, keeps a static version of anything v1 can't express, and lists
   those parts in a `blog0-conversion` comment (allowed, never stored). It is versioned with the

@@ -142,7 +142,7 @@ export function HtmlTab({ article, timeZone, onArticleChanged }: HtmlTabProps) {
   async function copyPrompt(): Promise<void> {
     if (!state) return;
     try {
-      const r = await fetch(state.kit.promptUrl);
+      const r = await fetch(state.kit.promptUrl, { cache: 'no-store' });
       const ok = r.ok && (await copyToClipboard(await r.text()));
       setNotice(ok ? { tone: 'ok', text: 'Prompt copied — paste it into your AI, then paste your HTML page after it.' } : { tone: 'error', text: "Couldn't copy the prompt; open it and copy it by hand." });
     } catch {

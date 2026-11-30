@@ -43,7 +43,8 @@ const SECURITY_HEADERS = [
 const B0_KIT_HEADERS = [
   { key: 'Access-Control-Allow-Origin', value: '*' },
   { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
-  { key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' },
+  // Revalidated on every use: an author must never test or copy a stale prompt or runtime.
+  { key: 'Cache-Control', value: 'public, no-cache' },
 ];
 
 /**
@@ -83,8 +84,8 @@ const nextConfig: NextConfig = {
     return [
       { source: '/:path*', headers: SECURITY_HEADERS },
       // The blog0 HTML author kit (spec/capabilities/html-mode.md): authors' own files, opened from
-      // their disk or any site, load the runtime from here, so it is public to every origin and
-      // cached for an hour (v1 changes are additive; a breaking change gets a new /b0/v2/ path).
+      // their disk or any site, load the runtime from here, so it is public to every origin; caches
+      // must revalidate each time (v1 changes are additive; a breaking change gets /b0/v2/).
       { source: '/b0/:path*', headers: B0_KIT_HEADERS },
     ];
   },
