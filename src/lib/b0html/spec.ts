@@ -5,8 +5,8 @@ export const B0HTML_VERSION = '1';
 /** The v1.x allow-list version recorded on every accepted upload. Bump the minor on additions. */
 // The checker's version (same code on the desk and in the standalone runtime). Bumped with every
 // v1 addition, and shown in both places so a stale cached runtime is easy to spot.
-// 1.1.0: bars by category, y-labels.
-export const VALIDATOR_VERSION = '1.1.0';
+// 1.1.0: bars by category, y-labels. 1.2.0: b0-info.
+export const VALIDATOR_VERSION = '1.2.0';
 export const CANONICAL_RUNTIME_ORIGIN = 'https://blog0.smalltech.in';
 export const RUNTIME_PATH = '/b0/v1/runtime.js';
 export const SVG_NS_URI = 'http://www.w3.org/2000/svg';
@@ -332,6 +332,8 @@ export const COMPONENTS: Record<string, ComponentDef> = {
   'b0-option': { attrs: { value: rule(rules.optionValue) }, required: ['value'], parent: ['b0-choice'], textOnly: true, when: false },
   'b0-calc': { attrs: { name: NAME, expr: EXPR }, required: ['name', 'expr'], empty: true, defines: 'calc', when: false },
   'b0-value': { attrs: { expr: EXPR, format: FORMAT }, required: ['expr'], empty: true, when: true },
+  // v1 addition (1.2.0): an inline "i" that opens a short explanation (the term in `label`).
+  'b0-info': { attrs: { label: label(60) }, required: [], inlineOnly: true, when: true },
   'b0-chart': {
     attrs: {
       type: rule(rules.oneOf('line', 'area', 'bar', 'scatter')),

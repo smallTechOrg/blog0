@@ -20,7 +20,7 @@ export function missingSlides(slides: readonly Pick<TldrSlide, 'sid' | 'text' | 
 
 function sameSlides(a: readonly TldrSlide[] | undefined, b: readonly TldrSlide[] | undefined): boolean {
   if (!a || !b) return !a && !b;
-  return a.length === b.length && a.every((s, i) => s.text === b[i].text && s.image?.assetId === b[i].image?.assetId && s.image?.alt === b[i].image?.alt);
+  return a.length === b.length && a.every((s, i) => s.text === b[i].text && s.image?.assetId === b[i].image?.assetId && s.image?.alt === b[i].image?.alt && s.live?.html === b[i].live?.html);
 }
 
 export const tldrAdapter: FormatAdapter = {
@@ -44,6 +44,8 @@ export const tldrAdapter: FormatAdapter = {
   validateForPublish({ row, rendered }) {
     const draft = readTldrPayload(row?.draftPayload);
     if (!draft) return { ok: true };
+    // an HTML-only article: the deck's lines come from the explainer's text version, not a body
+    if (rendered.lines.length === 0) return { ok: true };
     const sids = missingSlides(draft.slides, rendered.lines);
     if (sids.length === 0) return { ok: true };
     return {

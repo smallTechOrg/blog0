@@ -120,6 +120,25 @@ only content rebuilt from the validated tree — so there is no raw author HTML 
   article head (topic, byline, date, title, dek) above the explainer, and the capsule has no Read
   tab and no TLDR tab (there is no text to summarise); the X goes back to all articles.
 
+- **Text version.** At upload blog0 extracts the explainer's text from the server snapshot
+  (`src/lib/b0html/text.ts`): headings, paragraphs, lists, table rows, captions, the content of
+  every tab, step, reveal, note and hotspot (labels in bold), values at their starting values;
+  controls, chart data and SVG internals are left out, charts and pictures become one-line figure
+  notes from their labels, and parts hidden at the start (`data-b0-when`) are skipped. It is stored
+  in the HTML payload (`text: { markdown, lead, words }`; older payloads derive it from their
+  content) and shown on the desk's HTML tab. It is never a Read mode — HTML is the reading. It is
+  used where text is needed: the meta description and JSON-LD `description` when the dek is empty,
+  JSON-LD `articleBody` + `wordCount` for an HTML-only article, the RSS item description when the
+  dek is empty, and the newsletter excerpt when the article has no Read body.
+
+- **Sharing in HTML mode.** At upload every plain paragraph and list item of the reader content
+  gets Read's kind of bookmark (`p-<8 hex of its text>`, class `para`; `src/server/b0html/paragraphs.ts`),
+  so HTML mode has Read's paragraph share: tap a paragraph or select words to copy or share them
+  with a link to `/p/<slug>/html#p-…`. Opening that link reveals the paragraph (its tab, step or
+  reveal) and lights it. Files uploaded before this need a re-upload to get bookmarks.
+- The explainer is excluded from the page typewriter (`data-type-skip`): its pictures and controls
+  are there at once.
+
 ## UI
 - **Editor → HTML tab** (beside TLDR and Listen): an empty state with **Copy prompt**, **Download
   starter**, **Open the prompt**; an upload drop zone; after an upload, the warnings, the

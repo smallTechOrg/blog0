@@ -21,6 +21,7 @@ import { deckSubject } from '@/lib/share-links';
 import { ModeCapsule } from './ModeCapsule';
 import { ShareLinkButton } from './ShareLinkButton';
 import { FALLBACK_BRAND, placeAgainst, useShare } from './ShareMenu';
+import { HtmlView } from './HtmlView';
 
 /* ============================================================
    TL;DR deck — the summary as a full-viewport horizontal story
@@ -32,6 +33,9 @@ import { FALLBACK_BRAND, placeAgainst, useShare } from './ShareMenu';
    rubber-band instead of dead-stopping.
    ============================================================ */
 
+
+/** In a live slide, what is used rather than swiped (TLDR live slides). */
+const LIVE_CONTROLS = '.tdeck__live :is(input, button, select, a, [role="tab"], [role="switch"], svg, .b0-hs__stage)';
 export interface TldrDeckProps {
   /** The whole deck, intro title card first — build it with `buildDeckSlides(title, dek, lines)`. */
   slides: DeckSlide[];
@@ -53,6 +57,11 @@ export interface TldrDeckProps {
   onRead?: () => void;
   /** Capsule Listen; omitted → disabled (without a recording, `times.listen` null, it is hidden). */
   onListen?: () => void;
+  /** The article's HTML mode (SMA-91): the capsule's HTML tab, the end button of an HTML-only
+   *  article, and in-page links of a live slide whose target is elsewhere (`hash` = '#id'). */
+  onHtml?: (hash?: string) => void;
+  /** An HTML-only article: no Read to hand over to (the capsule has no Read tab). */
+  htmlOnly?: boolean;
   layout?: DeckLayout;
   /** A slideshow-only post (SMA-49): no Read / Listen to hand over to, so the mode capsule and the
    *  "Read the full article" button are left out. */
@@ -66,7 +75,7 @@ export interface TldrDeckProps {
 type TouchState = { x: number; y: number; axis: 'x' | 'y' | null; w: number; last?: number };
 
 export function TldrDeck(props: TldrDeckProps) {
-  const { slides, title, times, onClose, onRead, onListen } = props;
+  const { slides, title, times, onClose, onRead, onListen, onHtml, htmlOnly } = props;
   const n = slides.length;
   const [idx, setIdx] = useState(0);
   /* auto-advance runs until the reader takes over or the deck ends */
@@ -158,6 +167,43 @@ export function TldrDeck(props: TldrDeckProps) {
     // a parent re-render with a fresh (equal) slides array must not restart the dwell
   }, [idx, playing, n, step]);
 
+  /* --- live slides: a link to a part of the article outside the slide opens HTML mode there --- */
+  const onHtmlRef = useRef(onHtml);
+  useEffect(() => {
+    onHtmlRef.current = onHtml;
+  });
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.('.tdeck__live a[href^="#"]');
+      const open = onHtmlRef.current;
+      if (!a || !open) return;
+      const id = (a.getAttribute('href') ?? '').slice(1);
+      if (!id || a.closest('.tdeck__live')?.querySelector('#' + CSS.escape(id))) return; // inside the piece: the piece handles it
+      e.preventDefault();
+      e.stopPropagation();
+      open('#' + id);
+    };
+    el.addEventListener('click', onClick, true);
+    return () => el.removeEventListener('click', onClick, true);
+  }, []);
+
+  /* --- live slides: using one pauses the deck, so it never slides away mid-try --- */
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const pause = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.('.tdeck__live')) setPlaying(false);
+    };
+    el.addEventListener('pointerdown', pause, true);
+    el.addEventListener('keydown', pause, true);
+    return () => {
+      el.removeEventListener('pointerdown', pause, true);
+      el.removeEventListener('keydown', pause, true);
+    };
+  }, []);
+
   /* --- wheel: vertical scroll drives horizontal progression ----------- */
   useEffect(() => {
     const el = rootRef.current;
@@ -165,6 +211,9 @@ export function TldrDeck(props: TldrDeckProps) {
     let settle: number | undefined;
 
     function onWheel(e: WheelEvent) {
+      /* a live slide taller than the room it has scrolls itself */
+      const lv = (e.target as Element | null)?.closest?.('.tdeck__live');
+      if (lv && lv.scrollHeight > lv.clientHeight + 2) return;
       e.preventDefault(); /* the page underneath never scrolls */
       if (lockRef.current) return;
       /* trackpads send horizontal deltas too; take whichever is dominant */
@@ -206,6 +255,11 @@ export function TldrDeck(props: TldrDeckProps) {
 
     function onStart(e: TouchEvent) {
       if (e.touches.length !== 1) return;
+      /* a slider, button, chart or picture in a live slide is used, not swiped */
+      if ((e.target as Element | null)?.closest?.(LIVE_CONTROLS)) {
+        touchRef.current = null;
+        return;
+      }
       const t = e.touches[0];
       touchRef.current = { x: t.clientX, y: t.clientY, axis: null, w: el!.offsetWidth || 1 };
     }
@@ -262,6 +316,8 @@ export function TldrDeck(props: TldrDeckProps) {
         onCloseRef.current();
         return;
       }
+      /* arrow keys on a slider, tab or chart in a live slide move that, not the deck */
+      if ((document.activeElement as Element | null)?.closest?.('.tdeck__live')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault();
         lockRef.current = false;
@@ -370,8 +426,8 @@ export function TldrDeck(props: TldrDeckProps) {
       <div className="tdeck__track" style={trackStyle}>
         {slides.map((raw, i) => {
           const sl = tdeckSlide(raw);
-          /* an image, when there is one, always gets the split figure layout */
-          const lay: DeckLayout | 'photo' = sl.img ? 'photo' : layout;
+          /* an image, when there is one, always gets the split figure layout; a live slide the photo frame */
+          const lay: DeckLayout | 'photo' = sl.img || sl.live ? 'photo' : layout;
           const d = i - idx;
           /* the card drifts against the track and fades off-centre */
           const cardStyle: CSSProperties = {
@@ -387,7 +443,11 @@ export function TldrDeck(props: TldrDeckProps) {
           const tail =
             i === n - 1 ? (
               <div key="end" className="tdeck__end">
-                {onRead && !props.slideshow ? (
+                {htmlOnly && onHtml ? (
+                  <button className="btn-outline" type="button" onClick={() => onHtml()}>
+                    Open the interactive article
+                  </button>
+                ) : onRead && !props.slideshow ? (
                   <button className="btn-outline" type="button" onClick={onRead}>
                     Read the full article
                   </button>
@@ -411,6 +471,22 @@ export function TldrDeck(props: TldrDeckProps) {
                   {sl.sub ? <p className="tdeck__stand">{sl.sub}</p> : null}
                 </div>
                 {tail}
+              </>
+            );
+          } else if (sl.live) {
+            /* a live slide: the piece of the explainer, usable right here, with the whole slide to
+               itself (no caption — a chart with controls under it needs the room). Mounted only next
+               to the current slide, so a long deck stays light. */
+            inner = (
+              <>
+                <div key="l" className="tdeck__live" data-testid="tdeck-live" role="group" aria-label={sl.live.label}>
+                  {Math.abs(d) <= 1 ? <HtmlView content={sl.live.html} contained className="tdeck__livedoc" /> : null}
+                </div>
+                {tail ? (
+                  <div key="g" className="tdeck__photofoot">
+                    {tail}
+                  </div>
+                ) : null}
               </>
             );
           } else if (lay === 'photo' && sl.img) {
@@ -465,9 +541,12 @@ export function TldrDeck(props: TldrDeckProps) {
           active="tldr"
           times={{ read: times.read, tldr: times.tldr, listen: onListen ? times.listen : null }}
           enabled={{ read: Boolean(onRead) }}
+          hasHtml={Boolean(onHtml)}
+          hasRead={!htmlOnly}
           onPick={(mode) => {
             if (mode === 'read') onRead?.();
             else if (mode === 'listen') onListen?.();
+            else if (mode === 'html') onHtml?.();
           }}
         />}
         <span className="sr" aria-live="polite">

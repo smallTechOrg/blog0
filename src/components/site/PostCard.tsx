@@ -12,6 +12,9 @@ import type { PublicListenDto } from '@/lib/api/dto';
 import type { Envelope } from '@/lib/api/envelope';
 import type { PostCardViewModel } from '@/lib/view-models';
 
+import { modeHref } from '@/components/reader/article-address';
+
+import { AuthorshipTag } from './AuthorshipTag';
 import { publicListenUrl, publicTldrUrl, SummaryHost, type SummaryMode } from './SummaryHost';
 
 /* ============================================================
@@ -48,7 +51,9 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
      excerpt. Capped shorter than an article H1 so a scrolling feed keeps up. */
   const excerptDelay = Math.min(dekDelay(p.title), 700);
   const cls = variant === 'card' ? 'fcard' : variant === 'card-lead' ? 'fcard fcard--lead' : 'post';
-  const hasQuick = !p.mediaOnly && (p.times.tldr != null || p.times.listen != null);
+  /* SMA-95: every way into the post — Read, TLDR, Listen, HTML — even when there is just one, so a
+     card always says what the post is. A slideshow post is its deck: no row. */
+  const hasQuick = !p.mediaOnly && (p.times.read != null || p.times.tldr != null || p.times.listen != null || p.hasHtml);
 
   const [state, setState] = useState<Record<SummaryMode, QuickState>>({ tldr: 'idle', listen: 'idle' });
   const [deck, setDeck] = useState<PublicTldrDto | null>(null);
@@ -117,7 +122,7 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
         <Dek tag="div" className="post__top" delay={0}>
           <span className="tag">{p.topic}</span>
           {p.subtopic ? <span className="tag tag--sub">{p.subtopic}</span> : null}
-          {p.aiGenerated ? <span className="tag tag--ai">AI-generated</span> : null}
+          <AuthorshipTag aiGenerated={p.aiGenerated} />
           {p.inProgress ? <span className="tag tag--draft">Draft</span> : null}
           {/* A featured card may be evergreen and carry no date, but the row is
               reserved either way so featured and regular cards line up. */}
@@ -132,8 +137,22 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
           beat as the excerpt, so the card assembles as one thing */}
       {hasQuick ? (
         <Dek tag="div" className="quick" delay={excerptDelay}>
+          {p.times.read != null ? (
+            <Link className="quick__btn" href={modeHref(p.slug, 'read', p.plainMode)} aria-label={'Read ' + p.title + ' — ' + p.times.read + ' min'}>
+              <Icon name="text" size={14} />
+              <span>Read</span>
+              <span className="quick__d">{p.times.read + ' min'}</span>
+            </Link>
+          ) : null}
           {p.times.tldr != null ? quickButton('tldr', p.times.tldr) : null}
           {p.times.listen != null ? quickButton('listen', p.times.listen) : null}
+          {p.hasHtml ? (
+            <Link className="quick__btn" href={'/p/' + p.slug + '/html'} aria-label={p.title + ' — HTML, interactive'}>
+              <Icon name="pointer" size={14} />
+              <span>HTML</span>
+              <span className="quick__d">interactive</span>
+            </Link>
+          ) : null}
         </Dek>
       ) : null}
       {open ? (

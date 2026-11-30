@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import { ARTICLE_LIMITS as MAX } from '@/lib/articles/limits';
+import { OPENS_IN } from '@/lib/opens-in';
 
 import { SLUG_RE } from './slug';
 
@@ -37,6 +38,7 @@ export const updateArticleBody = z.object({
   topic: topic.optional(),
   subtopic: subtopic.optional(),
   aiGenerated: z.boolean().optional(),
+  opensIn: z.enum(OPENS_IN).optional(),
   slug: z
     .string()
     .trim()
@@ -68,6 +70,13 @@ export const saveDeckBody = z.object({
           assetId: z.string().trim().min(1).max(64),
           text: z.string().trim().max(200),
           alt: z.string().trim().max(200),
+        }),
+        // TLDR live slides: a piece of the article's HTML; the server copies its content itself.
+        z.object({
+          sid: z.string().trim().min(1).max(120),
+          source: z.literal('live'),
+          ref: z.string().trim().min(1).max(100),
+          text: z.string().trim().max(200),
         }),
       ]),
     ),

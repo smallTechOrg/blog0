@@ -1,0 +1,1 @@
+ALTER TABLE "article" ADD COLUMN "opens_in" text DEFAULT 'auto' NOT NULL;

@@ -624,7 +624,13 @@
 
 /* SMA-91 HTML tab (spec/capabilities/html-mode.md → UI). Reuses .listentab's layout and the dropzone. */
 .htmltab { max-width: 860px; }
+/* one column that never grows past the tab: wide explainer content scrolls inside the preview */
+.listentab.htmltab { grid-template-columns: minmax(0, 1fr); }
+.htmltab > * { min-width: 0; }
 .htmltab__kit { display: grid; gap: 8px; }
+.htmltab__text { margin-top: 12px; font-family: var(--font-head); font-size: 13px; color: var(--muted); }
+.htmltab__text summary { cursor: pointer; }
+.htmltab__text pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; max-height: 360px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 12px; color: var(--text); }
 .htmltab__steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-family: var(--font-head); font-size: 14px; line-height: 1.5; color: var(--muted); }
 .htmltab__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .htmltab__actions a.admin-btn { text-decoration: none; }
@@ -650,3 +656,13 @@
   .htmltab__issues li { grid-template-columns: 1fr; }
   .htmltab__path { grid-column: 1; }
 }
+
+/* TLDR live slides: the piece picker and live deck lines */
+.tldrtab__pieces { display: grid; gap: 8px; margin-top: 18px; }
+.piecepick { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.piecepick__item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.piecepick__label { flex: 1 1 auto; min-width: 0; font-family: var(--font-head); font-size: 13px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.tldrtab__pieces, .piecepick, .piecepick__item { min-width: 0; }
+.piecepick__item > .admin-btn { flex: 0 0 auto; }
+.deck__livebadge { display: inline-block; font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-ink); background: var(--accent-soft); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+.deck__live { display: grid; gap: 6px; }

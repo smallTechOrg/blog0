@@ -1,10 +1,11 @@
 import 'server-only';
 
-import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { buildDeckSlides, tldrMinutes } from '@/lib/deck/timing';
 import { fmtDate } from '@/lib/format-date';
+import { plainModeOf } from '@/lib/opens-in';
 import type { RenderedArticle } from '@/lib/content/types';
 import { resolveMarks, toTimedParagraphs } from '@/lib/listen/estimate';
 import { listenMinutes } from '@/lib/listen/marks';
@@ -17,6 +18,8 @@ import {
 import { isValidSlug } from '../articles/slug';
 import { getConfig } from '../config';
 import { getRenderedRevision } from '../content';
+import { countWords, WORDS_PER_MINUTE } from '../content/stats';
+import { htmlTextOf, type HtmlText } from '../b0html/text';
 import { getDb } from '../db/client';
 import { appUser, article, articleFormat, articleRevision } from '../db/schema';
 import { readHtmlPayload, readListenPayload, readTldrPayload, type ListenPayload, type TldrPayload } from '../formats/payload';
@@ -62,7 +65,8 @@ function published<T>(read: (raw: unknown) => T | null, raw: unknown, event: str
 }
 
 /** A published slide as the reader gets it: the text and, for an image slide, its same-origin URL. */
-export function publicSlide(s: TldrPayload['slides'][number]): { text: string; image?: { url: string; alt: string } } {
+export function publicSlide(s: TldrPayload['slides'][number]): { text: string; image?: { url: string; alt: string }; live?: { html: string; label: string } } {
+  if (s.live) return { text: s.text, live: { html: s.live.html, label: s.live.label } };
   return s.image ? { text: s.text, image: { url: `/media/${s.image.key}`, alt: s.image.alt } } : { text: s.text };
 }
 
@@ -128,6 +132,8 @@ export interface PublishedArticlePage {
   /** `article.content_updated_at` (JSON-LD dateModified falls back to the first publish). */
   contentUpdatedAt: Date | null;
   site: { wordmark: string; timezone: string };
+  /** SMA-91: the HTML explainer's text version (server-side only: search metadata, JSON-LD). */
+  htmlText: HtmlText | null;
 }
 
 /** The reader page's data for `/p/<slug>` — null for unknown, malformed or unpublished slugs. */
@@ -142,6 +148,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       topic: article.topic,
       subtopic: article.subtopic,
       aiGenerated: article.aiGenerated,
+      opensIn: article.opensIn,
       // The author's current display name: renaming the user renames every byline (owner decision
       // 2026-11-09); article.byline_name is only the name at creation.
       bylineName: appUser.displayName,
@@ -203,6 +210,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       updatedLabel: null, // revision history (content_updated_at label) is deferred
       inProgress: row.inProgress,
       mediaOnly: row.mediaOnly,
+      plainMode: plainModeOf(row.opensIn, { read: rendered.blocks.length > 0, deck: deck != null, listen: listen != null, html: htmlPayload != null }),
       blocks: rendered.blocks,
       times: {
         read: rendered.stats.readMinutes,
@@ -225,6 +233,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
     updatedAt: row.contentUpdatedAt ?? row.lastPublishedAt ?? null,
     contentUpdatedAt: (row.contentUpdatedAt as Date | null) ?? null,
     site: { wordmark: site.wordmark, timezone: site.timezone },
+    htmlText: htmlPayload ? htmlTextOf(htmlPayload) : null,
   };
 }
 
@@ -267,6 +276,7 @@ export async function publishedCards(): Promise<PublishedCard[]> {
       topic: article.topic,
       subtopic: article.subtopic,
       aiGenerated: article.aiGenerated,
+      opensIn: article.opensIn,
       inProgress: article.inProgress,
       mediaOnly: article.mediaOnly,
       isFeatured: article.isFeatured,
@@ -276,17 +286,23 @@ export async function publishedCards(): Promise<PublishedCard[]> {
       dek: articleRevision.dek,
       deckPayload: articleFormat.publishedPayload,
       listenPayload: listenFormat.publishedPayload,
+      bodyMd: articleRevision.bodyMd,
+      // only whether HTML is published — not the (large) payload itself
+      hasHtml: sql<boolean>`${htmlFormat.publishedPayload} is not null`,
     })
     .from(article)
     .innerJoin(articleRevision, onPublishedRevision)
     .leftJoin(articleFormat, onTldr)
     .leftJoin(listenFormat, onListen)
+    .leftJoin(htmlFormat, onHtml)
     .where(publishedWhere(site.id))
     .orderBy(desc(article.firstPublishedAt), article.slug);
 
   return rows.map((r) => {
     const firstPublishedAt = r.firstPublishedAt as Date;
     const listen = published(readListenPayload, r.listenPayload, 'public.listen_invalid', r.id);
+    const deck = published(readTldrPayload, r.deckPayload, 'public.deck_invalid', r.id);
+    const readMinutes = estimateReadMinutes(r.bodyMd);
     return {
       slug: r.slug,
       firstPublishedAt,
@@ -302,14 +318,31 @@ export async function publishedCards(): Promise<PublishedCard[]> {
         publishedLabel: fmtDate(firstPublishedAt, site.timezone),
         inProgress: r.inProgress,
         mediaOnly: r.mediaOnly,
+        hasHtml: Boolean(r.hasHtml),
+        plainMode: plainModeOf(r.opensIn, { read: readMinutes != null, deck: deck != null, listen: listen != null, html: Boolean(r.hasHtml) }),
         times: {
-          tldr: deckMinutes(r.title, r.dek, published(readTldrPayload, r.deckPayload, 'public.deck_invalid', r.id)),
+          read: readMinutes,
+          tldr: deckMinutes(r.title, r.dek, deck),
           // the published recording's minutes — never the draft's (spec/capabilities/listen-audio.md)
           listen: listen ? listenMinutes(listen.audio.durationMs) : null,
         },
       },
     };
   });
+}
+
+/**
+ * A card's Read minutes without rendering the article: words of the Markdown with code blocks,
+ * images, link targets and markup removed, at the article page's rate. Null for an empty body.
+ */
+export function estimateReadMinutes(bodyMd: string): number | null {
+  const text = bodyMd
+    .replace(/^```[\s\S]*?^```/gm, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\]\([^)]*\)/g, ']')
+    .replace(/[#>*_`~\[\]|-]+/g, ' ');
+  const words = countWords(text);
+  return words === 0 ? null : Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
 }
 
 /** Home "Latest" / the archive: every published article as a card, newest first. */

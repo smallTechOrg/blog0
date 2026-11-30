@@ -34,7 +34,8 @@ import { findMediaAsset } from '../media/repo';
 import { loadArticleImageAssets } from '../public/image-dims';
 import { rebaseDeckOnRevision } from './deck-rebase';
 import { notFound, type ActorContext } from './service';
-import { iso, renderRevision, UNKNOWN_USER } from './views';
+import { liveSlide, tldrSource, withLivePieces } from './tldr-source';
+import { iso, UNKNOWN_USER } from './views';
 
 // TLDR (spec/architecture.md §3 "Generate", "Relevance in the editor", "Deck edit"): the editor's
 // TLDR state, the generation row, the AI ranking call (SMA-44: the site's AI provider) and the
@@ -133,7 +134,9 @@ export async function generateTldr(
   if (!row) throw notFound(id);
   if (row.currentRevisionId !== revisionId) throw conflict();
   const revision = await requireCurrentRevision(ctx.siteId, row);
-  const rendered = await renderRevision(revision);
+  // the body's sentences — or, for an HTML-only article, the explainer's text version
+  const source = await tldrSource(ctx.siteId, row.id, revision);
+  const rendered = source.rendered;
   const input = jevInputFromRendered({
     articleId: row.id,
     revisionId: revision.id,
@@ -232,8 +235,10 @@ export async function generateTldr(
   // 4b. Success: record usage + every score, replace the draft deck with the top k built from OUR
   // sentences (document order).
   const bySid = new Map(input.sentences.map((s) => [s.sid, s]));
+  const lines: TldrSlide[] = result.selected.map((p) => ({ sid: p.sid, text: bySid.get(p.sid)!.text, source: 'jev' }));
   const payload: TldrPayload = {
-    slides: result.selected.map((p) => ({ sid: p.sid, text: bySid.get(p.sid)!.text, source: 'jev' })),
+    // TLDR live slides: an HTML-only article's deck gets the explainer's pieces among its lines
+    slides: source.fromHtml ? withLivePieces(lines, rendered.lines, source.pieces) : lines,
     generationId: generation.id,
   };
   const output: RankOutput = {
@@ -267,7 +272,11 @@ export async function saveDeck(ctx: ActorContext, id: string, body: SaveDeckBody
     if (!row) throw notFound(id);
     if (row.currentRevisionId !== body.revisionId) throw conflict();
     const revision = await requireCurrentRevision(ctx.siteId, row, tx);
-    const rendered = await renderRevision(revision);
+    const source = await tldrSource(ctx.siteId, id, revision, tx);
+    const rendered = source.rendered;
+    const piecesByRef = new Map(source.pieces.map((p) => [p.ref, p]));
+    const existingDraft = readTldrPayload((await findFormatRow(ctx.siteId, id, TLDR, tx))?.draftPayload);
+    const keptLive = new Map((existingDraft?.slides ?? []).filter((s) => s.live).map((s) => [s.sid, s]));
 
     if (body.slides.length < TLDR_MIN_SLIDES) {
       throw new ApiError(
@@ -295,6 +304,13 @@ export async function saveDeck(ctx: ActorContext, id: string, body: SaveDeckBody
             image: { assetId: asset.id, key: asset.storageKey, alt: slide.alt, width: asset.width!, height: asset.height! },
           });
         }
+      } else if (slide.source === 'live') {
+        // a piece of the current HTML (its content copied in); a live slide already in the deck
+        // whose piece has since left the HTML keeps its copied content
+        const piece = piecesByRef.get(slide.ref);
+        const kept = keptLive.get(slide.sid);
+        if (slide.sid !== `live:${slide.ref}` || seen.has(slide.sid) || (!piece && !kept)) bad.push(slide.sid);
+        else images.set(slide.sid, piece ? liveSlide(piece, slide.text) : { ...kept!, text: slide.text });
       } else if (!bySid.has(slide.sid) || seen.has(slide.sid)) bad.push(slide.sid);
       seen.add(slide.sid);
     }
@@ -302,15 +318,16 @@ export async function saveDeck(ctx: ActorContext, id: string, body: SaveDeckBody
       throw new ApiError(
         'DECK_INVALID',
         422,
-        `Some deck lines aren't sentences of the current version, images of this site (or appear twice): ${bad.length} line${bad.length === 1 ? '' : 's'}.`,
+        `Some deck lines aren't sentences of the current version, images of this site or pieces of the HTML (or appear twice): ${bad.length} line${bad.length === 1 ? '' : 's'}.`,
         { sids: [...new Set(bad)] } satisfies DeckInvalidDetails,
       );
     }
 
-    const existing = readTldrPayload((await findFormatRow(ctx.siteId, id, TLDR, tx))?.draftPayload);
     const payload: TldrPayload = {
-      slides: body.slides.map((s): TldrSlide => images.get(s.sid) ?? { sid: s.sid, text: bySid.get(s.sid)!.text, source: s.source === 'image' ? 'writer' : s.source }),
-      generationId: existing?.generationId ?? null,
+      slides: body.slides.map(
+        (s): TldrSlide => images.get(s.sid) ?? { sid: s.sid, text: bySid.get(s.sid)!.text, source: s.source === 'image' || s.source === 'live' ? 'writer' : s.source },
+      ),
+      generationId: existingDraft?.generationId ?? null,
     };
     await upsertFormatDraft(tx, ctx.siteId, id, TLDR, draftOf(ctx, payload, revision.id, revision.sentencesFingerprint));
   });
@@ -420,13 +437,15 @@ function toSentenceDtos(rendered: RenderedArticle, relevance: Map<string, number
 async function buildTldrState(siteId: string, row: ArticleRow, now: Date = new Date(), db: Executor = getDb()): Promise<TldrStateDto> {
   const revision = await requireCurrentRevision(siteId, row, db);
   await healStaleDeck(siteId, row.id, revision);
-  const [rendered, formatRow, gen, scored] = await Promise.all([
-    renderRevision(revision),
+  const [source, formatRow, gen, scored] = await Promise.all([
+    tldrSource(siteId, row.id, revision, db),
     findFormatRow(siteId, row.id, TLDR, db),
     latestGeneration(siteId, row.id, TLDR, db),
     latestSucceededGeneration(siteId, row.id, TLDR, db),
   ]);
   // Relevance by sid from the latest SUCCEEDED generation (a later failed/running one keeps the scores).
+  const rendered = source.rendered;
+  const pieceRefs = new Set(source.pieces.map((p) => p.ref));
   const relevance = readScores(scored?.output);
   const names = await userNames(siteId, [formatRow?.draftUpdatedBy, gen?.requestedBy], db);
 
@@ -444,8 +463,10 @@ async function buildTldrState(siteId: string, row: ArticleRow, now: Date = new D
           text: s.text,
           source: s.source,
           relevance: relevance.get(s.sid) ?? null,
-          missing: missing.has(s.sid),
+          // a live slide whose piece has left the HTML still shows (its content is copied); flagged
+          missing: missing.has(s.sid) || (s.live !== undefined && !pieceRefs.has(s.live.ref)),
           ...(s.image ? { image: toImageDto(s.image) } : {}),
+          ...(s.live ? { live: s.live } : {}),
         }),
       ),
       revisionId: formatRow.draftRevisionId ?? revision.id,
@@ -457,7 +478,14 @@ async function buildTldrState(siteId: string, row: ArticleRow, now: Date = new D
   const publishedPayload = readTldrPayload(formatRow?.publishedPayload);
   const published: TldrStateDto['published'] =
     formatRow && publishedPayload && formatRow.publishedAt
-      ? { slides: publishedPayload.slides.map((s) => ({ text: s.text, ...(s.image ? { image: { url: mediaUrl(s.image.key), alt: s.image.alt } } : {}) })), publishedAt: formatRow.publishedAt.toISOString() }
+      ? {
+          slides: publishedPayload.slides.map((s) => ({
+            text: s.text,
+            ...(s.image ? { image: { url: mediaUrl(s.image.key), alt: s.image.alt } } : {}),
+            ...(s.live ? { live: { html: s.live.html, label: s.live.label } } : {}),
+          })),
+          publishedAt: formatRow.publishedAt.toISOString(),
+        }
       : null;
 
   return {
@@ -469,6 +497,8 @@ async function buildTldrState(siteId: string, row: ArticleRow, now: Date = new D
     published,
     latestGeneration: gen ? toGenerationDto(gen, names, now) : null,
     articleImages: (await loadArticleImageAssets(siteId, revision.bodyMd)).map((a) => toImageDto({ ...a, alt: '' })),
+    pieces: source.pieces.map((p) => ({ ref: p.ref, kind: p.kind, label: p.label, html: p.html })),
+    fromHtml: source.fromHtml,
     aiAvailable: await isAiConfigured(siteId),
   };
 }

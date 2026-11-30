@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildDeckSlides } from '@/lib/deck/timing';
 import { articleSubject } from '@/lib/share-links';
 import type { ArticleViewModel } from '@/lib/view-models';
+import { cameFromSite } from '@/components/site/nav-origin';
 
 import { ArticleBody } from './ArticleBody';
 import { articleAddress } from './article-address';
@@ -44,6 +45,8 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   const tagLine = [a.topic, a.subtopic].filter(Boolean).join(' · ');
   /* SMA-91: an article can be HTML only (no Read body): it opens in HTML and has no Read tab */
   const htmlOnly = a.blocks.length === 0 && a.html != null;
+  /* SMA-95: the mode switcher appears only when there is a choice — one usable mode, no switcher */
+  const hasChoice = [!htmlOnly, a.deck != null, a.listen != null, a.html != null].filter(Boolean).length >= 2;
   const [mode, setMode] = useState<'read' | 'listen' | 'html'>(
     htmlOnly ? 'html' : initialMode === 'listen' && a.listen != null ? 'listen' : initialMode === 'html' && a.html != null ? 'html' : 'read',
   );
@@ -51,6 +54,22 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   const [deck, setDeck] = useState((initialMode === 'tldr' || a.mediaOnly) && a.deck != null);
   /* the deck the page opened on doesn't fade in over the article; one opened later does */
   const [arrived, setArrived] = useState(deck);
+  /* SMA-95: the view the reader arrived in. When they came from another page of the site, its X
+     takes them back there (the archive, a topic, the home page); a view they switched to closes back
+     to Read. Without an in-site origin (a shared link, a reload) closing keeps SMA-65's rules: the
+     deck, Listen and HTML close to Read, Read closes to the home page. */
+  const [entryView] = useState<'deck' | 'read' | 'listen' | 'html'>(deck ? 'deck' : mode);
+  const [fromSite, setFromSite] = useState(false);
+  useEffect(() => {
+    // the tracker records this page in its own effect; read the origin once it has
+    const t = setTimeout(() => setFromSite(cameFromSite(window.location.pathname)), 0);
+    return () => clearTimeout(t);
+  }, []);
+  const backOnClose = (view: 'deck' | 'read' | 'listen' | 'html') => fromSite && entryView === view;
+  function leave() {
+    if (cameFromSite(window.location.pathname)) router.back();
+    else router.push('/');
+  }
 
   const listening = mode === 'listen';
   /* SMA-91: the interactive explainer replaces the Read column, like Listen */
@@ -58,12 +77,24 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
   const reading = !listening && !exploring;
   const base = '/p/' + a.slug;
   useEffect(() => {
-    if (a.mediaOnly || htmlOnly) return; // a slideshow or HTML-only post keeps the address it was opened at
+    if (a.mediaOnly) return; // a slideshow post keeps its one address, /p/<slug>
+    if (htmlOnly) {
+      // an HTML-only post: /p/<slug>/tldr while its deck is open, else the address it was opened at
+      // (/p/<slug> or /p/<slug>/html) — never a stale /tldr after the deck closed
+      try {
+        const path = window.location.pathname;
+        const target = deck ? base + '/tldr' : /\/tldr\/?$/.test(path) ? base : null;
+        if (target && target !== path) window.history.replaceState(window.history.state, '', target + window.location.hash);
+      } catch {
+        /* history unavailable (sandboxed frames) */
+      }
+      return;
+    }
     try {
       const target = articleAddress({
         base,
         mode: deck ? 'deck' : listening ? 'listen' : exploring ? 'html' : 'read',
-        hasDeck: a.deck != null,
+        plain: a.plainMode,
         pathname: window.location.pathname,
         search: window.location.search,
       });
@@ -71,19 +102,24 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
     } catch {
       /* history unavailable (sandboxed frames) — the deck and the player still work */
     }
-  }, [deck, listening, exploring, base, a.mediaOnly, a.deck, htmlOnly]);
+  }, [deck, listening, exploring, base, a.mediaOnly, a.plainMode, htmlOnly]);
 
-  /* A shared paragraph link (…/p/<slug>#p-…) is for the paragraph: it opens Read, not the default deck. */
+  /* A shared paragraph link (…/p/<slug>#p-…) is for the paragraph: it opens Read, not the default
+     deck or HTML (an HTML paragraph link is …/p/<slug>/html#p-…; an HTML-only article stays in HTML). */
   useEffect(() => {
     // The fragment is invisible to the server, so this can only be decided after hydration (once).
+    if (!/^#p-/.test(window.location.hash) || window.location.pathname.replace(/\/+$/, '') !== base) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (initialMode === 'tldr' && /^#p-/.test(window.location.hash) && !/\/tldr\/?$/.test(window.location.pathname)) setDeck(false);
+    if (initialMode === 'tldr') setDeck(false);
+    else if (initialMode === 'html' && !htmlOnly) setMode('read');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* one share surface for the page: paragraphs, selections and Share article */
   const sharing = useShare(brand);
   const readRef = useRef<HTMLDivElement>(null);
+  /* SMA-91: HTML mode shares paragraphs like Read (links open HTML at the paragraph) */
+  const htmlRef = useRef<HTMLDivElement>(null);
 
   const slides = useMemo(
     () => (a.deck ? buildDeckSlides(a.title, a.dek, a.deck.slides) : []),
@@ -121,7 +157,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
           times={{ read: 0, tldr: a.times.tldr ?? 1, listen: null }}
           slideshow
           editHref={editHref}
-          onClose={() => router.push('/')}
+          onClose={leave}
         />
       </main>
     );
@@ -139,19 +175,35 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             slides={slides}
             title={a.title}
             tag={tagLine}
-            meta={a.publishedLabel + ' · ' + a.times.read + ' min read'}
+            meta={a.publishedLabel + ' · ' + (htmlOnly ? 'interactive' : a.times.read + ' min read')}
             shareLink={a.deck.shareUrl}
             brand={brand}
             editHref={editHref}
             times={{ read: a.times.read, tldr: a.times.tldr, listen: a.times.listen }}
             onClose={() => {
+              if (backOnClose('deck')) return router.back();
               setArrived(false);
               setDeck(false);
             }}
-            onRead={() => {
-              setDeck(false);
-              setMode('read');
-            }}
+            onRead={
+              htmlOnly
+                ? undefined
+                : () => {
+                    setDeck(false);
+                    setMode('read');
+                  }
+            }
+            htmlOnly={htmlOnly}
+            onHtml={
+              a.html
+                ? (hash?: string) => {
+                    setDeck(false);
+                    setMode('html');
+                    // once HTML mode is on screen, go to the part the link named (it opens tabs/steps)
+                    if (hash) window.setTimeout(() => (window.location.hash = hash), 80);
+                  }
+                : undefined
+            }
             onListen={
               a.listen
                 ? () => {
@@ -167,14 +219,15 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
           mode={listening ? 'listen' : exploring ? 'html' : 'read'}
           title={a.title}
           editHref={editHref}
-          closeLabel={htmlOnly ? 'Back to all articles' : undefined}
+          closeLabel={reading || htmlOnly ? (fromSite ? 'Back' : 'Back to all articles') : backOnClose(mode) ? 'Back' : undefined}
           onClose={() => {
-            if (!reading && !htmlOnly) setMode('read');
-            else router.push('/');
+            if (reading || htmlOnly) leave();
+            else if (backOnClose(mode)) router.back();
+            else setMode('read');
           }}
         />
 
-        {/* HTML mode keeps the article's own head (title, dek, byline, date, AI label) above the explainer:
+        {/* HTML mode keeps the article's own head (title, dek, byline, date, authorship label) above the explainer:
             blog0 owns it, the HTML starts below it. */}
         {exploring ? (
           <ReadHead
@@ -192,7 +245,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
 
         {/* HTML: the interactive explainer in the reading column (SMA-91). Read comes back with the capsule or the X. */}
         {exploring && a.html ? (
-          <div className="readbody htmlbody">
+          <div className="readbody htmlbody" ref={htmlRef} data-type-skip="">
             <HtmlView key={a.slug + '-html'} content={a.html.content} />
           </div>
         ) : null}
@@ -207,7 +260,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             bylineName={a.bylineName}
             blocks={a.blocks}
             listen={a.listen}
-            onClose={() => setMode('read')}
+            onClose={() => (backOnClose('listen') ? router.back() : setMode('read'))}
           />
         ) : null}
 
@@ -252,11 +305,14 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             controller={sharing}
           />
         ) : null}
+        {exploring && a.html ? (
+          <ParagraphShare key={a.slug + '-html-share'} scopeRef={htmlRef} articleUrl={a.html.shareUrl} brand={brand} controller={sharing} />
+        ) : null}
         {sharing.menu}
       </div>
       {/* The capsule floats at the base of the viewport in every mode. The deck
           carries its own copy, so this one steps aside while the deck is open. */}
-      {deck ? null : (
+      {deck || !hasChoice ? null : (
         // types with the page head (data-type-early), not after the whole article
         <div className="modedock" data-type-early="">
           <ModeCapsule active={listening ? 'listen' : exploring ? 'html' : 'read'} times={a.times} onPick={pickMode} hasHtml={a.html != null} hasRead={!htmlOnly} />

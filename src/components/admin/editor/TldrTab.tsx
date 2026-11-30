@@ -27,6 +27,7 @@ import {
   deckIsDirty,
   editImage,
   imageLine,
+  liveLine,
   moveLine,
   reconcileDeck,
   removeLine,
@@ -73,6 +74,8 @@ export const CONFIRM_CLEAR = 'Clear the draft deck? The published deck (if any) 
 function trimStop(message: string): string {
   return message.replace(/[.\s]+$/, '');
 }
+
+const PIECE_KIND: Record<string, string> = { chart: 'Chart', hotspots: 'Picture', compare: 'Comparison', quiz: 'Quiz', figure: 'Figure' };
 
 export function TldrTab(props: TldrTabProps) {
   const { article, editorDirty, saveFirst, onArticleChanged, timeZone } = props;
@@ -123,7 +126,8 @@ export function TldrTab(props: TldrTabProps) {
   const sentences: SentenceDto[] = useMemo(() => tldr?.sentences ?? [], [tldr]);
   const chosen = useMemo(() => new Set(deck.lines.map((l) => l.sid)), [deck.lines]);
   const dirtyDeck = deckIsDirty(deck.saved, deck.lines);
-  const missingCount = deck.lines.filter((l) => l.missing).length;
+  // a live slide whose piece left the HTML keeps its copy: flagged, never blocking
+  const missingCount = deck.lines.filter((l) => l.missing && !l.live).length;
   const hasDraft = Boolean(tldr?.draft);
   const latest = tldr?.latestGeneration ?? null;
   const isRunning = running !== null;
@@ -305,6 +309,7 @@ export function TldrTab(props: TldrTabProps) {
   const aiAvailable = tldr?.aiAvailable !== false;
 
   const articleImages = tldr?.articleImages ?? [];
+  const pieces = tldr?.pieces ?? [];
   const inDeck = new Set(deck.lines.filter((l) => l.image).map((l) => l.sid));
 
   return (
@@ -355,6 +360,33 @@ export function TldrTab(props: TldrTabProps) {
               onEditImage={(sid, patch) => setDeck((prev) => ({ ...prev, lines: editImage(prev.lines, sid, patch) }))}
             />
           )}
+
+          {pieces.length > 0 ? (
+            <div className="tldrtab__pieces">
+              <h3 className="tldrtab__sub">Add an interactive piece</h3>
+              <p className="admin-hint">From the article&apos;s HTML: readers can use it right in the summary (the deck pauses while they do).</p>
+              <ul className="piecepick" aria-label="Interactive pieces of the HTML" data-testid="piece-picker">
+                {pieces.map((piece) => {
+                  const added = deck.lines.some((l) => l.sid === `live:${piece.ref}`);
+                  return (
+                    <li key={piece.ref} className="piecepick__item">
+                      <span className="deck__livebadge">{PIECE_KIND[piece.kind] ?? 'Piece'}</span>
+                      <span className="piecepick__label">{piece.label}</span>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn--small"
+                        disabled={added || inFlight || busy !== null}
+                        onClick={() => setDeck((prev) => ({ ...prev, lines: [...prev.lines, liveLine(piece)] }))}
+                        aria-label={added ? `${piece.label}: already in the deck` : `Add ${piece.label} to the deck`}
+                      >
+                        {added ? 'In deck' : 'Add'}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null}
 
           <div className="tldrtab__images">
             <h3 className="tldrtab__sub">Add a picture</h3>

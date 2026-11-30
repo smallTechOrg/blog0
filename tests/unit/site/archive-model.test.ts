@@ -15,7 +15,7 @@ import type { PostCardViewModel } from '@/lib/view-models';
 // first publication, pills for the topics published articles carry, "N articles[ in T], newest first."
 
 function post(slug: string, topic: string, publishedLabel: string): PostCardViewModel {
-  return { slug, title: slug.toUpperCase(), dek: '', topic, subtopic: '', aiGenerated: false, publishedLabel, inProgress: false, times: { tldr: null, listen: null } };
+  return { slug, title: slug.toUpperCase(), dek: '', topic, subtopic: '', aiGenerated: false, publishedLabel, inProgress: false, times: { read: 1, tldr: null, listen: null }, hasHtml: false, plainMode: 'read' };
 }
 
 // Server order: newest first.

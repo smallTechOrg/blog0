@@ -22,6 +22,8 @@ export interface DeckSlide {
   sub?: string;
   img?: string;
   alt?: string;
+  /** TLDR live slides: an interactive piece of the HTML explainer (content for a `.b0doc`). */
+  live?: { html: string; label: string };
 }
 
 /* A TL;DR entry is a plain string, or an object once it has art:
@@ -31,11 +33,17 @@ export function tdeckSlide(s: DeckSlide | string): DeckSlide {
 }
 
 /** The deck the reader sees: the title card, then one slide per published line, in order. */
-export type DeckLineInput = string | { text: string; image?: { url: string; alt: string } };
+export type DeckLineInput = string | { text: string; image?: { url: string; alt: string }; live?: { html: string; label: string } };
 
 export function buildDeckSlides(title: string, dek: string, lines: readonly DeckLineInput[], opts: { intro?: boolean } = {}): DeckSlide[] {
   const body = lines.map((l): DeckSlide =>
-    typeof l === 'string' ? { kind: 'line', text: l } : l.image ? { kind: 'line', text: l.text, img: l.image.url, alt: l.image.alt } : { kind: 'line', text: l.text },
+    typeof l === 'string'
+      ? { kind: 'line', text: l }
+      : l.live
+        ? { kind: 'line', text: l.text, live: l.live }
+        : l.image
+          ? { kind: 'line', text: l.text, img: l.image.url, alt: l.image.alt }
+          : { kind: 'line', text: l.text },
   );
   // A slideshow-only post (SMA-49) opens straight on its first slide: no title card.
   if (opts.intro === false) return body;
@@ -54,9 +62,13 @@ export function tldrWords(s: Pick<DeckSlide, 'text'> | null | undefined): number
 export const TDECK_IMAGE_MS = 6000;
 export const TDECK_IMAGE_MAX_MS = 12000;
 
-export function tldrDwell(sl: Pick<DeckSlide, 'kind' | 'text'> & { img?: string } | null | undefined): number {
+/** A live slide holds long enough to take in what it shows; touching it pauses the deck. */
+export const TDECK_LIVE_MS = 12000;
+
+export function tldrDwell(sl: Pick<DeckSlide, 'kind' | 'text'> & { img?: string; live?: unknown } | null | undefined): number {
   /* the title card is a beat, not a read */
   if (sl && sl.kind === 'intro') return 3800;
+  if (sl && sl.live) return TDECK_LIVE_MS;
   /* SMA-49: a picture holds long enough to look at it, plus the time to read its caption */
   if (sl && sl.img) {
     const caption = String(sl.text || '').trim() ? tldrWords(sl) : 0;

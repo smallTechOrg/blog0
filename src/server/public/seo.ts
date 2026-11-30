@@ -76,6 +76,9 @@ export interface ArticleSeo extends SiteSeo {
   authorName: string;
   firstPublishedAt: Date;
   contentUpdatedAt: Date | null;
+  /** HTML-only articles: the explainer's text version as the body. */
+  articleBody?: string;
+  wordCount?: number;
 }
 
 /** Article page: the Article with its publisher; canonical = the absolute Read address. */
@@ -94,5 +97,6 @@ export function articleJsonLd(a: ArticleSeo): Record<string, unknown> {
     url,
     mainEntityOfPage: url,
     image: base + OG_IMAGE.path,
+    ...(a.articleBody ? { articleBody: a.articleBody, wordCount: a.wordCount } : {}),
   };
 }

@@ -1,13 +1,13 @@
 import 'server-only';
 
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Metadata, MetadataRoute } from 'next';
 
 import type { ArticleViewModel } from '@/lib/view-models';
 
 import { getConfig } from '../config';
 import { getDb } from '../db/client';
-import { article, articleRevision, type SiteRow } from '../db/schema';
+import { article, articleFormat, articleRevision, type SiteRow } from '../db/schema';
 import { getCurrentSite } from '../site/current';
 import { publishedWhere, type PublishedArticlePage } from './articles';
 import { buildRssFeed, RSS_ITEM_LIMIT } from './rss';
@@ -120,10 +120,14 @@ export function articleStructuredData(page: PublishedArticlePage): Record<string
     sameAs: [],
     slug: page.article.slug,
     title: page.article.title,
-    dek: page.article.dek,
+    dek: page.article.dek || fallbackDescription(page),
     authorName: page.article.bylineName,
     firstPublishedAt: page.publishedAt,
     contentUpdatedAt: page.contentUpdatedAt,
+    // an HTML-only article: its text version is the body search engines get
+    ...(page.article.blocks.length === 0 && page.htmlText && page.htmlText.words > 0
+      ? { articleBody: page.htmlText.markdown, wordCount: page.htmlText.words }
+      : {}),
   });
 }
 
@@ -138,9 +142,17 @@ export async function sitePageRouteMetadata(
 }
 
 /** `generateMetadata` for `/p/<slug>` and `/p/<slug>/tldr`; empty for an unknown slug (the page 404s). */
+/** The description when the writer gave no dek: the HTML explainer's lead, at most ~160 characters. */
+function fallbackDescription(page: PublishedArticlePage): string {
+  const lead = page.htmlText?.lead ?? '';
+  if (lead.length <= 160) return lead;
+  const cut = lead.slice(0, 159);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 80)).replace(/[\s,;:.!?…—–-]+$/u, '') + '…';
+}
+
 export function articleRouteMetadata(page: PublishedArticlePage | null, mode: 'read' | 'tldr'): Metadata {
   if (!page) return {};
-  return articleMetadata(page.article, { wordmark: page.site.wordmark, mode, publishedAt: page.publishedAt, updatedAt: page.updatedAt });
+  return articleMetadata(page.article.dek ? page.article : { ...page.article, dek: fallbackDescription(page) }, { wordmark: page.site.wordmark, mode, publishedAt: page.publishedAt, updatedAt: page.updatedAt });
 }
 
 /** `/sitemap.xml`: the home, archive and about pages plus every published article (Read address). */
@@ -194,9 +206,12 @@ export async function rssFeed(): Promise<string> {
       contentUpdatedAt: article.contentUpdatedAt,
       title: articleRevision.title,
       dek: articleRevision.dek,
+      // SMA-91: an HTML explainer's lead (only that field of the payload), for items without a dek
+      htmlLead: sql<string | null>`${articleFormat.publishedPayload} -> 'text' ->> 'lead'`,
     })
     .from(article)
     .innerJoin(articleRevision, eq(articleRevision.id, article.publishedRevisionId))
+    .leftJoin(articleFormat, and(eq(articleFormat.articleId, article.id), eq(articleFormat.kind, 'html')))
     .where(publishedWhere(site.id))
     .orderBy(desc(article.firstPublishedAt), article.slug)
     .limit(RSS_ITEM_LIMIT);
@@ -208,7 +223,7 @@ export async function rssFeed(): Promise<string> {
       return {
         slug: r.slug,
         title: r.title,
-        dek: r.dek,
+        dek: r.dek || r.htmlLead || '',
         topic: r.topic,
         subtopic: r.subtopic,
         aiGenerated: r.aiGenerated,

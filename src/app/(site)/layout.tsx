@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { Footer } from '@/components/site/Footer';
 import { Masthead } from '@/components/site/Masthead';
+import { NavTracker } from '@/components/site/nav-origin';
 import { PageTyper } from '@/components/site/PageTyper';
 import { yearInZone } from '@/lib/format-date';
 import { siteViewModelFrom } from '@/lib/view-models';
@@ -35,6 +36,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       {children}
       <Footer site={vm} />
       <PageTyper />
+      <NavTracker />
       {/* smallTech analytics (GA4): public pages only, never /admin. Carries the request nonce —
           under 'strict-dynamic' the CSP ignores 'self' (spec/architecture.md §6). */}
       <script async src="/st-analytics.js" nonce={nonce} />

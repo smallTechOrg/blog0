@@ -4,6 +4,7 @@
 import type { Block } from '@/lib/content/types';
 import type { FormatKind, FormatStatus } from '@/lib/formats/registry';
 import type { ListenTiming } from '@/lib/listen/estimate';
+import type { OpensIn } from '@/lib/opens-in';
 import type { MarkIssueCode } from '@/lib/listen/marks';
 
 export type { FormatKind, FormatStatus, ListenTiming, MarkIssueCode };
@@ -61,7 +62,7 @@ export interface ArticleListItemDto {
 export interface RevisionRefDto { id: string; number: number; createdAt: string; createdBy: string }
 export interface ArticleDetailDto {
   id: string; slug: string; slugLocked: boolean; status: ArticleStatus;
-  topic: string; subtopic: string; aiGenerated: boolean; bylineName: string; isFeatured: boolean; featuredRank: number | null; inProgress: boolean; mediaOnly: boolean;
+  topic: string; subtopic: string; aiGenerated: boolean; opensIn: OpensIn; bylineName: string; isFeatured: boolean; featuredRank: number | null; inProgress: boolean; mediaOnly: boolean;
   firstPublishedAt: string | null; lastPublishedAt: string | null;
   currentRevision: RevisionRefDto & { title: string; dek: string; bodyMd: string; wordCount: number; eligibleSentenceCount: number };
   publishedRevisionId: string | null;
@@ -94,7 +95,7 @@ export type GetArticleResponse = ArticleResponse;
 /** PATCH /api/admin/articles/:id */
 export interface UpdateArticleRequest {
   baseRevisionId: string;
-  title?: string; dek?: string; bodyMd?: string; topic?: string; subtopic?: string; aiGenerated?: boolean; slug?: string;
+  title?: string; dek?: string; bodyMd?: string; topic?: string; subtopic?: string; aiGenerated?: boolean; opensIn?: OpensIn; slug?: string;
   isFeatured?: boolean; featuredRank?: number | null; inProgress?: boolean; mediaOnly?: boolean;
 }
 export interface UpdateArticleResponse { article: ArticleDetailDto; revisionCreated: boolean }
@@ -122,7 +123,9 @@ export interface PublishBlockedDetails { reasons: PublishBlockedReason[] }
 export interface SentenceDto { sid: string; index: number; pid: string; text: string; words: number; headingPath: string[]; relevance: number | null }
 /** SMA-49: a hand-placed image slide (`source: 'image'`, `sid: 'img:<assetId>'`, `text` = optional caption). */
 export interface DeckImageDto { assetId: string; key: string; url: string; alt: string; width: number; height: number }
-export interface DeckSlideDto { sid: string; text: string; source: 'jev' | 'writer' | 'image'; relevance: number | null; missing: boolean; image?: DeckImageDto } // missing = sid/text no longer in current revision
+/** A live piece of the article's HTML explainer (TLDR live slides): `html` renders inside a `.b0doc`. */
+export interface DeckLiveDto { ref: string; kind: 'chart' | 'hotspots' | 'compare' | 'quiz' | 'figure'; label: string; html: string }
+export interface DeckSlideDto { sid: string; text: string; source: 'jev' | 'writer' | 'image' | 'live'; relevance: number | null; missing: boolean; image?: DeckImageDto; live?: DeckLiveDto } // missing = sid/text no longer in current revision (a live slide: its piece is gone from the HTML)
 export interface GenerationDto {
   id: string; status: 'running' | 'succeeded' | 'failed'; model: string; promptVersion: string;
   requestedBy: string; startedAt: string; finishedAt: string | null; latencyMs: number | null;
@@ -139,8 +142,12 @@ export interface TldrStateDto {
   sentences: SentenceDto[];                                       // current revision, EVERY sentence (SMA-35), DOCUMENT order (the client sorts by relevance)
   eligibleCount: number;                                          // how many of them the AI ranks (≥ 5 words)
   draft: { slides: DeckSlideDto[]; revisionId: string; updatedAt: string; updatedBy: string } | null;
-  published: { slides: Array<{ text: string; image?: { url: string; alt: string } }>; publishedAt: string } | null;
+  published: { slides: Array<{ text: string; image?: { url: string; alt: string }; live?: { html: string; label: string } }>; publishedAt: string } | null;
   latestGeneration: GenerationDto | null;
+  /** The live pieces of the article's HTML draft (document order) — the editor offers them as live slides. */
+  pieces: DeckLiveDto[];
+  /** The deck's text comes from the HTML's text version (an HTML-only article). */
+  fromHtml: boolean;
   /** SMA-53: the images the article already shows (current revision, document order) — the editor offers them for the deck. */
   articleImages: DeckImageDto[];
   /** False when no AI provider is set up (Admin → Site → AI provider): Generate is disabled. */
@@ -166,6 +173,8 @@ export interface SaveDeckRequest {
     | { sid: string; source: 'jev' | 'writer' }
     /** An image slide: the asset (an image of this site), a caption (≤ 200, may be empty) and alt text. */
     | { sid: string; source: 'image'; assetId: string; text: string; alt: string }
+    /** A live slide: a piece of the HTML (`sid` = `live:<ref>`) with an optional caption (≤ 200). */
+    | { sid: string; source: 'live'; ref: string; text: string }
   >;
 }
 export interface TldrResponse { tldr: TldrStateDto }
@@ -263,6 +272,8 @@ export interface HtmlDraftDto {
   filename: string;
   bytes: number;
   imageCount: number;
+  /** The text version made from the HTML: what search, RSS and newsletters use (never a Read mode). */
+  text: { markdown: string; words: number };
   uploadedAt: string;
   uploadedBy: string;                            // display name
 }
@@ -302,7 +313,7 @@ export interface ImageUploadResponse {
 /** GET /api/public/articles/:slug/tldr — published only, else 404. */
 export interface PublicTldrDto {
   slug: string; title: string; topic: string; dek: string; meta: string;
-  slides: Array<{ text: string; image?: { url: string; alt: string } }>;
+  slides: Array<{ text: string; image?: { url: string; alt: string }; live?: { html: string; label: string } }>;
   times: { read: number; tldr: number; listen: number | null };
   shareUrl: string;
 }

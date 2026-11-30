@@ -15,6 +15,8 @@ export interface DeckListProps {
   disabled?: boolean;
 }
 
+const LIVE_KIND: Record<string, string> = { chart: 'Chart', hotspots: 'Picture with points', compare: 'Comparison', quiz: 'Quiz', figure: 'Figure' };
+
 export function DeckList({ lines, onMove, onRemove, onEditImage, disabled }: DeckListProps) {
   return (
     <ol className="deck">
@@ -53,11 +55,17 @@ export function DeckList({ lines, onMove, onRemove, onEditImage, disabled }: Dec
                     />
                   </div>
                 </div>
+              ) : l.live ? (
+                <div className="deck__live">
+                  <p className="deck__text">
+                    <span className="deck__livebadge">Live · {LIVE_KIND[l.live.kind] ?? 'Piece'}</span> {l.live.label}
+                  </p>
+                </div>
               ) : (
                 <p className="deck__text">{l.text}</p>
               )}
-              {l.missing ? <p className="deck__missing">No longer in the article</p> : null}
-              <p className="deck__meta">{l.source === 'jev' ? 'AI' : l.image ? 'Image' : 'Added by you'}</p>
+              {l.missing ? <p className="deck__missing">{l.live ? 'No longer in the HTML (the slide keeps its copy)' : 'No longer in the article'}</p> : null}
+              <p className="deck__meta">{l.source === 'jev' ? 'AI' : l.image ? 'Image' : l.live ? 'Interactive piece of the HTML' : 'Added by you'}</p>
             </div>
             <div className="deck__tools">
               <button

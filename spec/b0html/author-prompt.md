@@ -121,7 +121,7 @@ Nothing else may go in <head>. Nothing else may go in <body> besides the one <b0
 - The markup must be valid HTML5 with no parse errors: close every tag, quote every attribute.
 - Headings start at h2.
 - blog0 shows the article's head above your content: its title, standfirst, topic, author,
-  date and AI label. Put the page title in <title> and the one-sentence summary in the meta
+  date and authorship label (AI-Crafted or Hand-Crafted). Put the page title in <title> and the one-sentence summary in the meta
   description, and do NOT repeat the title, author, date or a "by ..." line at the top of
   <b0-doc>. Start with what comes after the headline: a kicker line, the lead paragraph
   (class b0-lead) or the first section.
@@ -190,6 +190,12 @@ Controls (each defines one named value):
 
 Showing values:
 <b0-value expr="area" format="number:1"></b0-value>          inline in text
+
+Explaining a word:
+skimmers<b0-info label="Skimmers">Hidden code that copies card details at checkout.</b0-info>
+  (a small "i" right after the word; tapping it opens the explanation. Content: inline text only,
+  at most a sentence or two; label is the term, optional, at most 60 characters. Use it for
+  tooltips and "what does this mean" notes; never write "ⓘ" or a title attribute for this.)
 
 Layout components:
 <b0-note kind="note|key|warn" label="Optional heading">...</b0-note>
@@ -303,6 +309,8 @@ Expressions at most 300 characters.
   walkthrough, slides or a carousel -> b0-steps (shared diagram in b0-stage). Two columns
   compared -> b0-compare. A quiz or "check your answer" -> b0-quiz. A callout, tip or warning
   box -> b0-note. Labelled points on a picture or tooltips on a diagram -> b0-hotspots.
+- Tooltips, info icons, "?" bubbles and title attributes that explain a term -> b0-info right
+  after the term (abbr only for real abbreviations, with title="the expansion").
 - Elements shown and hidden by JavaScript -> data-b0-when. Highlighting by JavaScript ->
   data-b0-class.
 - <div> and other layout wrappers -> section, p, figure, or nothing at all. <h1> -> the <title>

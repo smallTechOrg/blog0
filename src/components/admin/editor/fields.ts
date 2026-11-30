@@ -1,6 +1,7 @@
 // Editor form state ↔ ArticleDetailDto (spec/api.md PATCH /api/admin/articles/:id). Pure.
 
 import type { ArticleDetailDto, UpdateArticleRequest } from '@/lib/api/dto';
+import type { OpensIn } from '@/lib/opens-in';
 
 export interface EditorFields {
   title: string;
@@ -9,6 +10,8 @@ export interface EditorFields {
   topic: string;
   subtopic: string;
   aiGenerated: boolean;
+  /** What /p/<slug> opens (src/lib/opens-in.ts). */
+  opensIn: OpensIn;
   slug: string;
   bylineName: string;
   isFeatured: boolean;
@@ -20,7 +23,7 @@ export interface EditorFields {
 export type FieldPatch = Omit<UpdateArticleRequest, 'baseRevisionId'>;
 
 const KEYS: Array<keyof EditorFields> = [
-  'title', 'dek', 'bodyMd', 'topic', 'subtopic', 'aiGenerated', 'slug', 'isFeatured', 'featuredRank', 'inProgress', 'mediaOnly',
+  'title', 'dek', 'bodyMd', 'topic', 'subtopic', 'aiGenerated', 'opensIn', 'slug', 'isFeatured', 'featuredRank', 'inProgress', 'mediaOnly',
 ]; // not bylineName: it is the author's display name, never sent (owner decision 2026-11-09)
 
 export function fieldsFrom(a: ArticleDetailDto): EditorFields {
@@ -31,6 +34,7 @@ export function fieldsFrom(a: ArticleDetailDto): EditorFields {
     topic: a.topic,
     subtopic: a.subtopic,
     aiGenerated: a.aiGenerated,
+    opensIn: a.opensIn ?? 'auto',
     slug: a.slug,
     bylineName: a.bylineName,
     isFeatured: a.isFeatured,

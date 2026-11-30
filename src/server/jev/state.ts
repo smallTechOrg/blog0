@@ -111,11 +111,16 @@ export type JevResult =
   | ({ ok: true; scores: JevScore[]; selected: JevScore[] } & JevResultCommon)
   | ({ ok: false; error: JevError; rawOutputs: string[] } & JevResultCommon);
 
-export const JEV_MAX_SENTENCES = 400;
-/** JSON.stringify(state).length limit (≈ 5 000 words; keeps a request well inside a 32k-token context). */
-export const JEV_MAX_STATE_CHARS = 32_000;
-/** A batch's system + user message chars stay ≤ this (≈ ≤ 21k tokens at 3 chars/token). */
-export const JEV_REQUEST_CHAR_BUDGET = 64_000;
+export const JEV_MAX_SENTENCES = 1_500;
+/**
+ * JSON.stringify(state).length limit (≈ 18 000 words). The provider is the site's own chat model
+ * (SMA-44), and current chat models take ≥ 128k tokens; this keeps a request near 50k tokens.
+ */
+export const JEV_MAX_STATE_CHARS = 120_000;
+/** A batch's system + user message chars stay ≤ this (≈ ≤ 55k tokens at 3 chars/token). */
+export const JEV_REQUEST_CHAR_BUDGET = 165_000;
+/** At most this many sentences per batch, so each answer stays small (≈ 10 tokens a score). */
+export const JEV_MAX_BATCH_QUESTIONS = 200;
 /** Per-request timeout; capped at the time left before the deadline. */
 export const JEV_TIMEOUT_MS = 60_000;
 export const JEV_BATCH_CONCURRENCY = 3;

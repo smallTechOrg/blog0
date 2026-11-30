@@ -1,7 +1,7 @@
 // Hand-editing the TLDR draft deck (spec/ui.md §4 TLDR tab, capability jev-tldr). Pure.
 // Text always comes from the server's sentence list; the client only orders sids.
 
-import type { DeckImageDto, DeckSlideDto, GenerationDto, ImageUploadResponse, SaveDeckRequest, SentenceDto, TldrStateDto } from '@/lib/api/dto';
+import type { DeckImageDto, DeckLiveDto, DeckSlideDto, GenerationDto, ImageUploadResponse, SaveDeckRequest, SentenceDto, TldrStateDto } from '@/lib/api/dto';
 
 export type DeckLine = DeckSlideDto;
 
@@ -35,7 +35,7 @@ export function deckFromPicks(
 export function reconcileDeck(deck: readonly DeckLine[], sentences: readonly SentenceDto[]): DeckLine[] {
   const bySid = new Map(sentences.map((s) => [s.sid, s]));
   return deck.map((l) => {
-    if (l.image) return l; // an image is not a sentence of the article: it never goes missing
+    if (l.image || l.live) return l; // an image or a live piece is not a sentence: it never goes missing here
     const s = bySid.get(l.sid);
     const missing = !s || s.text !== l.text;
     const relevance = !s || missing ? null : s.relevance;
@@ -69,6 +69,11 @@ export function imageLine(asset: ImageUploadResponse['asset'], alt: string): Dec
   return { sid: `img:${asset.id}`, text: '', source: 'image', relevance: null, missing: false, image };
 }
 
+/** A piece of the HTML as a deck line (TLDR live slides): `sid` is `live:<ref>`; live slides have no caption. */
+export function liveLine(piece: DeckLiveDto): DeckLine {
+  return { sid: `live:${piece.ref}`, text: '', source: 'live', relevance: null, missing: false, live: piece };
+}
+
 /** Appends an image line; no-op when that image is already in the deck. */
 export function addImage(deck: DeckLine[], line: DeckLine): DeckLine[] {
   return deck.some((l) => l.sid === line.sid) ? deck : [...deck, line];
@@ -94,10 +99,12 @@ export function moveLine(deck: DeckLine[], pos: number, delta: -1 | 1): DeckLine
 }
 
 export function toSaveSlides(deck: readonly DeckLine[]): SaveDeckRequest['slides'] {
-  return deck.map((l) =>
+  return deck.map((l): SaveDeckRequest['slides'][number] =>
     l.source === 'image' && l.image
-      ? { sid: l.sid, source: 'image' as const, assetId: l.image.assetId, text: l.text, alt: l.image.alt }
-      : { sid: l.sid, source: l.source === 'image' ? ('writer' as const) : l.source },
+      ? { sid: l.sid, source: 'image', assetId: l.image.assetId, text: l.text, alt: l.image.alt }
+      : l.live
+        ? { sid: l.sid, source: 'live', ref: l.live.ref, text: '' }
+        : { sid: l.sid, source: l.source === 'image' || l.source === 'live' ? 'writer' : l.source },
   );
 }
 

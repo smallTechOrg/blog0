@@ -20,7 +20,8 @@ import { resetConfigForTests } from '@/server/config';
 import { parseB0Html } from '@/server/b0html/parse';
 import { getDb } from '@/server/db/client';
 import { aiGeneration, articleFormat, mediaAsset } from '@/server/db/schema';
-import { getPublishedArticle } from '@/server/public/articles';
+import { getPublishedArticle, listPublishedPostCards, loadPublishedArticle } from '@/server/public/articles';
+import { articleRouteMetadata, articleStructuredData, rssFeed } from '@/server/public/metadata';
 
 import { actAs, call, createArticle as create, data, err, publish as publishCall } from '../helpers/api';
 import { resetDb } from '../helpers/db';
@@ -99,8 +100,8 @@ describe('POST /api/admin/articles/:id/html', () => {
     expect(html.kit.promptUrl).toMatch(/\/b0\/v1\/prompt\.txt$/);
 
     const row = await htmlRow(article.id);
-    expect(row!.draftPayload).toMatchObject({ version: 1, validatorVersion: '1.1.0' });
-    expect(html.kit.checkerVersion).toBe('1.1.0');
+    expect(row!.draftPayload).toMatchObject({ version: 1, validatorVersion: '1.2.0' });
+    expect(html.kit.checkerVersion).toBe('1.2.0');
 
     const got = await call<HtmlResponse>(getRoute, 'GET', `/api/admin/articles/${article.id}/html`, { id: article.id });
     expect(data(got.env).html.status).toBe('ready');
@@ -258,5 +259,31 @@ describe('an HTML-only article (no Read body)', () => {
     const reader = await getPublishedArticle(article.slug);
     expect(reader!.blocks).toEqual([]);
     expect(reader!.html!.title).toBe('Why your coffee goes cold the way it does');
+    // SMA-95: its card knows there is no Read body and that HTML is there
+    const card = (await listPublishedPostCards()).find((c) => c.slug === article.slug)!;
+    expect(card.times.read).toBeNull();
+    expect(card.hasHtml).toBe(true);
+  });
+
+  it('the text version is stored at upload and gives an article without a dek its description, JSON-LD body and RSS description', async () => {
+    const article = await create({ title: 'Coffee, explained', topic: 'Craft', bodyMd: '', dek: '' });
+    const html = await uploadOk(article.id, example('gallery.html'));
+    expect(html.draft!.text.words).toBeGreaterThan(300);
+    expect(html.draft!.text.markdown).toContain('**Evaporation**');
+    // paragraphs carry Read's share bookmarks in the reader content, never in the Download source
+    expect(html.draft!.content).toMatch(/<p class="b0-lead para" id="p-[0-9a-f]{8}">A fresh cup/);
+    expect(html.draft!.content).toContain('<p class="b0-note__label">The idea in one line</p>');
+    expect((await htmlRow(article.id))!.draftPayload).not.toMatchObject({ source: expect.stringContaining('class="para"') });
+    const row = await htmlRow(article.id);
+    expect((row!.draftPayload as { text: { lead: string } }).text.lead).toMatch(/^A fresh cup loses heat fast/);
+
+    expect((await publishCall(article.id, article.currentRevision.id)).status).toBe(200);
+    const page = (await loadPublishedArticle(article.slug))!;
+    expect(String(articleRouteMetadata(page, 'read').description)).toMatch(/^A fresh cup loses heat fast/);
+    expect(String(articleRouteMetadata(page, 'read').description).length).toBeLessThanOrEqual(161);
+    const ld = articleStructuredData(page);
+    expect(ld.articleBody).toContain('Newton');
+    expect(ld.wordCount).toBeGreaterThan(300);
+    expect(await rssFeed()).toContain('<description>A fresh cup loses heat fast');
   });
 });

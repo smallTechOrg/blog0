@@ -73,7 +73,9 @@ describe('buildRssFeed', () => {
     const xml = buildRssFeed({ ...CHANNEL, description: '  ' }, [item('bare', day(1), { dek: '', topic: '' })]);
     const [block] = itemBlocks(xml);
     expect(block).not.toContain('<description>');
-    expect(block).not.toContain('<category>');
+    // no topic → no topic category; the authorship category is always there
+    expect(block.match(/<category>/g)).toEqual(['<category>']);
+    expect(block).toContain('<category>Hand-Crafted</category>');
     expect(xml.slice(0, xml.indexOf('<item>'))).toContain('<description>blog0</description>');
   });
 

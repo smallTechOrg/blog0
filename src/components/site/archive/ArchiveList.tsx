@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { Icon } from '@/components/design/Icon';
 import { cx } from '@/components/design/motion';
+import { modeHref } from '@/components/reader/article-address';
 import type { PostCardViewModel } from '@/lib/view-models';
 
 import { archiveHref, archiveSubtopics, archiveSummary, archiveTopics, filterArchive, groupByMonth, rowDate } from './archive-model';
@@ -87,17 +88,37 @@ export function ArchiveList({ posts, topic: initialTopic, subtopic: initialSub =
                 <span className="meta">{rowDate(it.publishedLabel)}</span>
                 <span className="t">{it.title}</span>
               </Link>
-              {it.times.tldr != null ? (
+              {/* SMA-95: every mode the post has, as links — even just one (a slideshow post is its deck) */}
+              {!it.mediaOnly ? (
                 <div className="quick quick--row">
-                  <Link
-                    className="quick__btn"
-                    href={'/p/' + it.slug + '/tldr'}
-                    aria-label={'Summary of ' + it.title + ' — ' + it.times.tldr + ' min'}
-                  >
-                    <Icon name="bolt" size={14} />
-                    <span>TLDR</span>
-                    <span className="quick__d">{it.times.tldr + ' min'}</span>
-                  </Link>
+                  {it.times.read != null ? (
+                    <Link className="quick__btn" href={modeHref(it.slug, 'read', it.plainMode)} aria-label={'Read ' + it.title + ' — ' + it.times.read + ' min'}>
+                      <Icon name="text" size={14} />
+                      <span>Read</span>
+                      <span className="quick__d">{it.times.read + ' min'}</span>
+                    </Link>
+                  ) : null}
+                  {it.times.tldr != null ? (
+                    <Link className="quick__btn" href={'/p/' + it.slug + '/tldr'} aria-label={'Summary of ' + it.title + ' — ' + it.times.tldr + ' min'}>
+                      <Icon name="bolt" size={14} />
+                      <span>TLDR</span>
+                      <span className="quick__d">{it.times.tldr + ' min'}</span>
+                    </Link>
+                  ) : null}
+                  {it.times.listen != null ? (
+                    <Link className="quick__btn" href={'/p/' + it.slug + '/listen'} aria-label={'Listen to ' + it.title + ' — ' + it.times.listen + ' min'}>
+                      <Icon name="headphones" size={14} />
+                      <span>Listen</span>
+                      <span className="quick__d">{it.times.listen + ' min'}</span>
+                    </Link>
+                  ) : null}
+                  {it.hasHtml ? (
+                    <Link className="quick__btn" href={'/p/' + it.slug + '/html'} aria-label={it.title + ' — HTML, interactive'}>
+                      <Icon name="pointer" size={14} />
+                      <span>HTML</span>
+                      <span className="quick__d">interactive</span>
+                    </Link>
+                  ) : null}
                 </div>
               ) : null}
             </div>
