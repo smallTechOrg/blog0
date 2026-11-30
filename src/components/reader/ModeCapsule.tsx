@@ -11,7 +11,7 @@ export type ReaderMode = 'read' | 'tldr' | 'listen' | 'html';
 export interface ModeCapsuleProps {
   /** Which mode is lit (`tldr` while the deck is open). */
   active: ReaderMode;
-  /** Minutes; `tldr: null` disables TLDR ("No summary yet"); `listen: null` hides Listen — no recording, no tab (SMA-41). */
+  /** Minutes; `tldr: null` hides TLDR (no published summary, no tab); `listen: null` hides Listen — no recording, no tab (SMA-41). */
   times: { read: number; tldr: number | null; listen: number | null };
   onPick: (mode: ReaderMode) => void;
   /** Extra class on `.modes` (the deck's `modes--deck`). */
@@ -23,6 +23,8 @@ export interface ModeCapsuleProps {
   /** SMA-91: `false` for an HTML-only article (no Read body) — the Read tab is hidden, and so is a
    *  TLDR without a deck (there is no text to summarise). */
   hasRead?: boolean;
+  /** The article's default mode (what /p/<slug> opens): shown first; the others keep their order. */
+  first?: ReaderMode;
 }
 
 const MODES: Array<[ReaderMode, string, IconName]> = [
@@ -32,19 +34,20 @@ const MODES: Array<[ReaderMode, string, IconName]> = [
   ['html', 'HTML', 'pointer'],
 ];
 
-/** The disabled reason per mode (design: "Audio is not recorded yet"; divergence 9 resolved). */
+/** The disabled reason per mode (a mode without a time is hidden, so these are fallbacks). */
 const MISSING: Record<ReaderMode, { title: string; aria: string }> = {
   read: { title: '', aria: 'Read' },
-  tldr: { title: 'No summary yet', aria: 'TLDR — no summary yet' },
+  tldr: { title: '', aria: 'TLDR' }, // never shown: without a published deck the tab is hidden
   listen: { title: '', aria: 'Listen' }, // never shown: without a recording the tab is hidden
   html: { title: '', aria: 'HTML' }, // never shown: without a published HTML mode the tab is hidden
 };
 
 /** The Read / TLDR / Listen capsule (design `.modes.modes--timed`). Place inside `.modedock`. */
-export function ModeCapsule({ active, times, onPick, className, enabled, hasHtml = false, hasRead = true }: ModeCapsuleProps) {
+export function ModeCapsule({ active, times, onPick, className, enabled, hasHtml = false, hasRead = true, first }: ModeCapsuleProps) {
+  const order = first ? [...MODES.filter(([k]) => k === first), ...MODES.filter(([k]) => k !== first)] : MODES;
   return (
     <div className={cx('modes', className, 'modes--timed')} role="tablist" aria-label="How to take this in">
-      {MODES.filter(([key]) => (key !== 'listen' || times.listen != null) && (key !== 'html' || hasHtml) && (key !== 'read' || hasRead) && (key !== 'tldr' || hasRead || times.tldr != null)).map(([key, label, icon]) => {
+      {order.filter(([key]) => (key !== 'listen' || times.listen != null) && (key !== 'html' || hasHtml) && (key !== 'read' || hasRead) && (key !== 'tldr' || times.tldr != null)).map(([key, label, icon]) => {
         const on = active === key;
         if (key === 'html') {
           return (

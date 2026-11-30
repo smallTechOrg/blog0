@@ -70,7 +70,7 @@ test('SMA-64 / SMA-70: a sub-topic and the AI-generated label show on the page, 
   await page.goto('/');
   const card = page.locator('.post, .fcard').filter({ has: page.locator(`a[href="/p/${article.slug}"]`) }).first();
   await expect(card.locator('.tag--sub')).toHaveText('Coastal');
-  await expect(card.locator('.tag--ai')).toHaveText('AI-Crafted');
+  await expect(card.locator('.tag--ai, .tag--human')).toHaveCount(0); // the authorship label is on the article page only
 
   // the archive: choosing the topic offers its sub-topics, and a sub-topic filters
   await page.goto('/archive?topic=Walks');

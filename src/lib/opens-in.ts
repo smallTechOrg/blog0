@@ -41,3 +41,9 @@ export function plainModeOf(setting: string, has: PublishedModes): PlainMode {
   if (has.deck) return 'deck';
   return 'read';
 }
+
+/** Every mode in display order: the default mode first, then Read, TLDR, Listen, HTML. */
+export function modeOrder(plain: PlainMode): PlainMode[] {
+  const base: PlainMode[] = ['read', 'deck', 'listen', 'html'];
+  return [plain, ...base.filter((m) => m !== plain)];
+}

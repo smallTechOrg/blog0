@@ -18,7 +18,7 @@ import {
 } from '@/lib/deck/timing';
 import { deckSubject } from '@/lib/share-links';
 
-import { ModeCapsule } from './ModeCapsule';
+import { ModeCapsule, type ReaderMode } from './ModeCapsule';
 import { ShareLinkButton } from './ShareLinkButton';
 import { FALLBACK_BRAND, placeAgainst, useShare } from './ShareMenu';
 import { HtmlView } from './HtmlView';
@@ -62,6 +62,8 @@ export interface TldrDeckProps {
   onHtml?: (hash?: string) => void;
   /** An HTML-only article: no Read to hand over to (the capsule has no Read tab). */
   htmlOnly?: boolean;
+  /** The article's default mode: first in the capsule. */
+  firstMode?: ReaderMode;
   layout?: DeckLayout;
   /** A slideshow-only post (SMA-49): no Read / Listen to hand over to, so the mode capsule and the
    *  "Read the full article" button are left out. */
@@ -75,7 +77,7 @@ export interface TldrDeckProps {
 type TouchState = { x: number; y: number; axis: 'x' | 'y' | null; w: number; last?: number };
 
 export function TldrDeck(props: TldrDeckProps) {
-  const { slides, title, times, onClose, onRead, onListen, onHtml, htmlOnly } = props;
+  const { slides, title, times, onClose, onRead, onListen, onHtml, htmlOnly, firstMode } = props;
   const n = slides.length;
   const [idx, setIdx] = useState(0);
   /* auto-advance runs until the reader takes over or the deck ends */
@@ -543,6 +545,7 @@ export function TldrDeck(props: TldrDeckProps) {
           enabled={{ read: Boolean(onRead) }}
           hasHtml={Boolean(onHtml)}
           hasRead={!htmlOnly}
+          first={firstMode}
           onPick={(mode) => {
             if (mode === 'read') onRead?.();
             else if (mode === 'listen') onListen?.();

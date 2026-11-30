@@ -17,13 +17,21 @@ function tab(html: string, label: string): string {
 }
 
 describe('ModeCapsule', () => {
-  it('disables a mode without a time with its reason, and lights the active one', () => {
+  it('hides TLDR without a published summary, and lights the active one', () => {
     const html = renderToStaticMarkup(<ModeCapsule active="read" times={{ read: 4, tldr: null, listen: null }} onPick={noop} />);
     expect(html).toContain('class="modes modes--timed"');
     expect(tab(html, 'Read')).toContain('aria-label="Read — 4 min"');
     expect(tab(html, 'Read')).toContain('class="mode is-on"');
-    expect(tab(html, 'TLDR')).toMatch(/aria-label="TLDR — no summary yet"[^>]*disabled=""[^>]*title="No summary yet"/);
+    expect(html).not.toContain('TLDR'); // no published deck → no TLDR tab
     expect(html).not.toContain('Listen'); // no recording → no Listen tab (SMA-41)
+  });
+
+  it("puts the article's default mode first and keeps the others in order", () => {
+    const labels = (html: string) => [...html.matchAll(/<span class="mode__t">([^<]+)<\/span>/g)].map((m) => m[1]);
+    const times = { read: 4, tldr: 1, listen: 2 };
+    expect(labels(renderToStaticMarkup(<ModeCapsule active="read" times={times} hasHtml onPick={noop} />))).toEqual(['Read', 'TLDR', 'Listen', 'HTML']);
+    expect(labels(renderToStaticMarkup(<ModeCapsule active="html" times={times} hasHtml first="html" onPick={noop} />))).toEqual(['HTML', 'Read', 'TLDR', 'Listen']);
+    expect(labels(renderToStaticMarkup(<ModeCapsule active="read" times={times} hasHtml first="tldr" onPick={noop} />))).toEqual(['TLDR', 'Read', 'Listen', 'HTML']);
   });
 
   it('takes an extra class and disables a timed mode that cannot be opened from here', () => {
