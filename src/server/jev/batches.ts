@@ -2,11 +2,12 @@ import 'server-only';
 
 import type { ChatMessage } from '../llm/types';
 import { renderUser, sentenceLine, type RankPrompt } from './prompt';
-import type { JevBatch, JevDecisionState, JevInput } from './state';
+import { JEV_MAX_BATCH_QUESTIONS, type JevBatch, type JevDecisionState, type JevInput } from './state';
 
 // spec/agent.md §2 step 4: the sentences to score, split into chat requests that fit the budget.
 // Greedy in document order: a batch's size = system + user message chars with its sentence lines;
-// the next sentence joins while the size stays ≤ the budget, else a new batch starts. Every batch
+// the next sentence joins while the size stays ≤ the budget and the batch holds fewer than
+// JEV_MAX_BATCH_QUESTIONS sentences, else a new batch starts. Every batch
 // repeats the whole article; every sid lands in exactly one batch; a batch always holds ≥ 1
 // sentence (a single sentence larger than the budget travels alone). Pure.
 
@@ -25,7 +26,7 @@ export function planBatches(
   let current: JevBatch | null = null;
   for (const s of input.sentences) {
     const add = sentenceLine(s.sid, s.text).length;
-    if (current !== null && current.requestChars + 1 + add <= requestCharBudget) {
+    if (current !== null && current.questions.length < JEV_MAX_BATCH_QUESTIONS && current.requestChars + 1 + add <= requestCharBudget) {
       current.questions.push({ sid: s.sid, index: s.index });
       current.requestChars += 1 + add; // "\n" + line
     } else {

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { batchMessages, planBatches } from '@/server/jev/batches';
 import { buildState } from '@/server/jev/build-input';
 import { loadRankPrompt } from '@/server/jev/prompt';
-import { JEV_REQUEST_CHAR_BUDGET, type JevBatch, type JevInput } from '@/server/jev/state';
+import { JEV_MAX_BATCH_QUESTIONS, JEV_REQUEST_CHAR_BUDGET, type JevBatch, type JevInput } from '@/server/jev/state';
 
 import { makeInput, makeSentences, sentencesOf } from './stub';
 
@@ -41,15 +41,23 @@ describe('batchMessages', () => {
 });
 
 describe('planBatches', () => {
-  it('puts a typical article in one batch under the 64 000-char budget, with the exact message size', () => {
+  it('puts a typical article in one batch under the 165 000-char budget, with the exact message size', () => {
     const input = makeInput(makeSentences(31));
     const batches = plan(input, JEV_REQUEST_CHAR_BUDGET);
 
-    expect(JEV_REQUEST_CHAR_BUDGET).toBe(64_000);
+    expect(JEV_REQUEST_CHAR_BUDGET).toBe(165_000);
     expect(batches).toHaveLength(1);
     expect(batches[0].questions).toEqual(input.sentences.map((s) => ({ sid: s.sid, index: s.index })));
     expect(batches[0].requestChars).toBe(messageChars(input, batches[0]));
     expect(batches[0].requestChars).toBeLessThanOrEqual(JEV_REQUEST_CHAR_BUDGET);
+  });
+
+  it('caps a batch at 200 sentences even when the budget has room (a long explainer: 518 → 200 + 200 + 118)', () => {
+    const input = makeInput(makeSentences(518));
+    const batches = plan(input, JEV_REQUEST_CHAR_BUDGET);
+    expect(JEV_MAX_BATCH_QUESTIONS).toBe(200);
+    expect(batches.map((b) => b.questions.length)).toEqual([200, 200, 118]);
+    expect(batches.flatMap((b) => b.questions.map((q) => q.sid))).toEqual(input.sentences.map((s) => s.sid));
   });
 
   it('splits by sentence under a small budget: every sid once, document order, article repeated, each ≤ budget', () => {

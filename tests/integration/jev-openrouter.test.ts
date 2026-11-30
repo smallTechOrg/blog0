@@ -186,11 +186,11 @@ describe('Jev guard on the real pipeline (no model call)', () => {
     expect(res.batches).toBe(0);
   });
 
-  it('refuses an article over ~32 000 chars of state before any call', async () => {
+  it('refuses an article over ~120 000 chars of state before any call', async () => {
     const sentence = 'This sentence is long enough to count as an eligible sentence for Jev, and it keeps going with more words so the state grows past the limit. ';
-    const bodyMd = Array.from({ length: 40 }, () => sentence.repeat(6).trim()).join('\n\n');
+    const bodyMd = Array.from({ length: 150 }, () => sentence.repeat(6).trim()).join('\n\n');
     const { input } = await prepare({ slug: 'long', title: 'Long', dek: '', bodyMd });
-    expect(input.sentences.length).toBeLessThanOrEqual(400);
+    expect(input.sentences.length).toBeLessThanOrEqual(1_500);
     const res = await runJev(input, { llm: neverCalled, model: 'unused', now: () => performance.now() });
     expect(!res.ok && res.error.code).toBe('JEV_INPUT_TOO_LONG');
   });

@@ -48,21 +48,21 @@ describe('guardInput', () => {
     });
   });
 
-  it('accepts exactly 400 sentences and refuses 401', () => {
+  it('accepts exactly 1 500 sentences and refuses 1 501', () => {
     const ok = makeInput(makeSentences(JEV_MAX_SENTENCES, 5), { paragraphs: [] });
     expect(guardInput(ok, buildState(ok))).toBeNull();
     const tooMany = makeInput(makeSentences(JEV_MAX_SENTENCES + 1, 5), { paragraphs: [] });
     expect(guardInput(tooMany, buildState(tooMany))).toEqual({ code: 'JEV_INPUT_TOO_LONG', message: JEV_TOO_LONG_MESSAGE });
   });
 
-  it('refuses a state over 32 000 chars (JSON) and accepts one exactly at the limit', () => {
+  it('refuses a state over 120 000 chars (JSON) and accepts one exactly at the limit', () => {
     const input = makeInput(makeSentences(5));
     const base = JSON.stringify({ title: 'A Title', dek: 'A dek.', article: '' }).length;
     const at = { title: 'A Title', dek: 'A dek.', article: 'x'.repeat(JEV_MAX_STATE_CHARS - base) };
     expect(JSON.stringify(at).length).toBe(JEV_MAX_STATE_CHARS);
     expect(guardInput(input, at)).toBeNull();
     expect(guardInput(input, { ...at, article: `${at.article}x` })?.code).toBe('JEV_INPUT_TOO_LONG');
-    expect(JEV_TOO_LONG_MESSAGE).toBe('This article is too long for the AI (limit 400 sentences / about 5 000 words) — pick lines by hand.');
+    expect(JEV_TOO_LONG_MESSAGE).toBe('This article is too long for the AI (limit 1 500 sentences / about 18 000 words) — pick lines by hand.');
   });
 });
 

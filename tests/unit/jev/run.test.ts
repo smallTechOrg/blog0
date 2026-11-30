@@ -169,9 +169,9 @@ describe('runJev', () => {
     expect(llm.requests).toHaveLength(0);
   });
 
-  it('makes no call when the input is too long (> 400 sentences)', async () => {
+  it('makes no call when the input is too long (> 1 500 sentences)', async () => {
     const llm = new StubLlm([]);
-    const res = await runJev(makeInput(makeSentences(401, 5)), { llm, model: MODEL, now: clock() });
+    const res = await runJev(makeInput(makeSentences(1_501, 5)), { llm, model: MODEL, now: clock() });
     expect(!res.ok && res.error.code).toBe('JEV_INPUT_TOO_LONG');
     expect(llm.requests).toHaveLength(0);
   });

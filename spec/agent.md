@@ -130,17 +130,19 @@ computeBounds ──► buildState ──► guardInput ──► planBatches �
    sentences), separated by a blank line, and a line `## <heading>` inserted before the first
    paragraph whose `headingPath` differs from the previous one (last element of the path).
 3. **guardInput** (pure). `N == 0` → `JEV_NO_SENTENCES` ("This article has no sentences of five
-   or more words to choose from."), no call. `N > 400` or `JSON.stringify(state).length >
-   JEV_MAX_STATE_CHARS` (32 000) → `JEV_INPUT_TOO_LONG` ("This article is too long for Jev (limit
-   400 sentences / about 5 000 words) — pick lines by hand."), no call.
+   or more words to choose from."), no call. `N > 1 500` or `JSON.stringify(state).length >
+   JEV_MAX_STATE_CHARS` (120 000) → `JEV_INPUT_TOO_LONG` ("This article is too long for the AI (limit
+   1 500 sentences / about 18 000 words) — pick lines by hand."), no call. (Raised from 400 / 32 000
+   once the provider became the site's own chat model, SMA-44: current chat models take ≥ 128k
+   tokens. A long HTML explainer's text version is often 500+ sentences.)
 4. **planBatches** (`batches.ts`, pure). One question per eligible sentence, id = the sentence's
    `sid`, built from the prompt file (§4): `{ type: 'noul', instructions, criteria: { true, false } }`.
    Greedy in document order: a batch's size = `JSON.stringify({ model, state, questions }).length`;
-   add the next question while the size stays ≤ `JEV_REQUEST_CHAR_BUDGET` (64 000 chars ≈ ≤ 21k
-   tokens at a conservative 3 chars/token, leaving > 10k tokens of the 32k context for overhead and
-   answers); otherwise start a new batch. **Every batch repeats the full state.** Every sid lands
+   add the next question while the size stays ≤ `JEV_REQUEST_CHAR_BUDGET` (165 000 chars ≈ ≤ 55k
+   tokens at a conservative 3 chars/token) and the batch holds fewer than `JEV_MAX_BATCH_QUESTIONS`
+   (200, so each JSON answer stays a few thousand tokens); otherwise start a new batch. **Every batch repeats the full state.** Every sid lands
    in exactly one batch. The budget is injectable (`deps.requestCharBudget`) so tests can force
-   batching. Typical articles (≤ ~100 sentences) are one batch.
+   batching. Typical articles (≤ 200 sentences) are one batch; a 500-sentence explainer is three, sent together.
 5. **callBatches** (`run.ts`). One `LlmClient.decide()` per batch, at most
    `JEV_BATCH_CONCURRENCY` (3) in flight, all under the run deadline (`JEV_DEADLINE_MS` 110 000;
    no batch starts with < 5 000 ms left; each request's timeout = `min(BLOG0_JEV_TIMEOUT_MS,
@@ -278,7 +280,7 @@ lives in `src/server/articles/tldr.ts` (see `spec/architecture.md` §3).
 - Result cached as the TLDR draft/published payload + the generation row in Postgres; readers
   read the payload.
 - One decisions request per click for every normal article (batches only past the 64k-char
-  budget); input bounded (≤ 400 sentences, state ≤ 32k chars); no repair retries.
+  budget); input bounded (≤ 1 500 sentences, state ≤ 120k chars, ≤ 200 sentences a request); no repair retries.
 - Double-click / concurrent protection (`GENERATION_IN_PROGRESS`).
 - Every generation records model, prompt version, input/output tokens, $ cost (`usage.cost`
   summed over batches), requests sent, who, when; the TLDR panel shows the per-generation cost;
@@ -353,7 +355,7 @@ src/server/llm/types.ts        LlmClient (decide), DecisionsRequest, DecisionQue
 src/server/llm/openrouter.ts   OpenRouterDecisionsClient implements LlmClient (fetch, timeout, retries, classify, llm.call logs)
 src/server/llm/index.ts        getLlmClient() singleton + resetLlmClientForTests() + isLlmConfigured() (LLM_NOT_CONFIGURED without a key)
 src/server/llm/key.ts          openRouterKeyStatus(), realKeyRequired(), PENDING_KEY_REASON (unchanged)
-src/server/jev/state.ts        types + constants (JEV_MAX_SENTENCES 400, JEV_MAX_STATE_CHARS 32 000, JEV_REQUEST_CHAR_BUDGET 64 000, JEV_BATCH_CONCURRENCY 3, JEV_DEADLINE_MS 110 000)
+src/server/jev/state.ts        types + constants (JEV_MAX_SENTENCES 1 500, JEV_MAX_STATE_CHARS 120 000, JEV_REQUEST_CHAR_BUDGET 165 000, JEV_MAX_BATCH_QUESTIONS 200, JEV_BATCH_CONCURRENCY 3, JEV_DEADLINE_MS 110 000)
 src/server/jev/bounds.ts       computeBounds (unchanged)
 src/server/jev/build-input.ts  jevInputFromRendered, buildState, guardInput
 src/server/jev/batches.ts      buildQuestion, planBatches
