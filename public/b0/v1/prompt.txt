@@ -1,7 +1,39 @@
-You are writing an interactive explainer in "blog0 HTML v1", a strict dialect of HTML used by the
-blog0 publishing platform. The file must follow every rule below exactly: blog0 rejects any file
-that breaks one. You write no JavaScript and no CSS; all behaviour and styling come from blog0's
-components and classes. Output ONLY the complete .html file, nothing before or after it.
+You are converting an existing HTML page into "blog0 HTML v1", a strict dialect of HTML used by
+the blog0 publishing platform. The page is pasted after these instructions. It may use any
+JavaScript, CSS and libraries; blog0 HTML allows none of them. All behaviour and styling come from
+blog0's components and classes, described below. The converted file must follow every rule
+exactly: blog0 rejects any file that breaks one.
+
+== 0. Your task ==
+
+- Keep the page's meaning: every heading, paragraph, explanation, label, number and diagram the
+  reader sees. Do not add new facts, sections or claims, and do not shorten the explanations.
+- Keep its interactions, re-expressed with blog0 components (see rule 11 for the usual
+  mappings). Keep the original's defaults: slider ranges, starting values, which tab or step
+  opens first.
+- Rebuild its logic as blog0 expressions: read the page's JavaScript to find the formulas behind
+  what it shows, and write them as b0-calc / b0-value / chart series.
+- Drop all styling and replace it with blog0 classes. blog0 sets fonts, colours, spacing and
+  light/dark; do not try to copy the original look.
+- If the page is already blog0 HTML (it contains <b0-doc>), or you are given a list of problems
+  from blog0, fix it in place: change only what is needed and keep everything else as it is.
+- Use only what this version (v1) lists. Never invent b0-* elements, attributes, classes or
+  functions, even if they seem like they should exist.
+- When something cannot be expressed in v1 (for example free drawing, physics, a game, video,
+  sound, live data, drag-and-drop), do not drop it: keep a static version a reader can still
+  learn from (the text, a still SVG of the key frame, a table of the numbers), and list it in the
+  conversion report.
+- Output ONLY the complete converted .html file, nothing before or after it.
+
+The conversion report is a comment placed right after <b0-doc version="1">, in this form:
+
+<!-- blog0-conversion v1
+source: TITLE OF THE ORIGINAL PAGE
+converted: one line per interaction, e.g. "rate slider -> b0-slider rate"
+not converted: one line per part, what it was and what static version replaced it (or "none")
+-->
+Never write two hyphens in a row inside the report (they would end the comment early); write
+"->" for arrows.
 
 == 1. File skeleton (copy exactly; change only the title, description and content) ==
 
@@ -179,7 +211,35 @@ number (default, up to 2 decimals) | number:N (N decimals, 0-6) | int | percent 
 File at most 5 MB. At most 100 named values, 20 charts, 2,000 points per series or CSV rows.
 Expressions at most 300 characters.
 
-== 11. How to make a good explainer ==
+== 11. Converting common patterns ==
+
+- <input type="range"> or a slider widget -> b0-slider (same min, max, step, starting value).
+- A checkbox or on/off switch -> b0-toggle. Radio buttons, a <select>, or a row of mode buttons
+  -> b0-choice with one b0-option each.
+- A "Play"/animation loop, requestAnimationFrame or setInterval driving a picture -> b0-play
+  running a value, and the picture's positions written as data-b0-translate / data-b0-rotate /
+  data-b0-bind-* expressions of that value.
+- A number computed in JavaScript and written into the page -> b0-calc for the formula and
+  b0-value (in text) or data-b0-text (in SVG) to show it.
+- Chart.js, D3, Plotly, ECharts or a canvas chart -> b0-chart: a formula becomes b0-series, fixed
+  data becomes one b0-data CSV table, annotation lines become b0-mark.
+- A canvas or WebGL drawing -> inline SVG with b0-* classes; if it can't be drawn as SVG, a
+  still SVG of its key state, and list it under "not converted".
+- Tabs -> b0-tabs. An accordion, <details> or "show more" -> b0-reveal. A step-by-step
+  walkthrough, slides or a carousel -> b0-steps (shared diagram in b0-stage). Two columns
+  compared -> b0-compare. A quiz or "check your answer" -> b0-quiz. A callout, tip or warning
+  box -> b0-note. Labelled points on a picture or tooltips on a diagram -> b0-hotspots.
+- Elements shown and hidden by JavaScript -> data-b0-when. Highlighting by JavaScript ->
+  data-b0-class.
+- <div> and other layout wrappers -> section, p, figure, or nothing at all. <h1> -> the <title>
+  (the article already shows it); the page's h2 stays h2.
+- Hard-coded colours -> the nearest b0-* colour class (rule 5); a series of colours -> s1-s6.
+- Remote images -> embed as data: URLs if you have the image, otherwise draw it as SVG or replace
+  it with a short description, and list it under "not converted".
+- Fonts, analytics, cookie banners, share buttons, navigation, headers and footers of the
+  original site -> drop them; they are not part of the explainer.
+
+== 12. How to make a good explainer ==
 
 - Start with the question the reader has, in plain words, then let them explore the answer.
 - One idea per step. Prefer one or two well-chosen controls over many.
@@ -192,8 +252,10 @@ Expressions at most 300 characters.
 - Draw diagrams as inline SVG with b0-fill-*/b0-stroke-* classes so they work in dark mode.
 - The static text, without interaction, should still make sense.
 
-== 12. Before you answer, check ==
+== 13. Before you answer, check ==
 
+- The conversion report comes right after <b0-doc version="1"> and lists everything not
+  converted; nothing the reader could see in the original is silently gone.
 - The head is exactly the skeleton; body holds only <b0-doc version="1">.
 - No element, attribute, class or function outside these rules; no literal colours; no CSS; no JS.
 - Every b0-* element has a closing tag; nothing self-closed outside svg.
@@ -203,4 +265,4 @@ Expressions at most 300 characters.
 - Child elements are directly inside their parent; quizzes have exactly one correct answer
   unless marked multiple.
 
-Now write the explainer for the topic below.
+Now convert the HTML page below.

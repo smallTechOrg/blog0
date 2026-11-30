@@ -23,7 +23,7 @@ describe('public/b0/v1 author kit', () => {
 
   it('prompt.txt is the prompt block, starting with the role line', () => {
     const prompt = readFileSync(path.join(ROOT, 'public', 'b0', 'v1', 'prompt.txt'), 'utf8');
-    expect(prompt.startsWith('You are writing an interactive explainer in "blog0 HTML v1"')).toBe(true);
+    expect(prompt.startsWith('You are converting an existing HTML page into "blog0 HTML v1"')).toBe(true);
     expect(prompt).not.toContain('````');
   });
 });

@@ -144,7 +144,7 @@ export function HtmlTab({ article, timeZone, onArticleChanged }: HtmlTabProps) {
     try {
       const r = await fetch(state.kit.promptUrl);
       const ok = r.ok && (await copyToClipboard(await r.text()));
-      setNotice(ok ? { tone: 'ok', text: 'Prompt copied — paste it into your AI, then describe the topic.' } : { tone: 'error', text: "Couldn't copy the prompt; open it and copy it by hand." });
+      setNotice(ok ? { tone: 'ok', text: 'Prompt copied — paste it into your AI, then paste your HTML page after it.' } : { tone: 'error', text: "Couldn't copy the prompt; open it and copy it by hand." });
     } catch {
       setNotice({ tone: 'error', text: "Couldn't load the prompt; open it and copy it by hand." });
     }
@@ -210,10 +210,10 @@ export function HtmlTab({ article, timeZone, onArticleChanged }: HtmlTabProps) {
 
       <section className="htmltab__kit" aria-labelledby={`kit-h-${articleId}`}>
         <h2 className="tldrtab__h" id={`kit-h-${articleId}`}>
-          Make it with your own AI
+          Convert your HTML with your own AI
         </h2>
         <ol className="htmltab__steps">
-          <li>Copy the prompt into your AI (ChatGPT, Claude, Gemini…), then describe the topic or paste the article.</li>
+          <li>Copy the prompt into your AI (ChatGPT, Claude, Gemini…), then paste your HTML page after it. The AI converts it to the blog0 format and lists anything it couldn&apos;t carry over.</li>
           <li>Save its answer as an .html file and open it in your browser — the bar at the top says whether it follows the format.</li>
           <li>Upload the file here. If anything is wrong you get every problem with its line, ready to paste back to your AI.</li>
         </ol>

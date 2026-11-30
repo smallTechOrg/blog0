@@ -66,7 +66,7 @@ export const B0_TOKENS_DARK: Record<string, string> = {
 };
 
 /** Chart series colours s1–s6 (s1 = accent), chosen for contrast on each theme's surface. */
-export const B0_SERIES_LIGHT = ['#C9861E', '#2F7F86', '#5168B0', '#B0533C', '#5F7F2E', '#8A5A9E'];
+export const B0_SERIES_LIGHT = ['#B07418', '#2F7F86', '#5168B0', '#B0533C', '#5F7F2E', '#8A5A9E'];
 export const B0_SERIES_DARK = ['#D9973A', '#5FB3B9', '#8C9EDB', '#DB8268', '#A2BF6E', '#BC8FCF'];
 
 function decls(tokens: Record<string, string>): string {
@@ -168,8 +168,9 @@ ${S} b0-calc{display:none}
 ${S} b0-slider:not(:defined),${S} b0-toggle:not(:defined),${S} b0-play:not(:defined),${S} b0-choice:not(:defined){display:block;font-family:var(--font-head);font-size:.9rem;color:var(--muted);margin:0 0 .8em}
 ${S} b0-step:not(:defined),${S} b0-tab:not(:defined),${S} b0-side:not(:defined){display:block;margin:0 0 1em}
 ${S} b0-step:not(:defined)::before,${S} b0-tab:not(:defined)::before,${S} b0-side:not(:defined)::before{content:attr(label);display:block;font:600 .85rem var(--font-head);color:var(--muted)}
+${S} b0-hotspot:not(:defined)::before{content:attr(label);display:block;font:600 .85rem var(--font-head);color:var(--muted)}
 ${S} b0-reveal:not(:defined)::before{content:attr(label);display:block;font:600 .9rem var(--font-head)}
-${S} b0-chart:not(:defined)::before{content:attr(label);display:block;font:600 .9rem var(--font-head);color:var(--muted);padding:1em;border:1px dashed var(--border);border-radius:8px}
+${S} b0-chart:not(:defined):not(:has(> [data-b0-ssr]))::before{content:attr(label);display:block;font:600 .9rem var(--font-head);color:var(--muted);padding:1em;border:1px dashed var(--border);border-radius:8px}
 ${S} b0-chart > b0-series,${S} b0-chart > b0-data,${S} b0-chart > b0-mark{display:none}
 ${S} b0-option:not(:defined){display:inline-block;margin-right:.6em}
 
@@ -245,6 +246,8 @@ ${S} b0-chart{display:block;margin:0 0 1.4em;position:relative}
 ${S} .b0-chart__title{font:600 .95rem var(--font-head);margin:0 0 .3em}
 ${S} .b0-chart__legend{display:flex;flex-wrap:wrap;gap:.3em 1em;font:500 .8rem var(--font-head);color:var(--muted);margin:0 0 .3em}
 ${S} .b0-chart__key{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:.4em;vertical-align:middle}
+${S} .b0-chart__box{display:block;position:relative}
+${[1, 2, 3, 4, 5, 6].map((n) => `${S} .b0-key-s${n}{background:var(--b0-s${n})}`).join('\n')}
 ${S} .b0-chart__svg{width:100%;height:auto;overflow:visible;touch-action:pan-y}
 ${S} .b0-chart__svg text{font-family:var(--font-mono);font-size:11px;fill:var(--muted)}
 ${S} .b0-chart__svg .b0-axis-title{font-family:var(--font-head);font-size:12px;fill:var(--muted)}

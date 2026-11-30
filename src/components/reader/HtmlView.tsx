@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 import { mountB0 } from '@/lib/b0html/runtime/mount';
+import { B0_COMPONENT_CSS } from '@/lib/b0html/runtime/styles';
 
 /* SMA-91 HTML mode: the article's interactive explainer, inline in the page (spec/capabilities/
    html-mode.md). `content` is blog0 HTML rebuilt from the validated upload with the initial values
@@ -25,15 +26,20 @@ export function HtmlView({ content, theme, contained, className }: HtmlViewProps
     if (!el) return;
     return mountB0(el);
   }, [content]);
+  // The component styles come with the server HTML (same id the runtime looks for), so the page is
+  // styled at first paint and for readers without JavaScript, not only after the runtime loads.
   return (
-    <div
-      ref={root}
-      key={content}
-      className={'b0doc' + (className ? ' ' + className : '')}
-      data-b0-version="1"
-      data-b0-theme={theme}
-      data-b0-contained={contained ? '' : undefined}
-      dangerouslySetInnerHTML={{ __html: content }}
-    />
+    <>
+      <style id="b0html-css" dangerouslySetInnerHTML={{ __html: B0_COMPONENT_CSS }} />
+      <div
+        ref={root}
+        key={content}
+        className={'b0doc' + (className ? ' ' + className : '')}
+        data-b0-version="1"
+        data-b0-theme={theme}
+        data-b0-contained={contained ? '' : undefined}
+        dangerouslySetInnerHTML={{ __html: content }}
+      />
+    </>
   );
 }

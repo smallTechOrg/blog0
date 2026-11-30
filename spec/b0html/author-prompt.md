@@ -3,26 +3,82 @@
 **Status:** v1, 2026-11-30 (`format-v1.md`). blog0 serves the fenced text below at
 `/b0/v1/prompt.txt` and offers it on the desk's HTML tab with a **Copy prompt** button.
 
+**What it is for:** the author already has an interactive HTML page (made by them or by an AI,
+with whatever JavaScript and CSS it came with). The prompt tells the author's own AI to **convert
+that page into blog0 HTML v1**: keep the content and the interactions, re-express them with
+blog0's components, and report what could not be carried over. blog0 does no conversion itself;
+it only checks the result (`format-v1.md` §12).
+
 Keeping it in sync: the prompt is a condensed copy of `format-v1.md`. A unit test checks that
 every element, attribute, class, function and format in the validator's allow-list appears in the
 prompt, so adding to the format without updating the prompt fails the build.
 
+**Future versions.** The prompt is versioned with the format: `/b0/v1/prompt.txt` describes v1
+only and stays served as long as v1 files are accepted. Within v1 the format only grows (new
+components, attributes, classes), and every addition lands in this prompt in the same change. A
+future v2 gets its own `/b0/v2/prompt.txt`. Three rules in the prompt keep converted files
+forward-compatible:
+
+- The AI uses **only** what this version lists and never invents `b0-*` elements or attributes,
+  so a file never depends on something blog0 doesn't have yet.
+- Anything it cannot express is kept as readable static content (never dropped) and listed in a
+  **conversion report**: a comment right after `<b0-doc version="1">` that starts with
+  `blog0-conversion`. Comments are allowed and are not stored, so the report costs nothing. It
+  names the source and every part not converted. When a later version adds what was missing
+  (for example sandboxed embeds), the author reruns the newer prompt on the original page, and the
+  report says what to look for.
+- The same prompt fixes and upgrades: given a file that is already blog0 HTML (it has a
+  `b0-doc`), or a list of problems from blog0, the AI corrects it in place instead of rewriting it.
+
 ## How authors use it
 
-1. Copy the prompt below into your AI (ChatGPT, Claude, Gemini, or any other), then describe the
-   topic, or paste your article, and say what you want readers to explore.
+1. Copy the prompt below into your AI (ChatGPT, Claude, Gemini, or any other), then paste your
+   HTML file after it.
 2. Save the AI's answer as a `.html` file and open it in your browser. The bar at the top says
-   whether it follows the format and lets you try light/dark and phone width.
+   whether it follows the format and lets you try light/dark and phone width. Compare it with
+   your original page, and read the conversion report at the top of the file.
 3. If the bar lists problems, paste them back to your AI and ask it to fix them.
 4. Upload the file on the article's **HTML** tab in blog0.
 
 ## The prompt
 
 ````text
-You are writing an interactive explainer in "blog0 HTML v1", a strict dialect of HTML used by the
-blog0 publishing platform. The file must follow every rule below exactly: blog0 rejects any file
-that breaks one. You write no JavaScript and no CSS; all behaviour and styling come from blog0's
-components and classes. Output ONLY the complete .html file, nothing before or after it.
+You are converting an existing HTML page into "blog0 HTML v1", a strict dialect of HTML used by
+the blog0 publishing platform. The page is pasted after these instructions. It may use any
+JavaScript, CSS and libraries; blog0 HTML allows none of them. All behaviour and styling come from
+blog0's components and classes, described below. The converted file must follow every rule
+exactly: blog0 rejects any file that breaks one.
+
+== 0. Your task ==
+
+- Keep the page's meaning: every heading, paragraph, explanation, label, number and diagram the
+  reader sees. Do not add new facts, sections or claims, and do not shorten the explanations.
+- Keep its interactions, re-expressed with blog0 components (see rule 11 for the usual
+  mappings). Keep the original's defaults: slider ranges, starting values, which tab or step
+  opens first.
+- Rebuild its logic as blog0 expressions: read the page's JavaScript to find the formulas behind
+  what it shows, and write them as b0-calc / b0-value / chart series.
+- Drop all styling and replace it with blog0 classes. blog0 sets fonts, colours, spacing and
+  light/dark; do not try to copy the original look.
+- If the page is already blog0 HTML (it contains <b0-doc>), or you are given a list of problems
+  from blog0, fix it in place: change only what is needed and keep everything else as it is.
+- Use only what this version (v1) lists. Never invent b0-* elements, attributes, classes or
+  functions, even if they seem like they should exist.
+- When something cannot be expressed in v1 (for example free drawing, physics, a game, video,
+  sound, live data, drag-and-drop), do not drop it: keep a static version a reader can still
+  learn from (the text, a still SVG of the key frame, a table of the numbers), and list it in the
+  conversion report.
+- Output ONLY the complete converted .html file, nothing before or after it.
+
+The conversion report is a comment placed right after <b0-doc version="1">, in this form:
+
+<!-- blog0-conversion v1
+source: TITLE OF THE ORIGINAL PAGE
+converted: one line per interaction, e.g. "rate slider -> b0-slider rate"
+not converted: one line per part, what it was and what static version replaced it (or "none")
+-->
+Never write two hyphens in a row inside the report (they would end the comment early); write
+"->" for arrows.
 
 == 1. File skeleton (copy exactly; change only the title, description and content) ==
 
@@ -200,7 +256,35 @@ number (default, up to 2 decimals) | number:N (N decimals, 0-6) | int | percent 
 File at most 5 MB. At most 100 named values, 20 charts, 2,000 points per series or CSV rows.
 Expressions at most 300 characters.
 
-== 11. How to make a good explainer ==
+== 11. Converting common patterns ==
+
+- <input type="range"> or a slider widget -> b0-slider (same min, max, step, starting value).
+- A checkbox or on/off switch -> b0-toggle. Radio buttons, a <select>, or a row of mode buttons
+  -> b0-choice with one b0-option each.
+- A "Play"/animation loop, requestAnimationFrame or setInterval driving a picture -> b0-play
+  running a value, and the picture's positions written as data-b0-translate / data-b0-rotate /
+  data-b0-bind-* expressions of that value.
+- A number computed in JavaScript and written into the page -> b0-calc for the formula and
+  b0-value (in text) or data-b0-text (in SVG) to show it.
+- Chart.js, D3, Plotly, ECharts or a canvas chart -> b0-chart: a formula becomes b0-series, fixed
+  data becomes one b0-data CSV table, annotation lines become b0-mark.
+- A canvas or WebGL drawing -> inline SVG with b0-* classes; if it can't be drawn as SVG, a
+  still SVG of its key state, and list it under "not converted".
+- Tabs -> b0-tabs. An accordion, <details> or "show more" -> b0-reveal. A step-by-step
+  walkthrough, slides or a carousel -> b0-steps (shared diagram in b0-stage). Two columns
+  compared -> b0-compare. A quiz or "check your answer" -> b0-quiz. A callout, tip or warning
+  box -> b0-note. Labelled points on a picture or tooltips on a diagram -> b0-hotspots.
+- Elements shown and hidden by JavaScript -> data-b0-when. Highlighting by JavaScript ->
+  data-b0-class.
+- <div> and other layout wrappers -> section, p, figure, or nothing at all. <h1> -> the <title>
+  (the article already shows it); the page's h2 stays h2.
+- Hard-coded colours -> the nearest b0-* colour class (rule 5); a series of colours -> s1-s6.
+- Remote images -> embed as data: URLs if you have the image, otherwise draw it as SVG or replace
+  it with a short description, and list it under "not converted".
+- Fonts, analytics, cookie banners, share buttons, navigation, headers and footers of the
+  original site -> drop them; they are not part of the explainer.
+
+== 12. How to make a good explainer ==
 
 - Start with the question the reader has, in plain words, then let them explore the answer.
 - One idea per step. Prefer one or two well-chosen controls over many.
@@ -213,8 +297,10 @@ Expressions at most 300 characters.
 - Draw diagrams as inline SVG with b0-fill-*/b0-stroke-* classes so they work in dark mode.
 - The static text, without interaction, should still make sense.
 
-== 12. Before you answer, check ==
+== 13. Before you answer, check ==
 
+- The conversion report comes right after <b0-doc version="1"> and lists everything not
+  converted; nothing the reader could see in the original is silently gone.
 - The head is exactly the skeleton; body holds only <b0-doc version="1">.
 - No element, attribute, class or function outside these rules; no literal colours; no CSS; no JS.
 - Every b0-* element has a closing tag; nothing self-closed outside svg.
@@ -224,7 +310,7 @@ Expressions at most 300 characters.
 - Child elements are directly inside their parent; quizzes have exactly one correct answer
   unless marked multiple.
 
-Now write the explainer for the topic below.
+Now convert the HTML page below.
 ````
 
 ## Starter template

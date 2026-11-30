@@ -28,6 +28,13 @@ describe('valid documents', () => {
     expect(check(file('<p>Hello</p>')).issues).toEqual([]);
   });
 
+  it('accepts the conversion report comment (author-prompt.md rule 0) and never stores it', () => {
+    const report = '<!-- blog0-conversion v1\nsource: Old page\nconverted: rate slider -> b0-slider rate\nnot converted: canvas game -> still SVG of the start\n-->';
+    const r = check(file(`${report}\n<p>Hello</p>`));
+    expect(r.issues).toEqual([]);
+    expect(serializeChildren(r.doc!)).not.toContain('blog0-conversion');
+  });
+
   it('reports line numbers from the source', () => {
     const r = check(file('<p>ok</p>\n<p onclick="x()">bad</p>'));
     const issue = r.issues.find((i) => i.code === 'B0_ATTRIBUTE_NOT_ALLOWED')!;

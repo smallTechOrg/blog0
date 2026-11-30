@@ -95,6 +95,8 @@ export function mountB0(root: HTMLElement): () => void {
   // Rendered by us before → restore the authored content; new content (e.g. React replaced it) → remember it.
   if (hasSentinel(root) && PRISTINE.has(root)) root.innerHTML = PRISTINE.get(root)!;
   else PRISTINE.set(root, root.innerHTML);
+  // The snapshot's static charts are replaced by live ones (and are not part of the content model).
+  for (const n of Array.from(root.querySelectorAll('[data-b0-ssr]'))) n.remove();
   ensureB0Styles(root.ownerDocument);
   defineB0Elements();
 

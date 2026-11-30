@@ -457,8 +457,10 @@ theme (including live OS theme changes). The page loads blog0's own copy of the 
 server evaluates every expression at the initial values and writes the results into the HTML
 (`b0-value` text, `data-b0-text`, hidden `data-b0-when`, bound attributes and classes, controls as
 "label: value" text), so readers without JavaScript, and search engines, see a correct static
-snapshot; steps, tabs and reveals show all their parts, and charts show their label until the
-runtime draws them (the runtime also adds each chart's screen-reader data table).
+snapshot; steps, tabs and reveals show all their parts. Charts are drawn by the server too, at
+the initial values, with the same drawing code the runtime uses (svg, legend, screen-reader data
+table, marked `data-b0-ssr`); the runtime replaces them with live charts. The component stylesheet
+is part of the server HTML, so the page is styled before and without the runtime.
 
 **Standalone (the author's browser).** Opening the file loads the runtime from the URL in its
 head. The runtime injects the blog0 stylesheet (both themes; follows the OS), runs the same
