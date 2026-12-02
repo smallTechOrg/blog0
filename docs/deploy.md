@@ -33,16 +33,14 @@ makes the server log one aggregated error and exit 1 before serving.
 |---|---|---|---|---|
 | `BLOG0_DATABASE_URL` | **required** | **required** | yes (holds the DB password) | `postgres://user:pass@host:5432/blog0` — Postgres 18; `pglite://` is unsupported in the container |
 | `BLOG0_SESSION_SECRET` | **required** | optional | **yes** | ≥ 32 chars: `openssl rand -base64 48`. See [Rotating `BLOG0_SESSION_SECRET`](#rotating-blog0_session_secret) |
-| `BLOG0_OPENROUTER_API_KEY` | **required** | — | **yes** | a real key for Jev (TLDR Generate); boot rejects only `replace-with-…`; check with `pnpm check:openrouter` |
+| `BLOG0_LLM_API_KEY` | optional | — | **yes** | the router0 key. Absent or a placeholder → AI features (TLDR Generate, the writing assistant) are off; the site still boots. Check with `pnpm check:llm` or Admin → Site → AI provider → Test |
+| `BLOG0_LLM_BASE_URL` / `BLOG0_LLM_MODEL` | optional | — | no | router0 (OpenAI-compatible), default `https://api.router0.smalltech.in/v1` / `claude-haiku-4-5` |
 | `BLOG0_PUBLIC_BASE_URL` | required in practice | — | no | the public **https** origin, e.g. `https://blog.example.com` — links, OG tags, CSRF origin check; https ⇒ `Secure` session cookie + HSTS + `upgrade-insecure-requests` |
 | `BLOG0_TRUSTED_PROXY_HOPS` | required behind a proxy | — | no | number of proxies appending to `X-Forwarded-For` (see [Reverse proxy](#reverse-proxy)); default `0` |
 | `BLOG0_SITE_SLUG` | optional | optional (same value) | no | which `site` row this deployment serves; default `blog0` |
 | `BLOG0_ADMIN_EMAIL` / `BLOG0_ADMIN_PASSWORD` / `BLOG0_ADMIN_NAME` | — | first deploy only | password: **yes** | creates the first admin; password ≥ 12 chars; remove after the first release |
 | `BLOG0_SHUTDOWN_TIMEOUT_MS` | optional | — | no | drain deadline after SIGTERM (1000–120000, default 8000) |
 | `BLOG0_RATE_LIMIT_STORE` | optional | — | no | `auto` (default: counted in Postgres — survives restarts, shared by instances) \| `db` \| `memory` |
-| `BLOG0_OPENROUTER_BASE_URL` | optional | — | no | default `https://openrouter.ai/api/v1` (only `pnpm check:openrouter` uses it) |
-| `BLOG0_OPENROUTER_DECISIONS_URL` | optional | — | no | the Jev endpoint; default `https://openrouter.ai/api/alpha/decisions` |
-| `BLOG0_JEV_MODEL` / `BLOG0_JEV_TIMEOUT_MS` | optional | — | no | Jev = the decisions model, default `typesafe/jev-1.13` (no fallback) / `45000` per request |
 | `BLOG0_MAX_AUDIO_MB` / `BLOG0_MAX_AUDIO_MINUTES` / `BLOG0_MAX_IMAGE_MB` | optional | — | no | upload limits, default `50` / `30` / `8` |
 | `BLOG0_LOG_LEVEL` | optional | — | no | `debug` \| `info` (default) \| `warn` \| `error` |
 | `BLOG0_LOG_FILE` | optional | — | no | also append JSON log lines to this path (stdout always gets them) |
@@ -108,7 +106,7 @@ Not read by the web server: `BLOG0_TEST_DATABASE_URL`, `BLOG0_PORT`, `BLOG0_DIST
      blog0:<version>
    ```
 
-   `blog0.env` holds `BLOG0_DATABASE_URL`, `BLOG0_SESSION_SECRET`, `BLOG0_OPENROUTER_API_KEY`,
+   `blog0.env` holds `BLOG0_DATABASE_URL`, `BLOG0_SESSION_SECRET`, `BLOG0_LLM_API_KEY` (router0),
    `BLOG0_PUBLIC_BASE_URL=https://…`, `BLOG0_TRUSTED_PROXY_HOPS=1` (one `KEY=value` per line,
    unquoted, mode 0600). Without the volume every upload is lost when the container is replaced.
    A bind mount works too (`-v /srv/blog0/storage:/data/storage`); on Linux make it writable by
@@ -521,7 +519,7 @@ Listmonk pinned to `listmonk/listmonk:v5.1.0`, blog0 reaching it on the private 
   when it is due (sends it only with auto-send on), and prunes IPs older than 12 months. blog0 has
   no in-process timer — schedule it. It runs from the ops checkout (the image does not carry the
   script), with a `.env` holding the **same values as the web server** (it validates the whole
-  config: `BLOG0_DATABASE_URL`, `BLOG0_SESSION_SECRET`, `BLOG0_OPENROUTER_API_KEY`,
+  config: `BLOG0_DATABASE_URL`, `BLOG0_SESSION_SECRET`, `BLOG0_LLM_API_KEY`,
   `BLOG0_PUBLIC_BASE_URL`, `BLOG0_SITE_SLUG`, `BLOG0_NEWSLETTER_SENDER`, `BLOG0_LISTMONK_*` with a
   URL reachable from that host), mode 0600, and the checkout at the deployed version:
 

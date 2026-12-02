@@ -564,7 +564,7 @@ created `draft` and move on by themselves only when `site.newsletter_auto_send` 
   first); one revision each; no TLDR, no audio. Idempotent by slug (existing slugs are left
   untouched). Prints `5 posts: N created`.
 - `pnpm seed:tldr`: for every seeded slug whose `article_format(kind='tldr')` has no
-  `published_payload`: with a real OpenRouter key, run the normal Generate path once (an
+  `published_payload`: with a real router0 key, run the normal Generate path once (an
   `ai_generation` row with `requested_by` = the seeding admin, cost recorded) and publish the
   draft deck (`published_payload` = draft, `published_revision_id` = the article's published
   revision); without a real key, build the deck from the committed fixture

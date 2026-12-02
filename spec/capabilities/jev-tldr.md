@@ -29,7 +29,7 @@ then reviews (sentences sorted by relevance), edits and publishes.
 ## External Calls
 | System | Operation | On Failure |
 |---|---|---|
-| OpenRouter decisions endpoint (model from `BLOG0_JEV_MODEL`, default `typesafe/jev-1.13`) | one decisions request per click (one yes/no relevance question per sentence; split into batches only when the request would exceed the model's context) | generation recorded as failed; writer sees a specific message and can retry or hand-pick; existing deck untouched |
+| router0 chat completions (OpenAI-compatible; model from `BLOG0_LLM_MODEL`, default `claude-haiku-4-5`) | one decisions request per click (one yes/no relevance question per sentence; split into batches only when the request would exceed the model's context) | generation recorded as failed; writer sees a specific message and can retry or hand-pick; existing deck untouched |
 | Database | read revision, write generation + draft deck | 500 INTERNAL with retry |
 
 ## Business Rules

@@ -35,7 +35,7 @@ link previews — pre-filled with the five smallTech articles.
 | System | Operation | On Failure |
 |---|---|---|
 | Database | read published content and site | error page in site chrome |
-| OpenRouter (only inside `pnpm seed:tldr`, with a real key, ≈5 calls once) | Jev generation per seeded post | that post is skipped with a warning; the run continues; re-run later |
+| router0 (only inside `pnpm seed:tldr`, with a real key, ≈5 calls once) | Jev generation per seeded post | that post is skipped with a warning; the run continues; re-run later |
 
 ## Business Rules
 - Featured = published articles flagged featured, ordered by rank (then newest), max 4; Latest =
