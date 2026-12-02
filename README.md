@@ -2,8 +2,8 @@
 
 blog0 is smallTech's official blog on all things AI — an AI-native, multi-format publishing
 platform (public wordmark **blog0**). Writers author Markdown; readers take each article in as
-**Read**, **TLDR** (a verbatim slide deck of the article's most relevant sentences, ranked by
-Jev — the OpenRouter decisions model `typesafe/jev-1.13`) or **Listen**.
+**Read**, **TLDR** (a verbatim slide deck of the article's most relevant sentences, ranked by an
+LLM through router0, our OpenAI-compatible gateway) or **Listen**.
 
 Specs live in [`spec/`](spec/) (start with [`spec/roadmap.md`](spec/roadmap.md)).
 
@@ -58,7 +58,7 @@ pnpm install && pnpm dev:design      # → http://localhost:3410
 3. seeds the site, the **designer admin** `designer@blog0.local` with a generated password —
    printed **once** on the first run and kept in `var/designer-admin.txt` (mode 0600) — and the
    5 design articles; then their TLDR decks (`pnpm seed:tldr`: the committed fixture when there
-   is no OpenRouter key, 0 calls); then **one sample Listen recording**
+   is no LLM key, 0 calls); then **one sample Listen recording**
    (`tests/fixtures/audio/sample.mp3`, 21 s) published on *Humans are Software* with estimated
    timing, stored in `var/storage` (designer mode only — never in the Postgres seeds);
 4. closes PGlite and starts the hot-reload dev server (`scripts/serve.mjs dev`, Turbopack) on
@@ -82,13 +82,13 @@ Edit any component under `src/` and the browser updates in place.
 - **Re-running is safe:** the second run prints `5 posts: 0 created`, `decks: 0 seeded (0 calls)`,
   `listen: humans-are-software already has a recording` and no new password (a recording you
   removed in the admin is not re-added).
-- **AI is off until you set a provider:** the TLDR tab shows "No AI provider set up" and
-  **Generate** is disabled (the API answers `503 LLM_NOT_CONFIGURED`). Add any OpenAI-compatible
-  endpoint, model and API key in **Admin → Site → AI provider** and press **Test**.
+- **AI is off without a router0 key:** the TLDR tab shows "No AI provider set up" and
+  **Generate** is disabled (the API answers `503 LLM_NOT_CONFIGURED`). Put a router0 key in `.env`
+  as `BLOG0_LLM_API_KEY`, restart, and press **Test** in **Admin → Site → AI provider**.
 - **Session secret:** generated once into `var/pglite-session-secret` (mode 0600) unless
   `BLOG0_SESSION_SECRET` is set.
 - **Blank a value from `.env` for one run:** set it empty in the shell, e.g.
-  `BLOG0_OPENROUTER_API_KEY= pnpm dev:design` (an empty value counts as absent; `.env` never
+  `BLOG0_LLM_API_KEY= pnpm dev:design` (an empty value counts as absent; `.env` never
   overrides a variable that is already set).
 - **Rotate the designer password:** `pnpm dev:design --reset-designer-password`.
 - **Start over:** stop the server, then `rm -rf var/pglite var/storage var/pglite-session-secret var/designer-admin.txt`.
@@ -110,7 +110,7 @@ run via the `running` generation row).
 Status: **Frozen — development complete** (Scaffold, Phases 1–3, 5, 7, 8). Unbuilt items:
 [`spec/roadmap.md`](spec/roadmap.md) → Frozen — not scheduled. An admin signs in at
 `/admin/login`, writes a Markdown article with images, generates a TLDR deck with Jev (one real
-OpenRouter call, only on an explicit click), edits it, uploads a Listen recording, and publishes;
+router0 call, only on an explicit click), edits it, uploads a Listen recording, and publishes;
 readers open the article in Read, TLDR or Listen mode at `/p/<slug>`. Listen and images are real;
 the only stub is the editor's **History** tab, clearly labelled as not built yet. Readers can
 subscribe to the newsletter from the footer (double opt-in); admins manage subscribers and issues
@@ -139,14 +139,15 @@ Every command below runs from the repo root: `cd /Users/sai/Workspace/Code/blog0
    ```
 
    Required: `BLOG0_DATABASE_URL`, `BLOG0_TEST_DATABASE_URL`, `BLOG0_SESSION_SECRET` (generate
-   with `openssl rand -base64 48`). The AI provider is not an env setting: set it in
-   **Admin → Site → AI provider** once the site runs (SMA-44). `BLOG0_OPENROUTER_API_KEY` is only
-   for the real-key tests and `pnpm eval:jev`. For seeding the first admin also `BLOG0_ADMIN_EMAIL`,
+   with `openssl rand -base64 48`). AI goes through router0, our OpenAI-compatible gateway:
+   `BLOG0_LLM_API_KEY` (a router0 key; without one AI features are off), `BLOG0_LLM_BASE_URL` and
+   `BLOG0_LLM_MODEL` (defaults: router0, `claude-haiku-4-5`). The real-key tests and `pnpm eval:jev`
+   use the same values. For seeding the first admin also `BLOG0_ADMIN_EMAIL`,
    `BLOG0_ADMIN_PASSWORD` (≥ 12 characters) and optionally `BLOG0_ADMIN_NAME` (see step 7).
    `.env` is gitignored — never commit it. Every variable is listed in the
    [table below](#environment-variables).
 
-   No OpenRouter key for the tests? Leave `BLOG0_OPENROUTER_API_KEY=pending-placeholder`: real-key
+   No router0 key? Leave `BLOG0_LLM_API_KEY=pending-placeholder`: AI stays off and real-key
    tests report `PENDING KEY` (see [Tests](#tests)).
 
    Verify: `test -f .env && echo ".env present"`
@@ -188,14 +189,14 @@ Every command below runs from the repo root: `cd /Users/sai/Workspace/Code/blog0
    # blog0_dev @ PostgreSQL 18.1 — 9 applied (latest 0008_ai_assistant_prompt), 0 pending: OK
    ```
 
-6. **(Optional) prove the tests' AI key** with one tiny real chat call (prints only
-   booleans/numbers, never the key; exit 1 on any failure). The site's own provider is set later
-   in **Admin → Site → AI provider**, where **Test** does the same check:
+6. **(Optional) prove the router0 key** with one tiny real chat call (prints only
+   booleans/numbers, never the key; exit 1 on any failure). On a running site,
+   **Admin → Site → AI provider → Test** does the same check:
 
    ```bash
-   pnpm check:openrouter
+   pnpm check:llm
    # key present: true
-   # endpoint: openrouter.ai · model: openai/gpt-4.1-mini
+   # endpoint: api.router0.smalltech.in · model: claude-haiku-4-5
    # model answered: true (812 ms)
    # json reply ok: true
    ```
@@ -230,7 +231,7 @@ Every command below runs from the repo root: `cd /Users/sai/Workspace/Code/blog0
    # decks: N seeded (N calls, $…)
    ```
 
-   With a real OpenRouter key `pnpm seed:tldr` makes one real Jev call per post that has no
+   With a real router0 key `pnpm seed:tldr` makes one real Jev call per post that has no
    deck; without one it publishes the committed fixture decks (0 calls).
    `pnpm seed:tldr -- --write-fixture` (real key) also refreshes the committed fixture
    (`src/server/seed/decks/<slug>.json`) from the published Jev decks.
@@ -307,15 +308,15 @@ All tests run against real PostgreSQL. Integration and E2E tests use the dedicat
 migrates automatically; they refuse to run if it equals `BLOG0_DATABASE_URL`.
 
 **Real-key tests and the PENDING KEY rule.** Tests that call the LLM
-(`tests/integration/jev-openrouter.test.ts`, the Generate step of
+(`tests/integration/jev-live.test.ts`, the Generate step of
 `tests/integration/tldr-flow.test.ts`, the real-key seed suite of `tests/integration/seed-tldr.test.ts`,
 the Generate-on-PGlite test of `tests/integration/designer-mode.test.ts`, the Generate step of the E2E
-golden path, and `pnpm eval:jev`) use the real OpenRouter key from `.env` — never a stub. When
-`BLOG0_OPENROUTER_API_KEY` is empty or a placeholder (`pending-placeholder`, `replace-with-…`):
+golden path, and `pnpm eval:jev`) use the real router0 key from `.env` — never a stub. When
+`BLOG0_LLM_API_KEY` is empty or a placeholder (`pending-placeholder`, `replace-with-…`):
 
 - they **fail** when `BLOG0_REQUIRE_REAL_KEY=1`, or when it is unset and `CI=true` (e.g.
   `CI=true pnpm test:integration`) — a required run must end with 0 skips;
-- otherwise (locally) they **skip** with a visible `PENDING KEY: BLOG0_OPENROUTER_API_KEY not set`
+- otherwise (locally) they **skip** with a visible `PENDING KEY: BLOG0_LLM_API_KEY not set`
   reason — a run with such skips is "pending key", not a pass.
 
 With a real key present, a rejected key (401/403) or any provider error is always a failure.
@@ -380,7 +381,7 @@ pnpm test:container
 ```
 
 Exit 0 = PASS; exit 3 = `PENDING DOCKER` (no Docker daemon — not a pass); anything else = FAIL.
-The container gets a fresh random session secret and the OpenRouter key from `.env` when it is
+The container gets a fresh random session secret and the router0 key from `.env` when it is
 real (then the Jev Generate step runs for real); otherwise `pending-placeholder`, and that step
 reports `PENDING KEY`. The image is rebuilt only when a build-context file is newer than it
 (`BLOG0_CONTAINER_BUILD=always|never` overrides).
@@ -520,9 +521,10 @@ refuses to start and lists every problem when a required value is missing or inv
 | `BLOG0_SITE_SLUG` | no | `blog0` | which `site` row this process serves |
 | `BLOG0_TRUSTED_PROXY_HOPS` | no | `0` | reverse proxies in front of the app that append to `X-Forwarded-For` (the sign-in hard caps and the newsletter per-IP cap key on the Nth-from-right entry); `0` = no proxy, forwarded headers ignored, those per-IP caps skipped (sign-in is then protected by the progressive per-email delay alone — never a lockout) |
 | `BLOG0_SESSION_SECRET` | yes on postgres | pglite: generated | ≥ 32 chars (`openssl rand -base64 48`); on `pglite://` an absent value is generated once into `var/pglite-session-secret` (0600) |
-| `BLOG0_OPENROUTER_API_KEY` | no | — | tests/scripts only (SMA-44): the real-key tests, `pnpm eval:jev` and `pnpm check:openrouter`; a placeholder → real-key tests report PENDING KEY. The app's AI provider is set in Admin → Site → AI provider |
-| `BLOG0_EVAL_AI_BASE_URL` | no | `https://openrouter.ai/api/v1` | tests/scripts only: the OpenAI-compatible endpoint they use |
-| `BLOG0_EVAL_AI_MODEL` | no | `openai/gpt-4.1-mini` | tests/scripts only: the chat model they use |
+| `BLOG0_LLM_API_KEY` | no | — | the router0 key (secret). Absent or placeholder → AI features are off (`LLM_NOT_CONFIGURED`), the site still boots; real-key tests report PENDING KEY. Production: the Secret Manager secret `blog0-router0-api-key`, loaded on the VM at deploy |
+| `BLOG0_LLM_BASE_URL` | no | `https://api.router0.smalltech.in/v1` | router0, OpenAI-compatible (`POST {base}/chat/completions`) |
+| `BLOG0_LLM_MODEL` | no | `claude-haiku-4-5` | the model on router0 for TLDR ranking and the writing assistant |
+| `BLOG0_AI_SITE_PROVIDER` | no | — | tests/dev only: `1` → AI uses the provider saved in Admin → Site → AI provider (any OpenAI-compatible endpoint, e.g. a local stub) instead of router0; the integration and E2E suites set it. Never in production |
 | `BLOG0_LOG_LEVEL` | no | `info` | `debug` \| `info` \| `warn` \| `error` |
 | `BLOG0_LOG_FILE` | no | — | append JSON lines here too (E2E sets it) |
 | `BLOG0_ADMIN_EMAIL` / `BLOG0_ADMIN_PASSWORD` / `BLOG0_ADMIN_NAME` | seed + E2E | name `Sai Krishna V` | first admin for `pnpm db:seed`; password ≥ 12; local dev may export them from gitignored `var/dev-admin.env` |
@@ -533,7 +535,7 @@ refuses to start and lists every problem when a required value is missing or inv
 | `BLOG0_E2E_BASE_URL` | no | — | point Playwright at an already-running server |
 | `BLOG0_E2E_LOG_FILE` | no | — | with `BLOG0_E2E_BASE_URL`: host path of that server's JSON log (`pnpm test:container` sets it); unset → the log-asserting E2E tests skip |
 | `BLOG0_CONTAINER_BUILD` | no | `auto` | `pnpm test:container` only: `auto` rebuilds the image only when a build-context file is newer than it; `always` rebuilds; `never` reuses `blog0:local` (fails if it does not exist) |
-| `BLOG0_REQUIRE_REAL_KEY` | no | — | `1` → a missing/placeholder OpenRouter key fails the real-key tests; `0` → PENDING KEY skip; unset → `CI` decides |
+| `BLOG0_REQUIRE_REAL_KEY` | no | — | `1` → a missing/placeholder router0 key fails the real-key tests; `0` → PENDING KEY skip; unset → `CI` decides |
 | `BLOG0_RATE_LIMIT_STORE` | no | `auto` | sign-in/newsletter throttle store: `auto` (Postgres on `postgres://`, memory on `pglite://`) \| `db` \| `memory` |
 | `BLOG0_SHUTDOWN_TIMEOUT_MS` | no | `8000` | drain deadline after SIGTERM/SIGINT (1000–120000) |
 | `BLOG0_SMTP_HOST` | no | — | SMTP relay for confirmation + test emails; unset/empty → the recording **stub** (confirm links in the server log) |

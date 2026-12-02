@@ -1,7 +1,7 @@
 // Designer mode (spec/architecture.md §11, capability designer-mode) on a real embedded
 // PGlite (`pglite://memory`): the SAME migrations and seeds as Postgres, the generated designer
 // admin + session secret, health reporting `dbEngine: 'pglite'`, Jev refusing with
-// LLM_NOT_CONFIGURED when no key is set, and — with the real OpenRouter key — one real Generate
+// LLM_NOT_CONFIGURED when no key is set, and — with the real router0 key — one real Generate
 // plus the save/publish/update transactions completing on PGlite (spike quirk 1: an outer-`db`
 // query inside a transaction deadlocks there, so this suite would hang on such a bug).
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ import { DesignerSecretError, ensureDesignerSessionSecret } from '@/server/desig
 import { designerAdminFileFor, formatSampleListenSummary, SAMPLE_LISTEN_SLUG, seedSampleListen } from '@/server/designer/setup';
 import { readListenPayload } from '@/server/formats/payload';
 import { ApiError } from '@/server/http/api';
-import { openRouterKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '@/server/llm/key';
+import { llmKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '@/server/llm/key';
 import { resetLoggerForTests } from '@/server/log';
 import { seedPosts } from '@/server/seed/seed-posts';
 import { seedSite } from '@/server/seed/site';
@@ -39,17 +39,17 @@ import { clearAiProvider, useEvalAiProvider } from '../helpers/ai';
 
 const ORIGIN = 'http://localhost:3410';
 const routeCtx = { params: Promise.resolve({}) };
-const SAVED_ENV = ['BLOG0_DATABASE_URL', 'BLOG0_OPENROUTER_API_KEY', 'BLOG0_STORAGE_DIR'] as const;
+const SAVED_ENV = ['BLOG0_DATABASE_URL', 'BLOG0_LLM_API_KEY', 'BLOG0_STORAGE_DIR'] as const;
 const saved: Record<string, string | undefined> = {};
-const realKey = process.env.BLOG0_OPENROUTER_API_KEY;
-const keyStatus = openRouterKeyStatus(realKey);
+const realKey = process.env.BLOG0_LLM_API_KEY;
+const keyStatus = llmKeyStatus(realKey);
 const pendingKey = keyStatus !== 'real';
 const keyRequired = realKeyRequired(process.env);
 if (pendingKey && !keyRequired) console.warn(`[designer-mode] ${PENDING_KEY_REASON} (key ${keyStatus}); the real Generate-on-PGlite test is skipped.`);
 
 describe.runIf(pendingKey && keyRequired)('designer-mode real-key requirement (BLOG0_REQUIRE_REAL_KEY=1 / CI)', () => {
   it(`fails: ${PENDING_KEY_REASON} (a real key is required: BLOG0_REQUIRE_REAL_KEY=1 or CI=true)`, () => {
-    throw new Error(`${PENDING_KEY_REASON} (key ${keyStatus}) — a real OpenRouter key is required (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when unset); this is a failure, not a skip.`);
+    throw new Error(`${PENDING_KEY_REASON} (key ${keyStatus}) — a real router0 key is required (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when unset); this is a failure, not a skip.`);
   });
 });
 
@@ -88,7 +88,7 @@ let designerPassword = '';
 beforeAll(async () => {
   for (const name of SAVED_ENV) saved[name] = process.env[name];
   process.env.BLOG0_DATABASE_URL = 'pglite://memory';
-  process.env.BLOG0_OPENROUTER_API_KEY = ''; // designer machine: no key
+  process.env.BLOG0_LLM_API_KEY = ''; // designer machine: no key
   process.env.BLOG0_STORAGE_DIR = storageDir;
   await resetDbForTests();
   resetSingletons();

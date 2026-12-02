@@ -23,7 +23,7 @@ const TOPIC = 'Op-Ed';
 const MARKDOWN = readE2eArticle();
 const ARTICLE_TEXT = markdownPlainText(MARKDOWN);
 
-// SMA-44: the site's AI provider (here the eval provider: OpenRouter's chat endpoint) ranks with tldr-rank-v2.
+// SMA-44: the site's AI provider (here the eval provider: router0) ranks with tldr-rank-v2.
 const EVAL = evalProvider();
 const JEV_MODEL = EVAL.model;
 const JEV_PROMPT_VERSION = 'tldr-rank-v2';
@@ -135,7 +135,7 @@ test.describe('golden path: paste → TLDR → publish → read', () => {
 
   test(`the AI provider in Admin → Site: off by default, then set up and Test works (SMA-44)${pendingKey ? ` — ${PENDING_KEY_TITLE}` : ''}`, async () => {
     test.skip(keyPlan === 'pending-skip', PENDING_KEY_TITLE);
-    expect(keyPlan, 'CI=true requires a real BLOG0_OPENROUTER_API_KEY (PENDING KEY is a failure under CI)').toBe('real');
+    expect(keyPlan, 'CI=true requires a real BLOG0_LLM_API_KEY (PENDING KEY is a failure under CI)').toBe('real');
     const { page, articleId } = journey();
     // Nothing is set up by default: the TLDR tab says so and Generate is off.
     await page.getByRole('tab', { name: /^TLDR/ }).click();
@@ -169,7 +169,7 @@ test.describe('golden path: paste → TLDR → publish → read', () => {
 
   test(`Generate with AI (real chat-model call)${pendingKey ? ` — ${PENDING_KEY_TITLE}` : ''}`, async () => {
     test.skip(keyPlan === 'pending-skip', PENDING_KEY_TITLE);
-    expect(keyPlan, 'CI=true requires a real BLOG0_OPENROUTER_API_KEY (PENDING KEY is a failure under CI)').toBe('real');
+    expect(keyPlan, 'CI=true requires a real BLOG0_LLM_API_KEY (PENDING KEY is a failure under CI)').toBe('real');
     test.setTimeout(180_000);
     const { page, articleId } = journey();
     await page.getByRole('tab', { name: /^TLDR/ }).click();

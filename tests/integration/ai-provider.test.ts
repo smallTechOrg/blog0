@@ -1,4 +1,6 @@
-// The site's AI provider (SMA-44) against real blog0_test: GET/PUT /api/admin/ai and POST
+// The site's AI provider against real blog0_test. Production mode (last describe): router0 from the server
+// config (BLOG0_LLM_*), read-only, off without a key. Tests/dev mode (BLOG0_AI_SITE_PROVIDER=1, the
+// integration default; SMA-44): GET/PUT /api/admin/ai and POST
 // /api/admin/ai/test, the sealed key (never in a DTO, a log or the row in plain text), keep/replace/
 // remove semantics, validation, the outcome status a failing provider shows the admin, and the
 // unreadable-key case after a secret change. Provider HTTP is a fake fetch (error paths + a stub
@@ -12,7 +14,7 @@ import type { AiProviderResponse, AiProviderTestResult } from '@/lib/api/dto';
 import type { Envelope } from '@/lib/api/envelope';
 import { getAi, getAiProvider, isAiConfigured, resolveAi } from '@/server/ai/provider';
 import { seal } from '@/server/ai/secret-box';
-import { Secret } from '@/server/config';
+import { resetConfigForTests, Secret } from '@/server/config';
 import { getDb } from '@/server/db/client';
 import { aiProvider } from '@/server/db/schema';
 import { LlmError } from '@/server/llm/types';
@@ -64,6 +66,7 @@ describe('GET/PUT /api/admin/ai', () => {
     const { status, env } = await call<AiProviderResponse>(getRoute, 'GET', '/api/admin/ai', { cookie: admin.cookie });
     expect(status).toBe(200);
     expect(env.ok && env.data.ai).toEqual({
+      managed: false,
       configured: false,
       baseUrl: '',
       model: '',
@@ -202,5 +205,76 @@ describe('call outcomes (the failing-provider banner)', () => {
     const dto = await getAiProvider(admin.user.siteId);
     expect(dto).toMatchObject({ configured: false, keySet: true, keyUnreadable: true });
     await expect(getAi(admin.user.siteId)).rejects.toMatchObject({ code: 'LLM_NOT_CONFIGURED', message: expect.stringMatching(/can't be read/) });
+  });
+});
+
+describe('router0 from the server config (production mode: BLOG0_AI_SITE_PROVIDER unset)', () => {
+  const ROUTER0 = 'https://api.router0.smalltech.in/v1';
+  const R0_KEY = 'r0-test-key-0123456789-ABCD';
+  const SAVED = { ...process.env };
+  const test = (body: unknown = {}) => call<AiProviderTestResult>(testRoute, 'POST', '/api/admin/ai/test', { cookie: admin.cookie, body });
+
+  function router0Mode(key: string): void {
+    process.env.BLOG0_AI_SITE_PROVIDER = '';
+    process.env.BLOG0_LLM_API_KEY = key;
+    process.env.BLOG0_LLM_BASE_URL = '';
+    process.env.BLOG0_LLM_MODEL = '';
+    resetConfigForTests();
+  }
+
+  afterEach(() => {
+    for (const name of ['BLOG0_AI_SITE_PROVIDER', 'BLOG0_LLM_API_KEY', 'BLOG0_LLM_BASE_URL', 'BLOG0_LLM_MODEL']) {
+      if (SAVED[name] === undefined) delete process.env[name];
+      else process.env[name] = SAVED[name];
+    }
+    resetConfigForTests();
+  });
+
+  it('no key: AI is cleanly off, even with an old provider saved in the database', async () => {
+    await put({ baseUrl: BASE, model: 'acme/chat-mini', apiKey: KEY }); // saved while site mode was on
+    router0Mode('');
+
+    const dto = await getAiProvider(admin.user.siteId);
+    expect(dto).toMatchObject({ managed: true, configured: false, baseUrl: ROUTER0, model: 'claude-haiku-4-5', keySet: false });
+    expect(await isAiConfigured(admin.user.siteId)).toBe(false);
+    expect(await resolveAi(admin.user.siteId)).toBeNull();
+    await expect(getAi(admin.user.siteId)).rejects.toMatchObject({ code: 'LLM_NOT_CONFIGURED', status: 503, message: expect.stringMatching(/router0 key/) });
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect((await test({})).env).toMatchObject({ ok: true, data: { ok: false, code: 'LLM_NOT_CONFIGURED' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('with the key: every call goes to router0 (no temperature, no vendor headers); the admin cannot change it', async () => {
+    router0Mode(R0_KEY);
+    const seen: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        seen.push({ url, headers: new Headers(init.headers), body: JSON.parse(String(init.body)) as Record<string, unknown> });
+        return reply(200, okChat('{"ok":true}'));
+      }),
+    );
+
+    const ai = (await resolveAi(admin.user.siteId))!;
+    expect(ai.model).toBe('claude-haiku-4-5');
+    await ai.client.chat({ model: ai.model, messages: [{ role: 'user', content: 'hi' }], purpose: 'test', promptVersion: 'v', requestId: 'r', timeoutMs: 5000 });
+    expect(seen[0].url).toBe(`${ROUTER0}/chat/completions`);
+    expect(seen[0].headers.get('authorization')).toBe(`Bearer ${R0_KEY}`);
+    expect(seen[0].headers.has('http-referer') || seen[0].headers.has('x-title')).toBe(false);
+    expect(seen[0].body).not.toHaveProperty('temperature');
+
+    const dto = await getAiProvider(admin.user.siteId);
+    expect(dto).toMatchObject({ managed: true, configured: true, keySet: true, keyHint: null, status: { failing: false } });
+    expect(dto.status.lastOkAt).not.toBeNull();
+    expect(JSON.stringify(dto)).not.toContain(R0_KEY);
+
+    expect((await test({ baseUrl: 'https://elsewhere.test/v1', apiKey: 'x' })).env).toMatchObject({ ok: true, data: { ok: true, model: 'claude-haiku-4-5' } });
+    expect(seen[1].url).toBe(`${ROUTER0}/chat/completions`);
+
+    const refused = await put({ baseUrl: 'https://elsewhere.test/v1', model: 'm', apiKey: 'k' });
+    expect(refused.status).toBe(409);
+    expect(JSON.stringify(logs.lines)).not.toContain(R0_KEY);
   });
 });

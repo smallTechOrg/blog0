@@ -7,9 +7,10 @@ import type { AiProviderDto } from '@/lib/api/dto';
 
 const NOW = new Date('2026-11-21T12:00:00Z');
 const base: AiProviderDto = {
+  managed: true,
   configured: true,
-  baseUrl: 'https://api.openai.com/v1',
-  model: 'gpt-4.1-mini',
+  baseUrl: 'https://api.router0.smalltech.in/v1',
+  model: 'claude-haiku-4-5',
   keySet: true,
   keyHint: 'abcd',
   keyUnreadable: false,
@@ -18,7 +19,11 @@ const base: AiProviderDto = {
 
 describe('statusLine', () => {
   it('says AI is off until set up, and asks for the key again when it cannot be read', () => {
-    expect(statusLine({ ...base, configured: false, keySet: false }, 'UTC', NOW)).toEqual({ tone: 'muted', text: 'Not set up — AI features are off.' });
+    expect(statusLine({ ...base, managed: false, configured: false, keySet: false }, 'UTC', NOW)).toEqual({ tone: 'muted', text: 'Not set up — AI features are off.' });
+    expect(statusLine({ ...base, configured: false, keySet: false }, 'UTC', NOW)).toEqual({
+      tone: 'muted',
+      text: 'Off — the server has no router0 key (secret blog0-router0-api-key), so AI features are off.',
+    });
     expect(statusLine({ ...base, configured: false, keyUnreadable: true }, 'UTC', NOW).tone).toBe('error');
   });
 
@@ -32,7 +37,7 @@ describe('statusLine', () => {
 
 describe('testResultLine', () => {
   it('reports success with latency, a non-JSON model, and a failure message', () => {
-    expect(testResultLine({ ok: true, latencyMs: 820, model: 'gpt-4.1-mini', jsonOk: true })).toEqual({ tone: 'ok', text: 'Works — gpt-4.1-mini answered in 0.8 s.' });
+    expect(testResultLine({ ok: true, latencyMs: 820, model: 'claude-haiku-4-5', jsonOk: true })).toEqual({ tone: 'ok', text: 'Works — claude-haiku-4-5 answered in 0.8 s.' });
     expect(testResultLine({ ok: true, latencyMs: 1500, model: 'x', jsonOk: false }).tone).toBe('error');
     expect(testResultLine({ ok: false, code: 'LLM_AUTH', message: 'Rejected.' })).toEqual({ tone: 'error', text: 'Rejected.' });
   });

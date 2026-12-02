@@ -58,7 +58,7 @@ Everything else below is automatic.
 
 Needs `gcloud` (admin login on the project), `gh` (admin on the repo), `jq`, `openssl`, **bash ≥ 4**
 (macOS: `brew install bash`, then run with that bash) and a `.env` holding the values to copy:
-`BLOG0_OPENROUTER_API_KEY`, `BLOG0_SMTP_HOST` (`smtp.gmail.com`), `BLOG0_SMTP_PORT` (`587`),
+`BLOG0_SMTP_HOST` (`smtp.gmail.com`), `BLOG0_SMTP_PORT` (`587`),
 `BLOG0_SMTP_USER`, `BLOG0_SMTP_PASS` (the app password), `BLOG0_SMTP_FROM`, `BLOG0_ADMIN_EMAIL`
 (optional: `BLOG0_ADMIN_NAME`, `BLOG0_HEARTBEAT_BACKUP_URL`, `BLOG0_HEARTBEAT_TICK_URL`).
 
@@ -80,10 +80,23 @@ GitHub **variables** `GCP_PROJECT GCP_REGION GCP_ZONE GCP_INSTANCE GCP_WIF_PROVI
 AR_REPO BACKUP_BUCKET SITE_DOMAIN CLOUDSQL_PRIVATE_IP` (a leftover `NEWS_DOMAIN` variable is no longer read; `gh variable delete NEWS_DOMAIN` removes it) and **secrets** (generated:
 `BLOG0_SESSION_SECRET BLOG0_UNSUBSCRIBE_SECRET BLOG0_NEWSLETTER_WEBHOOK_SECRET BLOG0_DB_OWNER_PASSWORD
 BLOG0_DB_APP_PASSWORD LISTMONK_DB_PASSWORD LISTMONK_ADMIN_USER LISTMONK_ADMIN_PASSWORD BLOG0_ADMIN_PASSWORD`;
-copied from `.env`: `BLOG0_OPENROUTER_API_KEY BLOG0_JEV_MODEL BLOG0_SMTP_* BLOG0_ADMIN_EMAIL` and the optional
-ones). `BLOG0_JEV_MODEL` is forced to `typesafe/jev-1.13`. Generated values live in `var/prod/secrets.env`
-(mode 600, gitignored — your copy; GitHub secrets cannot be read back) and the first admin login in
-`var/prod-admin.txt` (mode 600).
+copied from `.env`: `BLOG0_SMTP_* BLOG0_ADMIN_EMAIL` and the optional ones). Generated values live in
+`var/prod/secrets.env` (mode 600, gitignored — your copy; GitHub secrets cannot be read back) and the first
+admin login in `var/prod-admin.txt` (mode 600).
+
+**The LLM key (router0).** Every LLM call goes through router0, our OpenAI-compatible gateway
+(`https://api.router0.smalltech.in/v1`, model `claude-haiku-4-5`). Its key is **not** a GitHub secret:
+bootstrap creates the Secret Manager secret `blog0-router0-api-key` **empty**, readable only by `blog0-vm`
+(`roles/secretmanager.secretAccessor` on that secret alone). Each deploy reads it on the VM into
+`blog0.env` as `BLOG0_LLM_API_KEY`; with no version the value stays empty and the AI features (TLDR
+Generate, the writing assistant) are cleanly off. To turn AI on, add the router0 token as a version, then
+run the `deploy` workflow:
+
+```bash
+printf %s "$ROUTER0_TOKEN" | gcloud secrets versions add blog0-router0-api-key --project <project> --data-file=-
+```
+
+The old `BLOG0_OPENROUTER_API_KEY` / `BLOG0_JEV_MODEL` GitHub secrets are no longer read (left in place).
 
 ## 2. What the workflows do
 

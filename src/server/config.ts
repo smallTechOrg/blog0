@@ -3,6 +3,7 @@ import 'server-only';
 import packageJson from '../../package.json';
 import { DatabaseUrlError, DEFAULT_PGLITE_URL, isPostgresUrl, parseDatabaseUrl, type DbEngine, type ParsedDatabaseUrl } from './db/url';
 import { ensureDesignerSessionSecret } from './designer/secret';
+import { llmKeyStatus } from './llm/key';
 
 // Typed, validated environment (spec/architecture.md §10). Documented 1:1 in .env.example.
 // `loadConfig(env)` is pure; `getConfig()` caches it. Never read config at module top level.
@@ -91,6 +92,8 @@ export interface Config {
   newsletter: NewsletterConfig;
   /** Stage A (§10, §12.3): dead-man's-switch URLs pinged by `pnpm backup` / `pnpm newsletter:tick`. Secret — the URL is the credential. */
   heartbeats: { backupUrl: Secret | null; tickUrl: Secret | null };
+  /** The LLM (router0, OpenAI-compatible). `apiKey` null ⇒ every AI feature is off. */
+  llm: LlmConfig;
   isProduction: boolean;
 }
 
@@ -154,6 +157,21 @@ export interface NewsletterConfig {
   unsubscribeSecret: Secret | null;
 }
 
+/**
+ * Every LLM call goes through router0, our OpenAI-compatible gateway (BLOG0_LLM_*). The key comes from
+ * the Secret Manager secret `blog0-router0-api-key` in production; absent / placeholder ⇒ AI is off.
+ */
+export interface LlmConfig {
+  baseUrl: string;
+  model: string;
+  apiKey: Secret | null;
+  /**
+   * BLOG0_AI_SITE_PROVIDER=1 — tests/dev only: AI uses the provider saved in Admin → Site → AI provider
+   * (any OpenAI-compatible endpoint, e.g. a local stub) instead of router0. Never set in production.
+   */
+  siteProvider: boolean;
+}
+
 /** From used by the stub transport when BLOG0_SMTP_HOST is unset (§10). */
 export const STUB_MAIL_FROM = 'blog0 <newsletter@localhost>';
 
@@ -173,6 +191,8 @@ export const CONFIG_DEFAULTS = {
   dbPoolMax: 10,
   smtpPort: 587,
   newsletterSender: 'stub' as NewsletterSenderSetting,
+  llmBaseUrl: 'https://api.router0.smalltech.in/v1',
+  llmModel: 'claude-haiku-4-5',
 } as const;
 
 export class ConfigError extends Error {
@@ -248,7 +268,7 @@ function int(
 }
 
 /**
- * Validates one database URL variable alone (for db:* scripts, which must not need the OpenRouter
+ * Validates one database URL variable alone (for db:* scripts, which must not need the LLM
  * key). Absent → the embedded PGlite default (designer mode). Throws ConfigError.
  */
 export function loadDatabaseTarget(env: Env, name = 'BLOG0_DATABASE_URL'): ParsedDatabaseUrl {
@@ -320,7 +340,7 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
   if (!SLUG_RE.test(siteSlug)) problems.push('BLOG0_SITE_SLUG must be lowercase words joined by hyphens');
 
   // Designer mode (pglite) relaxes the two secrets (spec/architecture.md §11.1): an absent session
-  // secret is generated + persisted, an absent/placeholder OpenRouter key disables Jev only.
+  // secret is generated + persisted, an absent/placeholder LLM key turns AI off only.
   let sessionSecret = secret(env, 'BLOG0_SESSION_SECRET');
   let sessionSecretSource: Config['sessionSecretSource'] = 'env';
   if (sessionSecret === undefined && isPglite) {
@@ -335,8 +355,18 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     problems.push('BLOG0_SESSION_SECRET must be at least 32 characters (openssl rand -base64 48)');
   }
 
-  // SMA-44: the AI provider (endpoint, model, key) lives in the database (Admin → Site → AI
-  // provider); BLOG0_OPENROUTER_* / BLOG0_JEV_* are no longer read.
+  // The LLM: router0 (OpenAI-compatible). A missing or placeholder key turns AI off; it never blocks boot.
+  const rawLlmBase = plain(env, 'BLOG0_LLM_BASE_URL') ?? CONFIG_DEFAULTS.llmBaseUrl;
+  const llmBaseUrl = httpUrl(rawLlmBase);
+  if (llmBaseUrl === null) problems.push('BLOG0_LLM_BASE_URL must be an absolute http(s) URL');
+  const llmModel = plain(env, 'BLOG0_LLM_MODEL') ?? CONFIG_DEFAULTS.llmModel;
+  const llmKey = secret(env, 'BLOG0_LLM_API_KEY');
+  const llm: LlmConfig = {
+    baseUrl: llmBaseUrl ?? CONFIG_DEFAULTS.llmBaseUrl,
+    model: llmModel,
+    apiKey: llmKeyStatus(llmKey) === 'real' ? new Secret(llmKey as string) : null,
+    siteProvider: plain(env, 'BLOG0_AI_SITE_PROVIDER') === '1',
+  };
 
   const logLevelRaw = plain(env, 'BLOG0_LOG_LEVEL') ?? CONFIG_DEFAULTS.logLevel;
   const logLevel = LOG_LEVELS.includes(logLevelRaw as LogLevel) ? (logLevelRaw as LogLevel) : null;
@@ -424,6 +454,7 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     dbPoolMax,
     newsletter,
     heartbeats,
+    llm,
     isProduction,
   };
 }

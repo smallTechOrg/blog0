@@ -10,7 +10,7 @@ import {
 
 // Designer-mode E2E (capability designer-mode): the app exactly as a designer runs it —
 // `pnpm dev:design` (embedded PGlite + the hot-reload dev server), from a clean state, with no
-// Postgres and no `.env` values for the database, the session secret or the OpenRouter key.
+// Postgres and no `.env` values for the database, the session secret or the LLM key.
 //
 //   - own port 3413, own PGlite dir ./var/pglite-e2e (credentials: var/pglite-e2e.designer-admin.txt)
 //     and own storage dir ./var/storage-design-e2e (the seeded sample recording + uploads), so a
@@ -18,7 +18,7 @@ import {
 //   - Playwright starts the web server BEFORE globalSetup, so the clean-state wipe of var/pglite-e2e*
 //     is the first step of the web server command itself; globalSetup then checks that the boot really
 //     was a first boot and hands the generated designer credentials to the tests;
-//   - BLOG0_SESSION_SECRET / BLOG0_OPENROUTER_API_KEY / BLOG0_ADMIN_* / BLOG0_LOG_FILE are set EMPTY:
+//   - BLOG0_SESSION_SECRET / BLOG0_LLM_API_KEY / BLOG0_ADMIN_* / BLOG0_LOG_FILE are set EMPTY:
 //     an already-set variable is never overridden by .env (@next/env), and the app treats an empty
 //     value as absent — so .env cannot fill them;
 //   - the server's console (incl. the once-printed designer password for this throwaway DB) goes to
@@ -61,7 +61,7 @@ export default defineConfig({
       BLOG0_STORAGE_DIR: `./${DESIGN_E2E_STORAGE_DIR}`,
       BLOG0_PUBLIC_BASE_URL: baseURL,
       BLOG0_SESSION_SECRET: '',
-      BLOG0_OPENROUTER_API_KEY: '',
+      BLOG0_LLM_API_KEY: '',
       BLOG0_ADMIN_EMAIL: '',
       BLOG0_ADMIN_PASSWORD: '',
       BLOG0_ADMIN_NAME: '',

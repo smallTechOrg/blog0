@@ -13,7 +13,7 @@ function baseEnv(overrides: Record<string, string | undefined> = {}): Record<str
   return {
     BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev',
     BLOG0_SESSION_SECRET: SESSION_SECRET,
-    BLOG0_OPENROUTER_API_KEY: 'unit-test-openrouter-key-not-real',
+    BLOG0_LLM_API_KEY: 'unit-test-llm-key-not-real',
     ...overrides,
   };
 }

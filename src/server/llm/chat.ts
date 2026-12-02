@@ -5,8 +5,9 @@ import { log } from '../log';
 import { LlmError, type ChatRequest, type ChatResponse, type LlmClient, type LlmErrorCode, type LlmUsage } from './types';
 
 // OpenAI-compatible chat-completions adapter (SMA-44; spec/agent.md §3). POST {baseUrl}/chat/completions
-// with { model, messages, response_format?, max_tokens? } — works with OpenAI, OpenRouter, Together,
-// Groq, a local Ollama/vLLM… One logical request = one HTTP request, plus up to 2 transport retries
+// with { model, messages, response_format?, max_tokens? } against router0, our OpenAI-compatible LLM
+// gateway (src/server/config.ts → llm). No `temperature`: current Claude models reject sampling
+// parameters. One logical request = one HTTP request, plus up to 2 transport retries
 // for 429/500/502/503/504, network errors and 200s with no assistant message (backoff 1 s then 3 s,
 // +0–250 ms jitter, Retry-After honoured up to 10 s). A timeout is not retried. A provider that
 // refuses `response_format` (HTTP 400 naming it) is asked once more without it. One `llm.call` log
@@ -15,10 +16,8 @@ import { LlmError, type ChatRequest, type ChatResponse, type LlmClient, type Llm
 
 export interface ChatClientOptions {
   apiKey: Secret;
-  /** OpenAI-compatible base URL, e.g. https://api.openai.com/v1 or https://openrouter.ai/api/v1. */
+  /** OpenAI-compatible base URL (router0: https://api.router0.smalltech.in/v1). */
   baseUrl: string;
-  /** Sent as HTTP-Referer (BLOG0_PUBLIC_BASE_URL); OpenRouter shows it, others ignore it. */
-  referer: string;
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   random?: () => number;
@@ -54,10 +53,9 @@ export function writerMessage(code: LlmErrorCode, model: string): string {
   }
 }
 
-// Seen in the wild: OpenRouter "No endpoints found for x/y", "x is not a valid model ID";
-// OpenAI 404 "The model `x` does not exist"; vLLM/Ollama "model 'x' not found".
+// Typical gateway wording: "x is not a valid model ID", "The model `x` does not exist", "model 'x' not found".
 export const MODEL_NOT_FOUND_RE =
-  /not a valid model|\bmodel\b[^\n]{0,120}?(not found|does not exist|doesn't exist)|no endpoints found|unknown model|invalid model/i;
+  /not a valid model|\bmodel\b[^\n]{0,120}?(not found|does not exist|doesn't exist)|unknown model|invalid model/i;
 const RESPONSE_FORMAT_RE = /response_format|json_object|json mode|json_mode/i;
 
 /** Maps a non-success HTTP status (+ provider message) to an error code. */
@@ -131,7 +129,6 @@ type AttemptOutcome = 'ok' | 'http_error' | 'timeout' | 'invalid_body';
 export class ChatClient implements LlmClient {
   readonly #apiKey: Secret;
   readonly #url: string;
-  readonly #referer: string;
   readonly #fetch: typeof fetch;
   readonly #sleep: (ms: number) => Promise<void>;
   readonly #random: () => number;
@@ -141,7 +138,6 @@ export class ChatClient implements LlmClient {
   constructor(options: ChatClientOptions) {
     this.#apiKey = options.apiKey;
     this.#url = chatCompletionsUrl(options.baseUrl);
-    this.#referer = options.referer;
     this.#fetch = options.fetch ?? ((...args) => fetch(...args));
     this.#sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.#random = options.random ?? Math.random;
@@ -158,7 +154,6 @@ export class ChatClient implements LlmClient {
         messages: req.messages,
         ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
         ...(req.maxTokens ? { max_tokens: req.maxTokens } : {}),
-        temperature: 0,
       });
 
     const maxAttempts = this.#retryDelays.length + 1;
@@ -190,8 +185,6 @@ export class ChatClient implements LlmClient {
           headers: {
             Authorization: `Bearer ${this.#apiKey.reveal()}`,
             'Content-Type': 'application/json',
-            'HTTP-Referer': this.#referer,
-            'X-Title': 'blog0',
           },
         });
         status = response.status;
@@ -219,7 +212,7 @@ export class ChatClient implements LlmClient {
         parsed = null;
       }
 
-      // Some gateways (OpenRouter) report a provider failure inside a 200 body (`{ error: { code, message } }`).
+      // A gateway can report an upstream failure inside a 200 body (`{ error: { code, message } }`).
       const embeddedStatus = status === 200 && parsed?.error ? (num(typeof parsed.error === 'object' ? parsed.error.code : null) ?? 502) : null;
       const effectiveStatus = embeddedStatus ?? status;
 

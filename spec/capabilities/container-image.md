@@ -15,7 +15,7 @@ gracefully when the platform stops it.
 | Source tree + `pnpm-lock.yaml` | build context (filtered by `.dockerignore`) | repo | yes |
 | `BLOG0_DATABASE_URL` | `postgres://…` | orchestrator env | yes (boot refuses without it) |
 | `BLOG0_SESSION_SECRET` | ≥ 32 chars | orchestrator secret | yes |
-| `BLOG0_OPENROUTER_API_KEY` | string | orchestrator secret | yes (a real key for Jev; boot rejects only the `replace-with-` placeholder) |
+| `BLOG0_LLM_API_KEY` | string | orchestrator secret (prod: Secret Manager `blog0-router0-api-key`) | no (the router0 key; absent → AI features off) |
 | `BLOG0_PUBLIC_BASE_URL` | absolute origin | orchestrator env | yes in practice (https in production ⇒ `Secure` cookie, HSTS) |
 | `BLOG0_TRUSTED_PROXY_HOPS` | 0–10 | orchestrator env | yes behind a proxy (`spec/architecture.md` §6) |
 | `BLOG0_ADMIN_EMAIL` / `BLOG0_ADMIN_PASSWORD` / `BLOG0_ADMIN_NAME` | strings | release-step env | first deploy only |

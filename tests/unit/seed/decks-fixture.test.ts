@@ -125,7 +125,7 @@ describe('fixture files', () => {
 
   it('still loads a legacy (pre-Phase-8) fixture with { text, reason } lines: reason stripped, relevance absent', () => {
     dir = mkdtempSync(path.join(tmpdir(), 'blog0-decks-'));
-    const legacy = { ...valid, model: 'google/gemini-2.5-flash', promptVersion: 'jev-select-v1', lines: [{ text: 'A line.', reason: 'Because.' }] };
+    const legacy = { ...valid, model: 'claude-haiku-4-5', promptVersion: 'jev-select-v1', lines: [{ text: 'A line.', reason: 'Because.' }] };
     writeFileSync(path.join(dir, 'humans-are-software.json'), JSON.stringify(legacy));
     const loaded = loadDeckFixture('humans-are-software', dir);
     expect(loaded!.lines).toEqual([{ text: 'A line.' }]);

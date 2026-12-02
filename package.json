@@ -24,7 +24,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:verify": "tsx scripts/db-verify.ts",
-    "check:openrouter": "tsx scripts/check-openrouter.ts",
+    "check:llm": "tsx scripts/check-llm.ts",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test": "vitest run",

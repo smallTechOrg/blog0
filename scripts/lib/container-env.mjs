@@ -5,7 +5,7 @@
 //       Loads .env + the shell (via @next/env; the shell wins) and writes var/container-e2e.env
 //       (mode 0600, one unquoted KEY=value per line) with every BLOG0_* value except the ones the
 //       script or the image sets itself, plus a fresh random BLOG0_SESSION_SECRET and — when no
-//       real OpenRouter key is configured — the boot-accepted placeholder `pending-placeholder`
+//       real LLM key is configured — the boot-accepted placeholder `pending-placeholder`
 //       (the real-key E2E step then skips as PENDING KEY). Newsletter delivery is ALWAYS the stubs:
 //       BLOG0_SMTP_HOST is written empty and BLOG0_NEWSLETTER_SENDER=stub, and no BLOG0_SMTP_* /
 //       BLOG0_LISTMONK_* value is copied — the suite's newsletter walk must never reach a real relay
@@ -44,7 +44,7 @@ const EXCLUDED = new Set([
 // SMTP + Listmonk: never copied — the container runs the E2E newsletter walk on the stubs only.
 const EXCLUDED_PREFIXES = ['BLOG0_E2E_', 'BLOG0_ADMIN_', 'BLOG0_SMTP_', 'BLOG0_LISTMONK_'];
 
-/** Mirrors src/server/llm/key.ts openRouterKeyStatus: empty or a placeholder ⇒ no real key. */
+/** Mirrors src/server/llm/key.ts llmKeyStatus: empty or a placeholder ⇒ no real key. */
 const PLACEHOLDER_RE = /^(replace|pending|placeholder|changeme|change-me|your|xxx|todo|<)|placeholder|replace-with/i;
 function isPlaceholderKey(value) {
   const v = (value ?? '').trim();
@@ -103,8 +103,10 @@ function writeEnvFile() {
   values.set('BLOG0_NEWSLETTER_SENDER', 'stub');
   // Generated in-process for this run only (every container session is throwaway).
   values.set('BLOG0_SESSION_SECRET', randomBytes(48).toString('base64'));
-  const realKey = !isPlaceholderKey(values.get('BLOG0_OPENROUTER_API_KEY'));
-  if (!realKey) values.set('BLOG0_OPENROUTER_API_KEY', 'pending-placeholder');
+  // The E2E specs save their AI provider in Admin → Site (a local fake, or the eval provider).
+  values.set('BLOG0_AI_SITE_PROVIDER', '1');
+  const realKey = !isPlaceholderKey(values.get('BLOG0_LLM_API_KEY'));
+  if (!realKey) values.set('BLOG0_LLM_API_KEY', 'pending-placeholder');
 
   mkdirSync(path.dirname(ENV_FILE), { recursive: true });
   const body = [...values].map(([k, v]) => `${k}=${v}`).join('\n') + '\n';

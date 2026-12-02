@@ -389,9 +389,14 @@ export interface AiProviderStatusDto {
 
 /** GET/PUT /api/admin/ai */
 export interface AiProviderDto {
+  /**
+   * true = router0, set by the server (BLOG0_LLM_*; the key is the blog0-router0-api-key secret): the card
+   * is read-only. false = tests/dev only (BLOG0_AI_SITE_PROVIDER=1): the provider saved in this card.
+   */
+  managed: boolean;
   /** Endpoint, model and a readable key are all set: AI features run. */
   configured: boolean;
-  /** OpenAI-compatible base URL, e.g. https://api.openai.com/v1 ('' when unset). */
+  /** OpenAI-compatible base URL, e.g. https://api.router0.smalltech.in/v1 ('' when unset). */
   baseUrl: string;
   model: string;
   keySet: boolean;

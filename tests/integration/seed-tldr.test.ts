@@ -18,7 +18,7 @@ import { closeDb, getDb } from '@/server/db/client';
 import { aiGeneration, article, articleFormat, type SiteRow } from '@/server/db/schema';
 import { readTldrPayload, type TldrPayload } from '@/server/formats/payload';
 import { JEV_PROMPT_VERSION } from '@/server/jev/prompt';
-import { openRouterKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '@/server/llm/key';
+import { llmKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '@/server/llm/key';
 import { getPublishedArticle } from '@/server/public/articles';
 import { DECKS_DIR, loadDeckFixture } from '@/server/seed/decks';
 import { loadSeedPosts, SEED_POSTS } from '@/server/seed/posts';
@@ -33,14 +33,14 @@ import { loginAs, type TestLogin } from '../helpers/session';
 
 const ALL_SLUGS = SEED_POSTS.map((p) => p.slug);
 
-const keyStatus = openRouterKeyStatus(process.env.BLOG0_OPENROUTER_API_KEY);
+const keyStatus = llmKeyStatus(process.env.BLOG0_LLM_API_KEY);
 const pendingKey = keyStatus !== 'real';
 const keyRequired = realKeyRequired(process.env);
 if (pendingKey && !keyRequired) console.warn(`[seed-tldr] ${PENDING_KEY_REASON} (key ${keyStatus}); the real-key seed suite is skipped.`);
 
 describe.runIf(pendingKey && keyRequired)('seed:tldr real-key requirement (BLOG0_REQUIRE_REAL_KEY=1 / CI)', () => {
   it(`fails: ${PENDING_KEY_REASON} (a real key is required: BLOG0_REQUIRE_REAL_KEY=1 or CI=true)`, () => {
-    throw new Error(`${PENDING_KEY_REASON} (key ${keyStatus}) — a real OpenRouter key is required (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when unset); this is a failure, not a skip.`);
+    throw new Error(`${PENDING_KEY_REASON} (key ${keyStatus}) — a real router0 key is required (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when unset); this is a failure, not a skip.`);
   });
 });
 
@@ -154,7 +154,7 @@ describe('seedTldr — fixture path (no AI call)', () => {
     const current = JSON.parse(readFileSync(file, 'utf8')) as { lines: Array<{ text: string }> };
     const legacy = {
       slug: 'ai-is-expensive',
-      model: 'google/gemini-2.5-flash',
+      model: 'claude-haiku-4-5',
       promptVersion: 'jev-select-v1',
       capturedAt: '2026-10-12T14:14:15.781Z',
       lines: current.lines.map((l) => ({ text: l.text, reason: 'Old chat-era reason.' })),

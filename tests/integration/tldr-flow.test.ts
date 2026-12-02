@@ -1,6 +1,6 @@
 // TLDR flow against real blog0_test.
 //
-// 1. "real Jev" suite — create → save → Generate (REAL OpenRouter call) → edit deck → publish →
+// 1. "real Jev" suite — create → save → Generate (REAL router0 call) → edit deck → publish →
 //    public view model → text change ⇒ stale with no new generation row; wrong model slug ⇒
 //    LLM_MODEL_NOT_FOUND. With no real key (and none required) it is SKIPPED as "PENDING KEY" — never
 //    stubbed into a pass.
@@ -31,7 +31,7 @@ import { getDb } from '@/server/db/client';
 import { aiGeneration, appUser, articleFormat, articleRevision, site } from '@/server/db/schema';
 import { JEV_PROMPT_VERSION } from '@/server/jev/prompt';
 import { saveAiProvider } from '@/server/ai/provider';
-import { evalAiProvider, openRouterKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '@/server/llm/key';
+import { evalAiProvider, llmKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '@/server/llm/key';
 import { ChatClient } from '@/server/llm/chat';
 import { getPublishedArticle } from '@/server/public/articles';
 import { loadSeedPosts } from '@/server/seed/posts';
@@ -46,14 +46,14 @@ import { loginAs, type TestLogin } from '../helpers/session';
 // Real-key rule (spec/architecture.md → Conventions → Real-key tests).
 // No real key: the real suite is SKIPPED (visible PENDING KEY reason) unless `realKeyRequired`
 // (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when that is unset) — then it is an explicit FAILURE naming the PENDING KEY reason — never a vague provider 401/LLM_AUTH.
-const keyStatus = openRouterKeyStatus(process.env.BLOG0_OPENROUTER_API_KEY);
+const keyStatus = llmKeyStatus(process.env.BLOG0_LLM_API_KEY);
 const pendingKey = keyStatus !== 'real';
 const keyRequired = realKeyRequired(process.env);
 if (pendingKey && !keyRequired) console.warn(`[tldr-flow] ${PENDING_KEY_REASON} (key ${keyStatus}); the real Generate suite is skipped.`);
 
 describe.runIf(pendingKey && keyRequired)('TLDR real-key requirement (BLOG0_REQUIRE_REAL_KEY=1 / CI)', () => {
   it(`fails: ${PENDING_KEY_REASON} (a real key is required: BLOG0_REQUIRE_REAL_KEY=1 or CI=true)`, () => {
-    throw new Error(`${PENDING_KEY_REASON} (key ${keyStatus}) — a real OpenRouter key is required (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when unset); this is a failure, not a skip.`);
+    throw new Error(`${PENDING_KEY_REASON} (key ${keyStatus}) — a real router0 key is required (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when unset); this is a failure, not a skip.`);
   });
 });
 
@@ -109,11 +109,10 @@ function editSentence(bodyMd: string, text: string): string {
 // Fake transports for error-path/structure tests ONLY (they never return a successful selection).
 // ---------------------------------------------------------------------------------------------
 
-function fakeOpenRouter(fetchImpl: typeof fetch): ChatClient {
+function fakeLlm(fetchImpl: typeof fetch): ChatClient {
   return new ChatClient({
     apiKey: new Secret('fake-transport-key-not-real'),
     baseUrl: 'https://provider.invalid/v1',
-    referer: ORIGIN,
     fetch: fetchImpl,
     sleep: async () => {},
     retryDelaysMs: [],
@@ -165,7 +164,7 @@ afterEach(() => {
 });
 
 // =============================================================================================
-// 1. Real AI ranking (SMA-44: the eval provider — OpenRouter's chat endpoint — with the key from .env)
+// 1. Real AI ranking (SMA-44: the eval provider — router0 — with the key from .env)
 // =============================================================================================
 
 describe.skipIf(pendingKey)(pendingKey ? `real AI Generate — ${PENDING_KEY_REASON}` : 'real AI Generate', () => {
@@ -186,7 +185,7 @@ describe.skipIf(pendingKey)(pendingKey ? `real AI Generate — ${PENDING_KEY_REA
     expect(saved.revisionCreated).toBe(true);
     const revisionId = saved.article.currentRevision.id;
 
-    // Generate — the real OpenRouter call.
+    // Generate — the real router0 call.
     const gen = await generate(created.id, revisionId);
     expect(gen.status).toBe(200);
     const { tldr: state, generation } = data(gen.env);
@@ -393,7 +392,7 @@ describe('hand-picked deck lifecycle', () => {
         requestedBy: writer.user.id,
         startedAt: new Date(Date.now() - 60_000),
         finishedAt: new Date(Date.now() - 59_000),
-        model: 'google/gemini-2.5-flash',
+        model: 'claude-haiku-4-5',
         promptVersion: 'jev-select-v1',
         inputFingerprint: 'x',
         sentenceCount: 8,
@@ -642,7 +641,7 @@ describe('hand-picked deck lifecycle', () => {
 
   it('returns 422 JEV_NO_SENTENCES with no generation row and no model call for an article without eligible sentences', async () => {
     const counter = { calls: 0 };
-    setJevDepsForTests({ llm: fakeOpenRouter(http401Transport(counter)) });
+    setJevDepsForTests({ llm: fakeLlm(http401Transport(counter)) });
     const created = await createArticle({ title: 'Tiny', bodyMd: 'Too short.\n\nAlso short.' });
 
     const { status, env } = await generate(created.id, created.currentRevision.id);
@@ -659,7 +658,7 @@ describe('hand-picked deck lifecycle', () => {
 
   it('refuses Generate for a non-current revision with 409 CONFLICT and creates no row', async () => {
     const counter = { calls: 0 };
-    setJevDepsForTests({ llm: fakeOpenRouter(http401Transport(counter)) });
+    setJevDepsForTests({ llm: fakeLlm(http401Transport(counter)) });
     const created = await createArticle({ title: 'Old', bodyMd: BODY });
     await save(created.id, { baseRevisionId: created.currentRevision.id, bodyMd: `${BODY}\n\nOne more paragraph of words here.` });
 
@@ -679,7 +678,7 @@ describe('hand-picked deck lifecycle', () => {
 describe('Generate error paths (fake transport)', () => {
   it('records a failed generation when the provider rejects the call, leaves the draft deck untouched, and still allows hand-picking (fake transport: HTTP 401)', async () => {
     const counter = { calls: 0 };
-    setJevDepsForTests({ llm: fakeOpenRouter(http401Transport(counter)) });
+    setJevDepsForTests({ llm: fakeLlm(http401Transport(counter)) });
     const created = await createArticle({ title: 'Jev down', topic: 'Analysis', bodyMd: BODY });
     const revisionId = created.currentRevision.id;
     const { sentences } = await tldr(created.id);
@@ -711,7 +710,7 @@ describe('Generate error paths (fake transport)', () => {
   });
 
   it('shows TLDR failed when Jev fails and no draft exists (fake transport: HTTP 401)', async () => {
-    setJevDepsForTests({ llm: fakeOpenRouter(http401Transport({ calls: 0 })) });
+    setJevDepsForTests({ llm: fakeLlm(http401Transport({ calls: 0 })) });
     const created = await createArticle({ title: 'No draft', bodyMd: BODY });
 
     await generate(created.id, created.currentRevision.id);
@@ -723,7 +722,7 @@ describe('Generate error paths (fake transport)', () => {
 
   it('returns LLM_INVALID_OUTPUT after ONE request when answers are missing/out of range, storing the raw body and usage (fake transport: incomplete answers)', async () => {
     const counter = { calls: 0 };
-    setJevDepsForTests({ llm: fakeOpenRouter(incompleteAnswersTransport(counter)) });
+    setJevDepsForTests({ llm: fakeLlm(incompleteAnswersTransport(counter)) });
     const created = await createArticle({ title: 'Garbage', bodyMd: BODY });
     const { sentences } = await tldr(created.id);
     await putDeck(created.id, { revisionId: created.currentRevision.id, slides: [{ sid: sentences[1].sid, source: 'writer' }] });
@@ -762,7 +761,7 @@ describe('Generate error paths (fake transport)', () => {
       await gate;
       return http401Transport(counter)(...args);
     }) as typeof fetch;
-    setJevDepsForTests({ llm: fakeOpenRouter(blocking) });
+    setJevDepsForTests({ llm: fakeLlm(blocking) });
     const created = await createArticle({ title: 'Double click', bodyMd: BODY });
     const revisionId = created.currentRevision.id;
 
@@ -784,7 +783,7 @@ describe('Generate error paths (fake transport)', () => {
 
   it('serialises two simultaneous clicks through the article row lock — never two runs at once (fake transport: HTTP 401)', async () => {
     const counter = { calls: 0 };
-    setJevDepsForTests({ llm: fakeOpenRouter(http401Transport(counter)) });
+    setJevDepsForTests({ llm: fakeLlm(http401Transport(counter)) });
     const created = await createArticle({ title: 'Simultaneous', bodyMd: BODY });
 
     const results = await Promise.all([generate(created.id, created.currentRevision.id), generate(created.id, created.currentRevision.id)]);
@@ -798,7 +797,7 @@ describe('Generate error paths (fake transport)', () => {
   });
 
   it('treats a running generation older than 3 minutes as abandoned: reported failed and no longer blocking (fake transport: HTTP 401)', async () => {
-    setJevDepsForTests({ llm: fakeOpenRouter(http401Transport({ calls: 0 })) });
+    setJevDepsForTests({ llm: fakeLlm(http401Transport({ calls: 0 })) });
     const created = await createArticle({ title: 'Abandoned', bodyMd: BODY });
     await getDb().insert(aiGeneration).values({
       siteId: writer.user.siteId,
@@ -846,7 +845,7 @@ describe('TLDR cross-site isolation (fake transport: HTTP 401)', () => {
     await serviceSaveDeck(otherCtx, foreign.id, { revisionId, slides: [{ sid, source: 'writer' }] });
     const formatBefore = await db.select().from(articleFormat).where(eq(articleFormat.articleId, foreign.id));
     const counter = { calls: 0 };
-    setJevDepsForTests({ llm: fakeOpenRouter(http401Transport(counter)) });
+    setJevDepsForTests({ llm: fakeLlm(http401Transport(counter)) });
 
     const results = [
       await call(tldrRoute, 'GET', `/api/admin/articles/${foreign.id}/tldr`, { id: foreign.id }),

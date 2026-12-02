@@ -13,7 +13,7 @@ machine that has only Node and pnpm, from one command, with nothing to configure
 |---|---|---|---|
 | `pnpm install && pnpm dev:design` | command | designer's terminal | yes |
 | `.env` | file | optional; absent in the normal designer flow | no |
-| OpenRouter key | `BLOG0_OPENROUTER_API_KEY` | optional | no |
+| LLM (router0) key | `BLOG0_LLM_API_KEY` | optional | no |
 | Committed deck fixture | `src/server/seed/decks/<slug>.json` | repo | yes (when no real key) |
 
 ## Outputs
@@ -26,13 +26,13 @@ machine that has only Node and pnpm, from one command, with nothing to configure
 | Sample recording | `tests/fixtures/audio/sample.mp3` stored through the storage interface under `BLOG0_STORAGE_DIR` (default `var/storage`) | disk |
 | Progress lines | one plain line per setup step (`database: …`, `migrations: …`, `site …`, `admin account …`, `5 posts: …`, `decks: …`, `listen: …`), then `dev:design: database ready in <s>` | console |
 | Ready banner | printed once the server answers `/api/health` and `/` has been compiled: `site:` URL, `admin:` login URL, one `designer admin:` line (email + password when just generated — "shown once" — else where the password is kept), where to edit styles/components, how to rotate the password and start over | console |
-| Boot notice | one log line stating the engine (`pglite`), the data dir, and whether an OpenRouter key is configured | console |
-| Jev notice (no key) | "No OpenRouter key configured — add `BLOG0_OPENROUTER_API_KEY` to `.env` to generate with Jev" in the TLDR tab; Generate disabled | admin UI |
+| Boot notice | one log line stating the engine (`pglite`), the data dir, and whether an LLM key is configured | console |
+| Jev notice (no key) | "No AI provider set up — AI needs the server’s router0 key" in the TLDR tab; Generate disabled | admin UI |
 
 ## External Calls
 | System | Operation | On Failure |
 |---|---|---|
-| OpenRouter (only when a real key is set and a writer clicks Generate) | Jev call | same handling as `jev-tldr` |
+| router0 (only when a real key is set and a writer clicks Generate) | Jev call | same handling as `jev-tldr` |
 
 ## Business Rules
 - Nothing beyond Node 22 + pnpm is required: no Postgres, no Docker, no `.env`.
@@ -74,8 +74,8 @@ machine that has only Node and pnpm, from one command, with nothing to configure
 - Secrets are generated, never hard-coded: the session secret is 48 random bytes persisted at
   `var/pglite-session-secret`; the admin password is generated once, printed once, persisted at
   `var/designer-admin.txt` ("re-run with `--reset-designer-password` to rotate it").
-- With no OpenRouter key: boot succeeds; decks come from the committed fixture (see `jev-tldr`
-  seeding rule in `reader-site.md`); the TLDR tab shows the "No OpenRouter key configured" notice
+- With no LLM key: boot succeeds; decks come from the committed fixture (see `jev-tldr`
+  seeding rule in `reader-site.md`); the TLDR tab shows the "No AI provider set up" notice
   and **Generate** is disabled; the cost ledger stays empty. With a real key: Jev works exactly as
   in Postgres mode.
 - Admin works fully in designer mode (sign in as the designer admin, edit, publish, upload).
@@ -112,7 +112,7 @@ machine that has only Node and pnpm, from one command, with nothing to configure
 - [ ] A CSS edit (`src/styles/additions.css`) and a component edit (`src/components/site/home/HomeAbout.tsx`) show in an open page without a full reload. *Verified manually (the user test path), not automated — no test asserts hot reload.*
 - [ ] `/` contains "Featured Articles" and the 5 seeded titles; `/p/humans-are-software` renders the body; `/p/humans-are-software/tldr` opens a deck whose line count is between 4 and 8 and whose first line is byte-identical to a sentence of the article.
 - [ ] `/admin/login` accepts `designer@blog0.local` + the printed password; the desk lists 5 published articles, each with TLDR `ready`.
-- [ ] With no key configured, the TLDR tab of any article shows "No OpenRouter key configured" and the Generate button is disabled; `/api/health` still answers `"db":"ok"`.
+- [ ] With no key configured, the TLDR tab of any article shows "No AI provider set up" and the Generate button is disabled; `/api/health` still answers `"db":"ok"`.
 - [ ] Running `pnpm dev:design` a second time prints "5 posts: 0 created", "decks: 0 seeded", and no new admin password.
 - [ ] With port 3410 taken, `pnpm dev:design` exits 1 with "port 3410 is already in use" before opening the database.
 - [ ] `tests/e2e/designer-mode.spec.ts` (own port 3413, PGlite dir `var/pglite-e2e`, no `.env` values for DB/secret/key) passes: home + one article + the deck, the seeded sample Listen plays (player + `/media` 206), and the Jev notice when no key.

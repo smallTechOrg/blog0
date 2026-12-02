@@ -9,7 +9,8 @@
 # Steps (idempotent; re-running a sha re-applies it; any failing step stops the deploy with a message):
 #   1 wait      Docker + compose plugin + swap (the VM startup script's marker)
 #   2 install   stage → /opt/blog0 (env files mode 600, ops scripts mode 755); the stage's env files are
-#               deleted at the end
+#               deleted at the end; BLOG0_LLM_API_KEY in blog0.env is filled from the Secret Manager secret
+#               ${LLM_KEY_SECRET} (blog0-router0-api-key) with the VM service account — no version ⇒ empty ⇒ AI off
 #   3 pull      gcloud auth configure-docker (the VM service account) + docker compose pull for <image-tag>
 #   4 release   one-off as the schema OWNER: migrate → 0 pending → restricted role blog0_app → site + admin
 #   5 seed      one-off, first deploy only (the script itself skips a site that has articles): 5 posts +
@@ -83,6 +84,28 @@ fi
 dc() {
   "${COMPOSE[@]}" --project-directory "$DIR" -f "${DIR}/docker-compose.yml" ${EXTRA:+-f "$EXTRA"} --env-file "${DIR}/compose.env" "$@"
 }
+# The router0 key: Secret Manager → blog0.env, never printed. An empty secret (no version yet) or a failed
+# read leaves BLOG0_LLM_API_KEY empty: the site runs with AI off instead of failing the deploy.
+LLM_KEY_SECRET="$(sed -n 's/^LLM_KEY_SECRET=//p' "${DIR}/compose.env")"
+GCP_PROJECT_ID="$(sed -n 's/^GCP_PROJECT=//p' "${DIR}/compose.env")"
+if [[ "$LOCAL" != 1 && -n "$LLM_KEY_SECRET" && -n "$GCP_PROJECT_ID" ]]; then
+  llm_key="$(gcloud secrets versions access latest --secret "$LLM_KEY_SECRET" --project "$GCP_PROJECT_ID" 2>/dev/null || true)"
+  if [[ -n "$llm_key" && "$llm_key" != *$'\n'* && "$llm_key" != *$'\r'* ]]; then
+    umask 077
+    # The key reaches awk through the environment (not argv, not -v escapes).
+    LLM_KEY="$llm_key" awk 'BEGIN { k = ENVIRON["LLM_KEY"]; done = 0 }
+      /^BLOG0_LLM_API_KEY=/ { print "BLOG0_LLM_API_KEY=" k; done = 1; next }
+      { print }
+      END { if (!done) print "BLOG0_LLM_API_KEY=" k }' "${DIR}/blog0.env" >"${DIR}/blog0.env.new"
+    chmod 600 "${DIR}/blog0.env.new"
+    mv "${DIR}/blog0.env.new" "${DIR}/blog0.env"
+    say "  LLM: router0 key loaded from Secret Manager (${LLM_KEY_SECRET})"
+  else
+    say "  LLM: no router0 key in Secret Manager (${LLM_KEY_SECRET}) — AI features are off"
+  fi
+  unset llm_key
+fi
+
 AR_HOST="$(sed -n 's/^AR_HOST=//p' "${DIR}/compose.env")"
 BLOG0_IMAGE="$(sed -n 's/^BLOG0_IMAGE=//p' "${DIR}/compose.env")"
 SCHED_IMAGE="$(sed -n 's/^BLOG0_SCHEDULER_IMAGE=//p' "${DIR}/compose.env")"

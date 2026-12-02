@@ -1,5 +1,16 @@
 # blog0 — AI-native design (agent.md)
 
+> **router0 (2026-12-02) — supersedes the provider parts of SMA-44 and of Jev below.** Every LLM call goes
+> through router0, our OpenAI-compatible gateway (`https://api.router0.smalltech.in/v1`, default model
+> `claude-haiku-4-5`). The server config sets it (`BLOG0_LLM_BASE_URL`, `BLOG0_LLM_MODEL`,
+> `BLOG0_LLM_API_KEY`). In production the key is the Secret Manager secret `blog0-router0-api-key`, loaded on
+> the VM at deploy. With no key, every AI feature is cleanly off (`LLM_NOT_CONFIGURED`). Admin → Site → AI
+> provider is read-only (endpoint, model, key set or not, status, Test). The editable provider form
+> remains only as a tests/dev seam (`BLOG0_AI_SITE_PROVIDER=1`). The chat adapter sends no `temperature`
+> and no vendor headers. OpenRouter, Gemini, Groq and OpenAI are no longer used: `BLOG0_OPENROUTER_*`,
+> `BLOG0_JEV_*` and `BLOG0_EVAL_AI_*` are gone, `check:openrouter` is now `check:llm`, and
+> `jev-openrouter.test.ts` is now `jev-live.test.ts`.
+
 > **SMA-44 (user decision, 2026-11-21) — supersedes the Jev/decisions parts below.** Jev (the
 > OpenRouter decisions model) is removed; blog0 is back on ordinary chat LLMs. The provider is not
 > fixed: an admin sets any **OpenAI-compatible endpoint, model and API key** in Admin → Site → AI

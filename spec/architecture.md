@@ -5,6 +5,17 @@ HTTP contract: `spec/api.md`. Screens and the design-component mapping: `spec/ui
 AI capability): `spec/agent.md`. This file owns the HOW: system design, stack, layout, conventions,
 and the list of deliberate design divergences.
 
+> **router0 (2026-12-02) — supersedes the provider parts of SMA-44 and of Jev below.** Every LLM call goes
+> through router0, our OpenAI-compatible gateway (`https://api.router0.smalltech.in/v1`, default model
+> `claude-haiku-4-5`). The server config sets it (`BLOG0_LLM_BASE_URL`, `BLOG0_LLM_MODEL`,
+> `BLOG0_LLM_API_KEY`). In production the key is the Secret Manager secret `blog0-router0-api-key`, loaded on
+> the VM at deploy. With no key, every AI feature is cleanly off (`LLM_NOT_CONFIGURED`). Admin → Site → AI
+> provider is read-only (endpoint, model, key set or not, status, Test). The editable provider form
+> remains only as a tests/dev seam (`BLOG0_AI_SITE_PROVIDER=1`). The chat adapter sends no `temperature`
+> and no vendor headers. OpenRouter, Gemini, Groq and OpenAI are no longer used: `BLOG0_OPENROUTER_*`,
+> `BLOG0_JEV_*` and `BLOG0_EVAL_AI_*` are gone, `check:openrouter` is now `check:llm`, and
+> `jev-openrouter.test.ts` is now `jev-live.test.ts`.
+
 ## 1. System overview
 
 One Next.js (App Router) process serves everything on a single origin (default
@@ -1042,10 +1053,10 @@ Runbook: `docs/deploy.md` → "Reset an admin password".
 
 Triggers: `push` (all branches) and `pull_request`; `permissions: contents: read`; concurrency
 per ref with cancel-in-progress. Workflow-level env:
-`BLOG0_OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || 'pending-placeholder' }}` (a
+`BLOG0_LLM_API_KEY: ${{ secrets.ROUTER0_API_KEY || 'pending-placeholder' }}` (a
 placeholder passes the boot check, is classified `placeholder` by `openRouterKeyStatus`),
-`BLOG0_REQUIRE_REAL_KEY: ${{ secrets.OPENROUTER_API_KEY != '' && '1' || '0' }}`,
-`HAS_OPENROUTER_KEY: ${{ secrets.OPENROUTER_API_KEY != '' }}`,
+`BLOG0_REQUIRE_REAL_KEY: ${{ secrets.ROUTER0_API_KEY != '' && '1' || '0' }}`,
+`HAS_LLM_KEY: ${{ secrets.ROUTER0_API_KEY != '' }}`,
 `BLOG0_DATABASE_URL: postgres://postgres:postgres@localhost:5432/blog0_dev`,
 `BLOG0_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/blog0_test`,
 `BLOG0_ADMIN_EMAIL: ci-admin@example.test`, `BLOG0_ADMIN_PASSWORD: ci-admin-password-0001`,
@@ -1075,8 +1086,8 @@ to `$GITHUB_ENV`. Jobs:
   the placeholder key; poll `/api/health/live` → 200 and `/api/health/ready` → 503 `NOT_READY`
   (`details.reason` `DB_UNAVAILABLE`); docker health → `healthy`; `docker stop -t 15` → exit code
   143 and `app.shutdown` `draining` and `closed` log lines.
-- Each of `integration` and `e2e` ends with a step `if: env.HAS_OPENROUTER_KEY != 'true'` that
-  prints `::warning::PENDING KEY — real-key tests were skipped (no OPENROUTER_API_KEY secret)`.
+- Each of `integration` and `e2e` ends with a step `if: env.HAS_LLM_KEY != 'true'` that
+  prints `::warning::PENDING KEY — real-key tests were skipped (no ROUTER0_API_KEY secret)`.
 No deploy job, no registry push.
 
 ### 12.5 Container E2E (`scripts/container-e2e.sh`, `pnpm test:container`)
@@ -1983,7 +1994,7 @@ test calls `resetDb()` in `beforeEach`. Stateful flows have a second interaction
 read; generate → edit → publish → re-read). Unit tests live in domain folders; E2E specs are
 named by feature.
 
-**Real-key tests (PENDING KEY rule).** Real-key tests are: `tests/integration/jev-openrouter.test.ts`,
+**Real-key tests (PENDING KEY rule).** Real-key tests are: `tests/integration/jev-live.test.ts`,
 the real Generate step of the tldr-flow integration test, the real-key paths of `seed-tldr` and
 `designer-mode` integration tests, `pnpm eval:jev`, and the Generate step of the tldr E2E. Their
 key check is `openRouterKeyStatus(raw)` (`src/server/llm/key.ts`): `'missing'` when empty,
@@ -1995,9 +2006,9 @@ decided by `realKeyRequired(env)` in the same file (Phase 5): `BLOG0_REQUIRE_REA
 true; `=== '0'` → false; unset/other → `env.CI === 'true'`. It is the **only** place that reads
 `CI` for this rule — `tests/helpers/env.ts` (`shouldSkipRealKeyTests`),
 `tests/e2e/helpers/jev-key.ts` (`jevKeyPlan`), `scripts/eval-jev.ts` and the integration tests
-`jev-openrouter`, `tldr-flow`, `seed-tldr`, `designer-mode` call it. When the status is not
+`jev-live`, `tldr-flow`, `seed-tldr`, `designer-mode` call it. When the status is not
 `'real'` **and** `realKeyRequired` is false, each test SKIPS with a visible reason containing
-`PENDING KEY` (`PENDING_KEY_REASON = 'PENDING KEY: BLOG0_OPENROUTER_API_KEY not set'`; `eval:jev`
+`PENDING KEY` (`PENDING_KEY_REASON = 'PENDING KEY: BLOG0_LLM_API_KEY not set'`; `eval:jev`
 prints it and exits 0 without scoring). They are never stubbed into a pass — no stub `LlmClient`,
 no recorded fixture, no `<stub:jev>` output on these paths. When `realKeyRequired` is true, a
 missing/placeholder key is a FAILURE. Whenever a real key is present, an invalid/rejected key

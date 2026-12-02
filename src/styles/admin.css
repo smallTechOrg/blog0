@@ -600,6 +600,9 @@
 .aiset__status--ok { color: var(--text); }
 .aiset__status--error { color: var(--accent-ink); font-weight: 600; background: var(--accent-softer); border-color: var(--accent-soft); }
 .aiset__status--muted { color: var(--muted); }
+.aiset__facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; font-size: 14px; }
+.aiset__facts dt { color: var(--muted); }
+.aiset__facts dd { margin: 0; overflow-wrap: anywhere; }
 .admin-link { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .admin-link:disabled { opacity: 0.5; cursor: default; }
 

@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig, loadDatabaseTarget, loadDatabaseUrl, Secret } from '@/server/config';
 
 const SESSION_SECRET = 'unit-test-session-secret-that-is-long-enough-1234';
-const API_KEY = 'unit-test-openrouter-key-not-real';
+const API_KEY = 'unit-test-llm-key-not-real';
 
 function baseEnv(overrides: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   return {
     BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev',
     BLOG0_SESSION_SECRET: SESSION_SECRET,
-    BLOG0_OPENROUTER_API_KEY: API_KEY,
+    BLOG0_LLM_API_KEY: API_KEY,
     ...overrides,
   };
 }
@@ -40,7 +40,7 @@ describe('loadConfig', () => {
     expect(config.publicBaseUrl).toBe('http://localhost:3410');
     expect(config.siteSlug).toBe('blog0');
     // SMA-44: no AI settings in env — the provider lives in the database (Admin → Site → AI provider).
-    expect(Object.keys(config).filter((k) => /openrouter|jev/i.test(k))).toEqual([]);
+    expect(Object.keys(config).filter((k) => /openrouter|jev/i.test(k))).toEqual([]); // only the router0 `llm` block
     expect(config.logLevel).toBe('info');
     expect(config.logFile).toBeNull();
     expect(config.adminName).toBe('Vennamaneni Sai Krishna');
@@ -145,15 +145,29 @@ describe('loadConfig', () => {
     expect(message).not.toMatch(/replace-with-/);
   });
 
-  it('accepts a real-looking secret, and ignores BLOG0_OPENROUTER_API_KEY (SMA-44), even a placeholder', () => {
+  it('accepts a real-looking secret, and a placeholder BLOG0_LLM_API_KEY only turns AI off', () => {
     const env = baseEnv({
-      BLOG0_OPENROUTER_API_KEY: 'replace-with-your-openrouter-key',
+      BLOG0_LLM_API_KEY: 'replace-with-your-router0-key',
       BLOG0_SESSION_SECRET: 'a-secret-that-merely-contains-replace-with-inside-it',
     });
 
     const config = loadConfig(env);
 
     expect(config.sessionSecret.reveal()).toBe('a-secret-that-merely-contains-replace-with-inside-it');
+    expect(config.llm.apiKey).toBeNull();
+  });
+
+  it('routes the LLM through router0: defaults, overrides, and no key = AI off', () => {
+    const off = loadConfig(baseEnv({ BLOG0_LLM_API_KEY: '' }));
+    expect(off.llm).toMatchObject({ baseUrl: 'https://api.router0.smalltech.in/v1', model: 'claude-haiku-4-5', apiKey: null, siteProvider: false });
+
+    const on = loadConfig(baseEnv({ BLOG0_LLM_API_KEY: 'r0-real-looking-key', BLOG0_LLM_MODEL: 'claude-sonnet-5-5', BLOG0_LLM_BASE_URL: 'http://127.0.0.1:8080/v1/' }));
+    expect(on.llm.apiKey?.reveal()).toBe('r0-real-looking-key');
+    expect(on.llm).toMatchObject({ baseUrl: 'http://127.0.0.1:8080/v1', model: 'claude-sonnet-5-5' });
+    expect(JSON.stringify(on)).not.toContain('r0-real-looking-key');
+
+    expect(loadConfig(baseEnv({ BLOG0_AI_SITE_PROVIDER: '1' })).llm.siteProvider).toBe(true);
+    expect(() => loadConfig(baseEnv({ BLOG0_LLM_BASE_URL: 'not a url' }))).toThrow(/BLOG0_LLM_BASE_URL/);
   });
 
   it('lower-cases the admin email and accepts an absent admin block', () => {
@@ -193,7 +207,7 @@ describe('loadConfig — designer mode (pglite engine)', () => {
   it('accepts an explicit pglite://<dir> and keeps a real key and an env secret', () => {
     let calls = 0;
     const config = loadConfig(
-      { BLOG0_DATABASE_URL: 'pglite://./var/pglite-e2e', BLOG0_SESSION_SECRET: SESSION_SECRET, BLOG0_OPENROUTER_API_KEY: API_KEY },
+      { BLOG0_DATABASE_URL: 'pglite://./var/pglite-e2e', BLOG0_SESSION_SECRET: SESSION_SECRET, BLOG0_LLM_API_KEY: API_KEY },
       { designerSessionSecret: () => (calls++, GENERATED) },
     );
 
@@ -213,7 +227,7 @@ describe('loadConfig — designer mode (pglite engine)', () => {
   });
 
   it('keeps the session secret required on postgres even though pglite relaxes it', () => {
-    const problems = problemsOf({ BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev', BLOG0_OPENROUTER_API_KEY: '' });
+    const problems = problemsOf({ BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev', BLOG0_LLM_API_KEY: '' });
 
     expect(problems).toEqual([expect.stringMatching(/^BLOG0_SESSION_SECRET is required/)]);
   });
@@ -291,7 +305,7 @@ describe('loadDatabaseTarget', () => {
 });
 
 describe('loadDatabaseUrl', () => {
-  it('validates only the database URL so db scripts do not need the OpenRouter key', () => {
+  it('validates only the database URL so db scripts do not need the LLM key', () => {
     const env = { BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev' };
 
     expect(loadDatabaseUrl(env)).toBe('postgres://sai@localhost:5432/blog0_dev');

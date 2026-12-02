@@ -15,8 +15,11 @@
 #   * GitHub repo variables (non-secret) and secrets (values piped on stdin, never argv / output).
 # Secrets: var/prod/secrets.env (mode 600, gitignored) is the source of truth for every GENERATED
 # value — reused on every re-run; a value is generated only when it is in neither that file nor GitHub.
-# Values COPIED from .env (OpenRouter key, SMTP, admin e-mail/name, heartbeats) are set when the
-# GitHub secret is missing (--sync-env: always re-copy). BLOG0_JEV_MODEL is forced to typesafe/jev-1.13.
+# Values COPIED from .env (SMTP, admin e-mail/name, heartbeats) are set when the GitHub secret is
+# missing (--sync-env: always re-copy).
+# The LLM key is NOT a GitHub secret: the Secret Manager secret blog0-router0-api-key (created empty here,
+# readable only by the VM's service account) holds it; add the router0 token as a version by hand and the
+# next deploy picks it up (docs/deploy-gcp.md). No version ⇒ AI features are off.
 # --rotate <NAME>: regenerate that generated secret (DB passwords are also applied to Cloud SQL;
 # BLOG0_DB_APP_PASSWORD is applied by the next deploy's release step). LISTMONK_ADMIN_* cannot be
 # rotated here (Listmonk keeps its admin in its own database). The first admin's password is also
@@ -76,7 +79,7 @@ SECRETS_DIR="${ROOT}/var/prod"
 SECRETS_FILE="${SECRETS_DIR}/secrets.env"
 ADMIN_FILE="${ROOT}/var/prod-admin.txt"
 DOTENV="${ROOT}/.env"
-JEV_MODEL=typesafe/jev-1.13
+LLM_KEY_SECRET=blog0-router0-api-key
 
 require_cmd gcloud gh jq openssl
 for r in $ROTATE; do
@@ -107,7 +110,7 @@ say "project ${GCP_PROJECT} (#${PROJECT_NUMBER}) as ${account}; repo ${GH_REPO}"
 
 # --- 1. APIs -----------------------------------------------------------------------------------------
 enabled="$(gcloud services list --enabled --project "$GCP_PROJECT" --format='value(config.name)')"
-for api in sts iap iam iamcredentials artifactregistry compute sqladmin storage logging monitoring cloudresourcemanager; do
+for api in sts iap iam iamcredentials artifactregistry compute sqladmin storage logging monitoring cloudresourcemanager secretmanager; do
   if grep -qx "${api}.googleapis.com" <<<"$enabled"; then
     say "api ${api}: enabled"
   else
@@ -240,6 +243,21 @@ else
   say "iam bucket ${BUCKET}: storage.objectAdmin → ${VM_SA}: added"
 fi
 
+# --- 6b. the router0 key: an (initially empty) Secret Manager secret, readable only by the VM ------------
+if gcloud secrets describe "$LLM_KEY_SECRET" --project "$GCP_PROJECT" >/dev/null 2>&1; then
+  say "secret manager ${LLM_KEY_SECRET}: exists"
+else
+  run g secrets create "$LLM_KEY_SECRET" --replication-policy automatic --labels app=blog0
+  say "secret manager ${LLM_KEY_SECRET}: created (empty — add the router0 token as a version; AI is off until then)"
+fi
+llm_policy="$(gcloud secrets get-iam-policy "$LLM_KEY_SECRET" --project "$GCP_PROJECT" --format=json 2>/dev/null || echo '{}')"
+if has_binding "$llm_policy" roles/secretmanager.secretAccessor "serviceAccount:${VM_SA_EMAIL}"; then
+  say "iam secret ${LLM_KEY_SECRET}: secretAccessor → ${VM_SA}: exists"
+else
+  run g secrets add-iam-policy-binding "$LLM_KEY_SECRET" --member "serviceAccount:${VM_SA_EMAIL}" --role roles/secretmanager.secretAccessor
+  say "iam secret ${LLM_KEY_SECRET}: secretAccessor → ${VM_SA}: added"
+fi
+
 # --- 7. secrets: var/prod/secrets.env is the source of truth for generated values -----------------------
 declare -A LOCAL=()
 if [[ -f "$SECRETS_FILE" ]]; then
@@ -258,7 +276,7 @@ if [[ -f "$DOTENV" ]]; then
     DOT["$key"]="$val"
   done <"$DOTENV"
 else
-  warn ".env not found — the copied secrets (OpenRouter key, SMTP, admin e-mail) are skipped"
+  warn ".env not found — the copied secrets (SMTP, admin e-mail) are skipped"
 fi
 GH_SECRETS="$(gh secret list --repo "$GH_REPO" --json name -q '.[].name' 2>/dev/null)" || fail "cannot list secrets of ${GH_REPO} (needs repo admin)"
 in_gh() { grep -qx "$1" <<<"$GH_SECRETS"; }
@@ -330,10 +348,6 @@ ensure_generated BLOG0_ADMIN_PASSWORD pw
 # Copied from .env (never generated). Missing in .env → warning, nothing set.
 copy_secret() { # <NAME> [required]
   local name="$1" val="${DOT[$1]:-}"
-  if [[ "$name" == BLOG0_JEV_MODEL ]]; then
-    [[ -z "$val" || "$val" == "$JEV_MODEL" ]] || say "secret BLOG0_JEV_MODEL: .env names another model — forced ${JEV_MODEL}"
-    val="$JEV_MODEL"
-  fi
   if [[ -z "$val" ]]; then
     if in_gh "$name"; then say "secret ${name}: exists (not in .env)"; elif [[ "${2:-}" == required ]]; then warn "secret ${name}: not in .env and not in GitHub — set it, then re-run"; fi
     return 0
@@ -345,7 +359,7 @@ copy_secret() { # <NAME> [required]
     say "secret ${name}: set (from .env)"
   fi
 }
-for name in BLOG0_OPENROUTER_API_KEY BLOG0_JEV_MODEL BLOG0_SMTP_HOST BLOG0_SMTP_PORT BLOG0_SMTP_USER BLOG0_SMTP_PASS BLOG0_SMTP_FROM BLOG0_ADMIN_EMAIL; do
+for name in BLOG0_SMTP_HOST BLOG0_SMTP_PORT BLOG0_SMTP_USER BLOG0_SMTP_PASS BLOG0_SMTP_FROM BLOG0_ADMIN_EMAIL; do
   copy_secret "$name" required
 done
 for name in BLOG0_ADMIN_NAME BLOG0_HEARTBEAT_BACKUP_URL BLOG0_HEARTBEAT_TICK_URL; do copy_secret "$name"; done

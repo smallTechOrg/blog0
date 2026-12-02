@@ -5,7 +5,7 @@ import { ConfigError, loadConfig } from '@/server/config';
 const BASE = {
   BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev',
   BLOG0_SESSION_SECRET: 'x'.repeat(48),
-  BLOG0_OPENROUTER_API_KEY: 'sk-or-test',
+  BLOG0_LLM_API_KEY: 'r0-key-test',
 };
 
 describe('BLOG0_TRUSTED_PROXY_HOPS', () => {
