@@ -2,8 +2,8 @@ import path from 'node:path';
 
 import { defineConfig } from 'vitest/config';
 
-// Projects: `unit` (deterministic, no I/O) and `integration` (real blog0_test Postgres + real
-// OpenRouter key from .env; serial). Run: pnpm test:unit | pnpm test:integration | pnpm test
+// Projects: `unit` (deterministic, no I/O) and `integration` (real blog0_test Postgres + the real
+// router0 key from .env for the real-key tests; serial). Run: pnpm test:unit | pnpm test:integration | pnpm test
 
 const root = import.meta.dirname;
 

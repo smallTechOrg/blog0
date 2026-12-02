@@ -1,5 +1,5 @@
 // The site's AI provider in integration/e2e tests (SMA-44). Real-key tests point the site at the eval
-// provider (OpenRouter's OpenAI-compatible endpoint + a small chat model, BLOG0_OPENROUTER_API_KEY);
+// provider (router0, our OpenAI-compatible gateway + a small Claude model, BLOG0_LLM_API_KEY);
 // everything else runs with no provider (AI off) or a stub client (setJevDepsForTests).
 import { eq } from 'drizzle-orm';
 

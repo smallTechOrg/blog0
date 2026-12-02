@@ -62,6 +62,9 @@ export default defineConfig({
           // or Listmonk in .env is never used by the suite.
           BLOG0_SMTP_HOST: '',
           BLOG0_NEWSLETTER_SENDER: 'stub',
+          // AI: the provider the specs save in Admin → Site (a local fake endpoint, or the eval provider —
+          // router0 — for the real-key steps) instead of router0 from the server config.
+          BLOG0_AI_SITE_PROVIDER: '1',
         },
         reuseExistingServer: false,
         timeout: 120_000,

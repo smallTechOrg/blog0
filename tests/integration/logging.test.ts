@@ -20,7 +20,7 @@ import { resetConfigForTests, Secret } from '@/server/config';
 import { resetLoggerForTests } from '@/server/log';
 import { ChatClient } from '@/server/llm/chat';
 
-import { actAs, call, ORIGIN } from '../helpers/api';
+import { actAs, call } from '../helpers/api';
 import { resetDb } from '../helpers/db';
 import { captureLogs, type CapturedLogs } from '../helpers/logs';
 import { loginAs, type TestLogin } from '../helpers/session';
@@ -34,7 +34,7 @@ const BODY = [
   '',
   'Readers can open the deck from any article page. The published deck keeps serving until the next publish.',
 ].join('\n');
-const FAKE_KEY = 'fake-transport-key-sk-or-v1-0000';
+const FAKE_KEY = 'fake-transport-key-0000';
 
 let writer: TestLogin;
 let logs: CapturedLogs;
@@ -116,7 +116,6 @@ describe('Generate failure logging (fake transport: HTTP 401)', () => {
       llm: new ChatClient({
         apiKey: new Secret(FAKE_KEY),
         baseUrl: 'https://provider.invalid/v1',
-        referer: ORIGIN,
         retryDelaysMs: [],
         sleep: async () => {},
         fetch: (async () =>

@@ -23,6 +23,9 @@ process.env.BLOG0_RATE_LIMIT_STORE = 'memory';
 // test stack, whose only SMTP is Mailpit; they refuse any instance with a real relay.)
 process.env.BLOG0_NEWSLETTER_SENDER = 'stub';
 process.env.BLOG0_SMTP_HOST = '';
+// AI: the provider saved in Admin → Site (stub endpoints, or the eval provider for real-key tests)
+// instead of router0 from the server config. tests/integration/ai-provider.test.ts covers router0 mode.
+process.env.BLOG0_AI_SITE_PROVIDER = '1';
 // Keep test output readable: info lines still reach captureLogs() sinks, just not stdout.
 if ((process.env.BLOG0_LOG_LEVEL ?? '').trim() === '') process.env.BLOG0_LOG_LEVEL = 'warn';
 

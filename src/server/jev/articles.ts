@@ -6,7 +6,7 @@ import path from 'node:path';
 import { loadSeedPosts } from '../seed/posts';
 
 // The 6 Jev evaluation articles (spec/agent.md §7): the 5 seed posts + tests/fixtures/articles/hard-cases.md.
-// Shared by tests/integration/jev-openrouter.test.ts and scripts/eval-jev.ts.
+// Shared by tests/integration/jev-live.test.ts and scripts/eval-jev.ts.
 
 export interface JevEvalArticle {
   slug: string;

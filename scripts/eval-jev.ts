@@ -12,7 +12,7 @@ import './lib/allow-server-only';
 
 import { loadEnvConfig } from '@next/env';
 
-import { CONFIG_DEFAULTS, Secret } from '../src/server/config';
+import { Secret } from '../src/server/config';
 import { ChatClient } from '../src/server/llm/chat';
 import { renderArticle } from '../src/server/content/render';
 import { loadJevEvalArticles } from '../src/server/jev/articles';
@@ -20,7 +20,7 @@ import { jevInputFromRendered } from '../src/server/jev/build-input';
 import { RANK_PROMPT_VERSION } from '../src/server/jev/prompt';
 import { rankScores } from '../src/server/jev/rank';
 import { runJev } from '../src/server/jev/run';
-import { evalAiProvider, openRouterKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '../src/server/llm/key';
+import { evalAiProvider, llmKeyStatus, PENDING_KEY_REASON, realKeyRequired } from '../src/server/llm/key';
 
 function plain(name: string): string | undefined {
   const value = (process.env[name] ?? '').replace(/\s+#.*$/, '').trim();
@@ -43,7 +43,7 @@ async function main(): Promise<void> {
   // sets BLOG0_LOG_LEVEL=info); BLOG0_EVAL_LOG_LEVEL overrides (e.g. info to see every llm.call).
   process.env.BLOG0_LOG_LEVEL = plain('BLOG0_EVAL_LOG_LEVEL') ?? 'warn';
 
-  const status = openRouterKeyStatus(process.env.BLOG0_OPENROUTER_API_KEY);
+  const status = llmKeyStatus(process.env.BLOG0_LLM_API_KEY);
   if (status !== 'real') {
     if (realKeyRequired(process.env)) {
       console.error(`${PENDING_KEY_REASON} (key ${status}) — a real key is required (BLOG0_REQUIRE_REAL_KEY=1 or CI=true); eval:jev FAILED (not scored).`);
@@ -58,7 +58,6 @@ async function main(): Promise<void> {
   const llm = new ChatClient({
     apiKey: new Secret(provider.apiKey),
     baseUrl: provider.baseUrl,
-    referer: plain('BLOG0_PUBLIC_BASE_URL') ?? CONFIG_DEFAULTS.publicBaseUrl,
   });
 
   console.log(`eval:jev · ${new URL(provider.baseUrl).host} · model ${model} · prompt ${RANK_PROMPT_VERSION}\n`);

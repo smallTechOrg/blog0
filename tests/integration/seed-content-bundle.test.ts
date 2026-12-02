@@ -4,7 +4,7 @@
 // database (BLOG0_TEST_DATABASE_URL suffixed `_seed_content`, migrated + site + admin by the release
 // step here): first run → the 5 posts published with their committed deck fixtures (0 AI calls,
 // 0 ai_generation rows); second run → "already has 5 article(s) — skipped" and nothing changes;
-// no admin → exit 1; an unknown argument → exit 2. The OpenRouter key is a placeholder: no AI call
+// no admin → exit 1; an unknown argument → exit 2. The LLM key is a placeholder: no AI call
 // is possible here. The bundle imports only node builtins and @node-rs/argon2.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -37,7 +37,7 @@ const baseEnv: Record<string, string | undefined> = {
   HOME: process.env.HOME,
   BLOG0_DATABASE_URL: DB_URL,
   BLOG0_SESSION_SECRET: 'seed-content-session-secret-0123456789abcdef',
-  BLOG0_OPENROUTER_API_KEY: 'pending-placeholder',
+  BLOG0_LLM_API_KEY: 'pending-placeholder',
   BLOG0_SITE_SLUG: 'blog0',
   BLOG0_PUBLIC_BASE_URL: 'http://localhost:3499',
   BLOG0_NEWSLETTER_SENDER: 'stub',

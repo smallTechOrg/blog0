@@ -5,7 +5,7 @@ import { loadEnvConfig } from '@next/env';
 // `@/server/llm/key` imports `server-only`: Vitest aliases it to a no-op (vitest.config.ts); other
 // Node-side importers (Playwright) must import scripts/lib/allow-server-only first.
 import { isPostgresUrl } from '@/server/db/url';
-import { openRouterKeyStatus, realKeyRequired } from '@/server/llm/key';
+import { llmKeyStatus, realKeyRequired } from '@/server/llm/key';
 
 // Kept on globalThis: Vitest re-evaluates modules per test file inside one worker process, but
 // process.env (already pointed at the test DB by an earlier file) persists.
@@ -50,17 +50,17 @@ export function pointAtTestDatabase(): string {
   return testUrl;
 }
 
-/** True only for a plausible real OpenRouter key. Empty and placeholder values
+/** True only for a plausible real LLM (router0) key. Empty and placeholder values
  *  (`pending-placeholder`, `replace-with-…`) count as absent — the PENDING KEY rule in
- *  spec/architecture.md ## Conventions; classification is delegated to `openRouterKeyStatus`. */
-export function hasOpenRouterKey(): boolean {
+ *  spec/architecture.md ## Conventions; classification is delegated to `llmKeyStatus`. */
+export function hasLlmKey(): boolean {
   loadTestEnv();
-  return openRouterKeyStatus(process.env.BLOG0_OPENROUTER_API_KEY) === 'real';
+  return llmKeyStatus(process.env.BLOG0_LLM_API_KEY) === 'real';
 }
 
 /** PENDING KEY rule: with no real key, real-key tests SKIP (with a visible `PENDING KEY` reason)
  *  unless `realKeyRequired()` (BLOG0_REQUIRE_REAL_KEY=1, or CI=true when it is unset), where they
  *  must run and FAIL. With a real key they always run. */
 export function shouldSkipRealKeyTests(): boolean {
-  return !hasOpenRouterKey() && !realKeyRequired(process.env);
+  return !hasLlmKey() && !realKeyRequired(process.env);
 }

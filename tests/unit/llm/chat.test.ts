@@ -36,7 +36,7 @@ function fakeFetch(replies: Reply[]): { fetch: typeof fetch; calls: Call[] } {
   return { fetch: impl as typeof fetch, calls };
 }
 
-/** An OpenAI-shaped chat completion (OpenRouter adds `provider` and `usage.cost`). */
+/** An OpenAI-shaped chat completion (a gateway may add `provider` and `usage.cost`). */
 function okBody(content: unknown = '{"scores":{"p-1-s0":0.82}}', usage: Record<string, unknown> | null = { prompt_tokens: 394, completion_tokens: 60, cost: 0.000016548 }) {
   return { id: 'gen-1', model: MODEL, provider: 'Acme', choices: [{ index: 0, message: { role: 'assistant', content } }], ...(usage ? { usage } : {}) };
 }
@@ -48,7 +48,6 @@ function makeClient(replies: Reply[]) {
   const client = new ChatClient({
     apiKey: new Secret(KEY),
     baseUrl: `${BASE}/`,
-    referer: 'http://localhost:3410',
     fetch,
     sleep: async (ms: number) => {
       sleeps.push(ms);
@@ -100,7 +99,7 @@ describe('ChatClient', () => {
     resetLoggerForTests();
   });
 
-  it('POSTs { model, messages, response_format, temperature } to {base}/chat/completions with the bearer key', async () => {
+  it('POSTs { model, messages, response_format, max_tokens } (no temperature, no vendor headers) to {base}/chat/completions with the bearer key', async () => {
     const { client, calls } = makeClient([{ status: 200, body: okBody() }]);
 
     await client.chat({ ...REQ, maxTokens: 50 });
@@ -111,13 +110,12 @@ describe('ChatClient', () => {
     const headers = calls[0].init.headers as Record<string, string>;
     expect(headers.Authorization).toBe(`Bearer ${KEY}`);
     expect(headers['Content-Type']).toBe('application/json');
-    expect(headers['HTTP-Referer']).toBe('http://localhost:3410');
+    expect(Object.keys(headers).sort()).toEqual(['Authorization', 'Content-Type']);
     expect(JSON.parse(String(calls[0].init.body))).toEqual({
       model: MODEL,
       messages: REQ.messages,
       response_format: { type: 'json_object' },
       max_tokens: 50,
-      temperature: 0,
     });
   });
 
@@ -277,8 +275,8 @@ describe('ChatClient', () => {
 
 describe('chat helpers', () => {
   it('builds the completions URL from a base with or without a trailing slash or the path itself', () => {
-    expect(chatCompletionsUrl('https://api.openai.com/v1')).toBe('https://api.openai.com/v1/chat/completions');
-    expect(chatCompletionsUrl('https://openrouter.ai/api/v1/ ')).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect(chatCompletionsUrl('https://api.router0.smalltech.in/v1')).toBe('https://api.router0.smalltech.in/v1/chat/completions');
+    expect(chatCompletionsUrl('http://127.0.0.1:8080/v1/ ')).toBe('http://127.0.0.1:8080/v1/chat/completions');
     expect(chatCompletionsUrl('http://localhost:11434/v1/chat/completions')).toBe('http://localhost:11434/v1/chat/completions');
   });
 
@@ -299,7 +297,6 @@ describe('adapter helpers', () => {
     expect(classifyHttpError(400, 'Model foo/bar not found')).toBe('LLM_MODEL_NOT_FOUND');
     expect(classifyHttpError(400, 'Model typesafe/does-not-exist does not exist')).toBe('LLM_MODEL_NOT_FOUND');
     expect(classifyHttpError(400, 'Model typesafe/jev-1.12 does not exist')).toBe('LLM_MODEL_NOT_FOUND');
-    expect(classifyHttpError(400, 'No endpoints found for acme/x.')).toBe('LLM_MODEL_NOT_FOUND');
     expect(classifyHttpError(400, 'blog0/nope is not a valid model ID')).toBe('LLM_MODEL_NOT_FOUND');
     expect(classifyHttpError(400, 'questions: required')).toBe('LLM_UNAVAILABLE');
     expect(classifyHttpError(408, '')).toBe('LLM_TIMEOUT');

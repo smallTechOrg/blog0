@@ -30,8 +30,8 @@ describe('generationMeta', () => {
   });
 
   it('leaves out the ranked part when no sentences were sent (a pre-Phase-8 generation)', () => {
-    const meta = generationMeta(gen({ sentenceCount: 0, model: 'google/gemini-2.5-flash', promptVersion: 'jev-select-v1' }), NOW, 'UTC');
-    expect(meta).toBe('AI · google/gemini-2.5-flash · jev-select-v1 · 1,234 tokens · $0.0012 · Sai · 5 min ago');
+    const meta = generationMeta(gen({ sentenceCount: 0, model: 'claude-haiku-4-5', promptVersion: 'jev-select-v1' }), NOW, 'UTC');
+    expect(meta).toBe('AI · claude-haiku-4-5 · jev-select-v1 · 1,234 tokens · $0.0012 · Sai · 5 min ago');
   });
 
   it('never mentions a reason', () => {

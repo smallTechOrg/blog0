@@ -1,8 +1,8 @@
 # blog0 CI (spec/architecture.md §12.4). Gates run on the production engine (postgres:18).
 # No deploy job, no registry push. Secrets are never echoed; the session secret is generated per run.
 #
-# Real-key rule (spec/architecture.md → Conventions → Real-key tests): with the OPENROUTER_API_KEY
-# repository secret set, BLOG0_REQUIRE_REAL_KEY=1 and the real-key tests must run and pass. Without
+# Real-key rule (spec/architecture.md → Conventions → Real-key tests): with the ROUTER0_API_KEY
+# repository secret (a router0 key) set, BLOG0_REQUIRE_REAL_KEY=1 and the real-key tests must run and pass. Without
 # it (e.g. a fork PR) the key is the `pending-placeholder` value (so the server still boots),
 # BLOG0_REQUIRE_REAL_KEY=0, and the real-key tests SKIP visibly as "PENDING KEY" — with a
 # workflow warning, never reported as a pass.
@@ -26,9 +26,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BLOG0_OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || 'pending-placeholder' }}
-  BLOG0_REQUIRE_REAL_KEY: ${{ secrets.OPENROUTER_API_KEY != '' && '1' || '0' }}
-  HAS_OPENROUTER_KEY: ${{ secrets.OPENROUTER_API_KEY != '' }}
+  BLOG0_LLM_API_KEY: ${{ secrets.ROUTER0_API_KEY || 'pending-placeholder' }}
+  BLOG0_REQUIRE_REAL_KEY: ${{ secrets.ROUTER0_API_KEY != '' && '1' || '0' }}
+  HAS_LLM_KEY: ${{ secrets.ROUTER0_API_KEY != '' }}
   BLOG0_DATABASE_URL: postgres://postgres:postgres@localhost:5432/blog0_dev
   BLOG0_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/blog0_test
   BLOG0_ADMIN_EMAIL: ci-admin@example.test
@@ -55,7 +55,7 @@ jobs:
       - run: pnpm test:unit
 
   integration:
-    name: integration (postgres:18 + Listmonk + real OpenRouter)
+    name: integration (postgres:18 + Listmonk + real router0 when ROUTER0_API_KEY is set)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -115,8 +115,8 @@ jobs:
       - run: pnpm db:verify
       - run: pnpm test:integration
       - name: PENDING KEY warning
-        if: env.HAS_OPENROUTER_KEY != 'true'
-        run: echo "::warning::PENDING KEY — real-key tests were skipped (no OPENROUTER_API_KEY secret)"
+        if: env.HAS_LLM_KEY != 'true'
+        run: echo "::warning::PENDING KEY — real-key tests were skipped (no ROUTER0_API_KEY secret)"
       - name: Listmonk test stack logs on failure
         if: failure()
         run: docker compose --profile test logs --tail 100 listmonk-test mailpit || true
@@ -166,8 +166,8 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: PENDING KEY warning
-        if: env.HAS_OPENROUTER_KEY != 'true'
-        run: echo "::warning::PENDING KEY — real-key tests were skipped (no OPENROUTER_API_KEY secret)"
+        if: env.HAS_LLM_KEY != 'true'
+        run: echo "::warning::PENDING KEY — real-key tests were skipped (no ROUTER0_API_KEY secret)"
 
   image:
     name: container image (non-root, probes, graceful stop)
@@ -207,7 +207,7 @@ jobs:
           docker run -d --name blog0-ci -p 3410:3410 \
             -e BLOG0_DATABASE_URL=postgres://nobody@127.0.0.1:1/none \
             -e BLOG0_SESSION_SECRET="$(openssl rand -base64 48 | tr -d '\n')" \
-            -e BLOG0_OPENROUTER_API_KEY=pending-placeholder \
+            -e BLOG0_LLM_API_KEY=pending-placeholder \
             blog0:ci
           live=""
           for _ in $(seq 1 60); do

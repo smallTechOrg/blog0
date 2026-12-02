@@ -6,7 +6,7 @@
 //   1. engine: always PGlite — BLOG0_DATABASE_URL from the shell if it is pglite://<dir>, else
 //      pglite://./var/pglite (a postgres:// URL in .env is ignored here; use `pnpm dev` for that)
 //   2. .env (optional) fills every other unset variable; set one to empty in the shell to blank it,
-//      e.g. `BLOG0_OPENROUTER_API_KEY= pnpm dev:design` (an empty value counts as absent)
+//      e.g. `BLOG0_LLM_API_KEY= pnpm dev:design` (an empty value counts as absent)
 //   3. refuse early (before touching the database) when the port is taken — usually a second
 //      dev:design on the same data dir, which must never open it twice
 //   4. migrate → seed site + designer admin (kept in var/designer-admin.txt) → seed the 5 posts →
@@ -46,7 +46,7 @@ if (/^pglite:\/\//i.test(shellUrl)) {
   process.env.BLOG0_DATABASE_URL = DEFAULT_URL;
 }
 
-// 2. Optional .env for everything else (OpenRouter key, admin, port …).
+// 2. Optional .env for everything else (LLM key, admin, port …).
 nextEnv.loadEnvConfig(root, true, { info: () => {}, error: console.error });
 
 const rawPort = (process.env.BLOG0_PORT ?? '').replace(/\s+#.*$/, '').trim();

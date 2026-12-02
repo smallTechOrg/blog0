@@ -477,8 +477,8 @@ export function TldrTab(props: TldrTabProps) {
         </p>
         {!aiAvailable ? (
           <p className="stub" role="note" data-testid="ai-no-provider">
-            <span className="stub__label">No AI provider set up</span> — add an endpoint, model and API key in{' '}
-            <a href="/admin/site#ai">Site → AI provider</a> to use this.
+            <span className="stub__label">No AI provider set up</span> — AI needs the server’s router0 key; see{' '}
+            <a href="/admin/site#ai">Site → AI provider</a>.
           </p>
         ) : null}
         <div className="tldrtab__aiactions">

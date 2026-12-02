@@ -9,7 +9,7 @@ import { audioFixtureMeta, expectRange206, uploadSampleMp3 } from './helpers/upl
 import { DESIGN_E2E_PORT, DESIGN_E2E_SERVER_LOG, DESIGN_E2E_STORAGE_DIR, DESIGNER_ENV } from './designer.global-setup';
 
 // Designer mode end to end (spec/capabilities/designer-mode.md → Success Criteria): the site
-// served by `pnpm dev:design` on embedded PGlite from a clean state, with no OpenRouter key and no
+// served by `pnpm dev:design` on embedded PGlite from a clean state, with no LLM key and no
 // session secret from .env. Runs only under playwright.design.config.ts (project "designer"): the
 // main E2E config (`pnpm test:e2e`, Postgres, `pnpm start` on 3411) must not run it.
 
@@ -157,7 +157,7 @@ test.describe('designer mode: pnpm dev:design on embedded PGlite, no .env values
     await expect(page).toHaveURL(/\/admin\/login/);
   });
 
-  test('with no OpenRouter key the TLDR tab shows the notice and Generate is disabled; the API refuses', async ({ page }, testInfo) => {
+  test('with no LLM key the TLDR tab shows the notice and Generate is disabled; the API refuses', async ({ page }, testInfo) => {
     await signIn(page, designer());
     await page.getByRole('link', { name: TITLE }).click();
     await expect(page).toHaveURL(/\/admin\/articles\/[^/]+$/);

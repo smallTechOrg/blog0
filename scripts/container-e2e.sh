@@ -5,7 +5,7 @@
 # shutdown. Exit 0 = PASS; exit 3 = PENDING DOCKER (never a pass); anything else = FAIL.
 #
 # Secrets: the container env file (var/container-e2e.env, mode 0600) is written by
-# scripts/lib/container-env.mjs; no secret value is ever echoed. The OpenRouter key from .env/shell
+# scripts/lib/container-env.mjs; no secret value is ever echoed. The LLM (router0) key from .env/shell
 # is passed through only when it is a real key (else `pending-placeholder` ⇒ PENDING KEY skip).
 #
 # Knobs: BLOG0_CONTAINER_BUILD=auto (default: rebuild only when a context file is newer than the
@@ -48,7 +48,7 @@ summary() {
 }
 cleanup() {
   docker rm -f "$NAME" >/dev/null 2>&1 || true
-  rm -f "$ENV_FILE" # holds a copy of the OpenRouter key: never left behind
+  rm -f "$ENV_FILE" # holds a copy of the LLM key: never left behind
 }
 
 # 1. Docker reachable?
@@ -95,11 +95,11 @@ DB_URL="$(node scripts/lib/container-env.mjs env 2>"${LOG_DIR}/container-env.err
 if grep -q '^key: real$' "${LOG_DIR}/container-env.err"; then
   KEY_STATUS="present — the Jev Generate step runs for real"
 else
-  KEY_STATUS="PENDING KEY (no real BLOG0_OPENROUTER_API_KEY; the real-key step is skipped)"
+  KEY_STATUS="PENDING KEY (no real BLOG0_LLM_API_KEY; the real-key step is skipped)"
 fi
 grep -v '^key: ' "${LOG_DIR}/container-env.err" >&2 || true
 rm -f "${LOG_DIR}/container-env.err"
-say "wrote ${ENV_FILE} (mode 0600; values not shown); OpenRouter key: ${KEY_STATUS}"
+say "wrote ${ENV_FILE} (mode 0600; values not shown); LLM key: ${KEY_STATUS}"
 
 # 4. Fresh blog0_test + release step inside the image
 step "release step"

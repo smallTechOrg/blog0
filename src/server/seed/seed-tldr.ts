@@ -50,7 +50,7 @@ export interface SeedTldrResult {
   skipped: string[];
   /** Slugs that could not be seeded (see `warnings`); the run continued. */
   failed: string[];
-  /** Real Jev (OpenRouter) calls made by this run. */
+  /** Real Jev (router0) calls made by this run. */
   calls: number;
   /** Total recorded cost of those calls; null when no call was made. */
   costUsd: number | null;

@@ -621,7 +621,7 @@ describe('deleteAssetIfUnreferenced + deleteStoredFiles', () => {
 
 describe('designer mode (pglite://memory): upload → stream with local disk, nothing new', () => {
   const saved: Record<string, string | undefined> = {};
-  const SAVED_ENV = ['BLOG0_DATABASE_URL', 'BLOG0_OPENROUTER_API_KEY'] as const;
+  const SAVED_ENV = ['BLOG0_DATABASE_URL', 'BLOG0_LLM_API_KEY'] as const;
 
   function resetSingletons(): void {
     resetConfigForTests();
@@ -633,7 +633,7 @@ describe('designer mode (pglite://memory): upload → stream with local disk, no
   beforeAll(async () => {
     for (const name of SAVED_ENV) saved[name] = process.env[name];
     process.env.BLOG0_DATABASE_URL = 'pglite://memory';
-    process.env.BLOG0_OPENROUTER_API_KEY = '';
+    process.env.BLOG0_LLM_API_KEY = '';
     await resetDbForTests();
     resetSingletons();
     const handle = await initDb();
