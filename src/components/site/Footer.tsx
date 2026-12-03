@@ -88,18 +88,21 @@ export function Footer({ site }: FooterProps) {
                       rel="noopener noreferrer"
                     >
                       <Icon name="linkedin" size={20} />
+                      <span>LinkedIn</span>
                     </a>
                   </li>
                 ) : null}
                 <li>
                   <a href={PUBLISHER_URL} aria-label={site.publisherName + ' website'} target="_blank" rel="noopener noreferrer">
                     <Icon name="globe" size={20} />
+                    <span>Website</span>
                   </a>
                 </li>
                 {site.socialXUrl ? (
                   <li>
                     <a href={site.socialXUrl} aria-label={site.wordmark + ' on X'} target="_blank" rel="noopener noreferrer">
                       <Icon name="x" size={20} />
+                      <span>X</span>
                     </a>
                   </li>
                 ) : null}

@@ -7,6 +7,8 @@
 // article's Read page without reduced motion marks
 // `data-typing`, so additions.css keeps the page's text unpainted until PageTyper takes over
 // (`data-typer`); a 2.5 s timeout sets `data-typer` anyway if hydration never arrives.
+// SMA-122: not when the visitor has already seen that page typed (localStorage 'blog0.typed', the
+// list components/design/motion.ts keeps; every mode of an article is one page, /p/<slug>).
 
 export const THEME_SCRIPT = `(function(){try{var w=window,d=document.documentElement,t=null;try{t=w.localStorage.getItem('blog0.theme')}catch(e){}
 if(t!=='light'&&t!=='dark'){t=w.matchMedia&&w.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
@@ -16,5 +18,6 @@ if(mq&&mq.addEventListener){mq.addEventListener('change',function(e){var s=null;
 if(s==='light'||s==='dark')return;d.setAttribute('data-theme',e.matches?'dark':'light')})}}catch(e){}
 var reduce=!!(w.matchMedia&&w.matchMedia('(prefers-reduced-motion: reduce)').matches);
 var p=w.location.pathname.replace(/\\/+$/,'')||'/';
-if(!reduce&&(p==='/'||p==='/archive'||p==='/about'||/^\\/p\\/[^/]+(?:\\/read)?$/.test(p))){d.dataset.typing='1';w.setTimeout(function(){d.setAttribute('data-typer','')},2500)}
+var k=(p.match(/^\\/p\\/[^/]+/)||[p])[0],seen=false;try{var ty=JSON.parse(w.localStorage.getItem('blog0.typed')||'[]');seen=ty&&typeof ty.indexOf==='function'&&ty.indexOf(k)>=0}catch(e){}
+if(!reduce&&!seen&&(p==='/'||p==='/archive'||p==='/about'||/^\\/p\\/[^/]+(?:\\/read)?$/.test(p))){d.dataset.typing='1';w.setTimeout(function(){d.setAttribute('data-typer','')},2500)}
 }catch(e){}})();`;

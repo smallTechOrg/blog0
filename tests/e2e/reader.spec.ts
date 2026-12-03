@@ -156,7 +156,7 @@ test.describe('reader site (blog0)', () => {
     await expect(page.locator('a[href*="rss"], a[href*="feed.xml"]')).toHaveCount(0);
   });
 
-  test('the page typewriter types Home, Archive, About and an article on every arrival, nothing else', async ({ browser }) => {
+  test('the page typewriter types Home, Archive, About and an article once per visitor (SMA-122), nothing else', async ({ browser }) => {
     test.setTimeout(150_000); // four pages typed in full, one after another (SMA-25 added the article)
     const ctx = await browser.newContext();
     try {
@@ -167,12 +167,13 @@ test.describe('reader site (blog0)', () => {
       expect(await typingNow(page), 'Home types in').toBe(true);
       await typesIn(page);
 
-      // Reload: types again.
+      // SMA-122: once a page has typed in, this visitor gets it at once — a reload does not type.
       await page.reload();
-      expect(await typingNow(page)).toBe(true);
-      await typesIn(page);
+      await expect(page.locator('html')).toHaveAttribute('data-typer', '');
+      await expect(page.locator('html')).not.toHaveAttribute('data-typing', '1');
+      expect(await typingNow(page), 'Home again: no typing').toBe(false);
 
-      // Client navigation to the Archive: the whole page types, the text was in the HTML all along.
+      // Client navigation to the Archive (first time): the whole page types, the text was in the HTML all along.
       await page.locator('.sitehead').getByRole('link', { name: 'Archive' }).click();
       await expect(page).toHaveURL(/\/archive$/);
       await expect(page.locator('html')).toHaveAttribute('data-typing', '1');
@@ -180,20 +181,23 @@ test.describe('reader site (blog0)', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'Archive' })).toBeAttached();
       await typesIn(page);
 
-      // Home again, then a document load of /about: both type.
+      // Home again (seen): no typing. Then a document load of /about (first time): types.
       await page.locator('.sitehead .brandlink').click();
       await expect(page).toHaveURL(/\/$/);
-      expect(await typingNow(page)).toBe(true);
+      await expect(page.locator('html')).not.toHaveAttribute('data-typing', '1');
       await page.goto('/about');
       await expect(page.locator('html')).toHaveAttribute('data-typing', '1');
       expect(await typingNow(page), 'About types in').toBe(true);
       await typesIn(page);
 
-      // An article's Read page types in too (SMA-25); its TLDR route does not.
+      // An article's Read page types in too (SMA-25), once; its TLDR route does not.
       await page.goto(`/p/${SEEDED.humans.slug}/read`);
       await expect(page.locator('html')).toHaveAttribute('data-typing', '1');
       expect(await typingNow(page), 'Article types in').toBe(true);
       await typesIn(page);
+      await page.goto(`/p/${SEEDED.humans.slug}/read`);
+      await expect(page.locator('html')).toHaveAttribute('data-typer', '');
+      await expect(page.locator('html')).not.toHaveAttribute('data-typing', '1');
     } finally {
       await ctx.close();
     }

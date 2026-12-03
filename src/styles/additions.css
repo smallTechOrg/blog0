@@ -302,29 +302,9 @@ html[data-typing="1"] .split .sw, html[data-typing="1"] .dekin {
 .ft-copy a { display: inline-flex; align-items: center; transition: color 200ms var(--f-ease); }
 .ft-copy a:hover { color: var(--f-accent); }
 
-/* Owner review 2026-11-09: on the home page's About, Featured and Latest sections, everything set
-   heavier than regular drops one weight. Regular (400) text stays: it is the lightest weight loaded,
-   and a light serif would read poorly at body sizes. */
-.home-sec .sechead h2 { font-weight: 500; }                 /* section heads: 600 → 500 */
-.home-sec .abt__strap { font-weight: 400; }                 /* About strap: 500 → 400 */
-.home-sec :is(.fcard, .post) h3 { font-weight: 500; }       /* card titles: 600 → 500 */
-.home-sec .tag { font-weight: 500; }                        /* topic tags: 600 → 500 */
-.home-sec .quick__btn { font-weight: 500; }                 /* TLDR / Listen + minutes: 600 → 500 */
-.home-sec .btn-outline { font-weight: 400; }                /* See more / View all: 500 → 400 */
-
-/* Owner review 2026-11-09: the About texts (standfirst and body, on the home page and /about) one
-   step lighter than regular: Source Serif 4 Light, loaded for this in src/app/layout.tsx. */
-.abt__stand, .abt__body p, .about-stand { font-weight: 300; }
-/* …and the regular text in Featured and Latest, one step lighter too (400 → 300): card deks,
-   dates, the feed's end line and the pinned head's "↑ top" hint. */
-.home-sec :is(.fcard, .post) p, .home-sec .meta, .home-sec .feed__status, .home-sec .sechead__hint { font-weight: 300; }
-
-/* SMA-25: the article page (Read view, and the editor preview that mirrors it) follows the home
-   page's weights — everything heavier than regular drops one weight, and the regular text (dek,
-   dates, body) is Source Serif 4 Light like the About texts. */
-.readhead h1, .readhead .tag, .readhead__by b { font-weight: 500; }                 /* 600 → 500 */
-.readbody .prose :is(h2, h3, h4) { font-weight: 500; }  /* 600 → 500 (bold body text keeps 600: the serif has no 500) */
-.readhead .dek, .readhead__by span, .readbody .prose, .artfoot { font-weight: 300; } /* 400 → 300 */
+/* SMA-122: the one-weight-lighter overrides of the owner review (2026-11-09, home, About) and SMA-25
+   (article page) are gone — owner decision at launch: the site reads one weight heavier, the
+   design's weights (regular body text, 600 heads), the same as HTML mode. */
 
 /* Owner review 2026-11-09: Featured cards use the same type as Latest rows (titles 20px → 21px from
    768px, descriptions 16px at the body's 1.68); the card itself is the differentiation. The design
@@ -338,7 +318,21 @@ html[data-typing="1"] .split .sw, html[data-typing="1"] .dekin {
 .abt a.inline:hover, .about-stand a.inline:hover, .aboutbody a.inline:hover { border-bottom-color: var(--accent-ink); }
 
 /* SMA-91 HTML mode: the interactive explainer in the reading column (the capsule docks below). */
-.htmlbody { padding: 28px 0 120px; }
+.htmlbody { padding: 0 0 120px; } /* SMA-122: no extra gap under the title — the same as Read */
+
+/* SMA-122: on blog0's article page the explainer reads like Read — the same text size, line height,
+   heading sizes and weights (.prose). An author's standalone file keeps the runtime's own sizes. */
+.htmlbody .b0doc { font-size: 18px; line-height: 1.74; }
+.htmlbody .b0doc :is(h2, h3, h4) { font-weight: 600; }
+.htmlbody .b0doc h2 { font-size: 23px; margin: 42px 0 16px; }
+.htmlbody .b0doc h3 { font-size: 20px; margin: 32px 0 12px; }
+.htmlbody .b0doc > :first-child, .htmlbody .b0doc > :first-child h2 { margin-top: 0; }
+.htmlbody .b0doc p { margin: 0 0 1.2em; }
+.htmlbody .b0doc :is(strong, b) { font-weight: 600; }
+@media (min-width: 768px) {
+  .htmlbody .b0doc { font-size: 18.5px; }
+  .htmlbody .b0doc h2 { font-size: 27px; }
+}
 
 /* --- TLDR live slides: an interactive piece of the HTML explainer inside the deck ------------
    It takes the photo frame's room, scrolls itself when taller, and reads on the page colour. */
@@ -349,3 +343,8 @@ html[data-typing="1"] .split .sw, html[data-typing="1"] .dekin {
 .tdeck__live > .tdeck__livedoc { width: 100%; padding: 4px 2px; }
 .tdeck__live > .tdeck__livedoc > :first-child { margin-top: 0; }
 .tdeck__live > .tdeck__livedoc > :last-child { margin-bottom: 0; }
+
+/* SMA-122: the footer's LinkedIn / website / X links carry their name beside the icon. */
+.ft-icons { gap: 18px; flex-wrap: wrap; }
+.ft-icons a { display: inline-flex; align-items: center; gap: 8px; width: auto; height: 44px; padding: 0 2px; font-family: var(--font-head); font-size: 14.5px; font-weight: 500; }
+.ft-contact .ft-icons { margin-left: 0; }

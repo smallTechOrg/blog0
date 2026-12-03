@@ -26,8 +26,10 @@ Behaviour rules live in the capability files; this file owns screens, markup and
 4. The root layout injects, before paint, the design's theme script extended with persistence:
    read `localStorage['blog0.theme']` (`'light'|'dark'`); else `prefers-color-scheme`; set
    `data-theme` on `<html>` (`suppressHydrationWarning`). **Owner decision (UI review
-   2026-10-20) — the page typewriter:** on EVERY arrival at `/`, `/archive` or `/about` (a document
-   load or a client navigation; never under reduced motion) every visible character of the page —
+   2026-10-20) — the page typewriter:** on the FIRST arrival at `/`, `/archive`, `/about` or an
+   article (`/p/<slug>`, every mode one page) — SMA-122: once per visitor; the pages a visitor has
+   seen typed (completed, or left after ≥ 1 s) are kept in localStorage `blog0.typed` and render at
+   once after that (a document load or a client navigation; never under reduced motion) every visible character of the page —
    tabs, wordmark, tagline, About, Featured, Latest, footer, field placeholders — and every piece
    of ink (an element's own borders/rules, background, shadow, backdrop blur; images, SVG icons,
    canvases) prints in ONE sequence, left to right

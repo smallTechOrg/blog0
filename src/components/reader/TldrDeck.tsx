@@ -116,7 +116,7 @@ export function TldrDeck(props: TldrDeckProps) {
 
   /* The deck starts where the site header ends, so the header stays in view. */
   const headTop = useHeadTop();
-  usePageLock({ overscroll: true });
+  usePageLock({ overscroll: true, toTop: Boolean(props.arrived) });
 
   const goTo = useCallback(
     (next: number): boolean => {
