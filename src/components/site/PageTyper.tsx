@@ -3,8 +3,11 @@
 import { usePathname } from 'next/navigation';
 import { useLayoutEffect } from 'react';
 
-import { ARTICLE_TYPE_ROUTE, setTypingRoute, shouldType } from '@/components/design/motion';
+import { ARTICLE_TYPE_ROUTE, markTyped, setTypingRoute, shouldType } from '@/components/design/motion';
 import { typePage } from '@/components/design/page-typer';
+
+/** How long a page must have been typing before leaving it counts as having seen it typed. */
+const SEEN_AFTER_MS = 1000;
 
 /* Mounted once by the site layout. On every route (document load or client navigation) it
    re-decides the typing mark and, on Home, Archive, About and an article's Read page, types the whole page in — before
@@ -27,10 +30,22 @@ export function PageTyper() {
     const html = document.documentElement;
     html.setAttribute('data-typer-measure', '');
     html.setAttribute('data-typer', '');
-    const stop = shouldType() && root ? typePage(root, { windowTop: () => document.querySelector('.sitehead')?.getBoundingClientRect().bottom ?? 0, pinned: document.querySelector('.sitehead'), untilFold: ARTICLE_TYPE_ROUTE.test(route) }) : () => {};
+    const typing = shouldType() && root !== null;
+    /* SMA-122: a page types in once per visitor. It counts as seen once the typing completes, or once
+       it has run for a second before the reader moved on (not React's instant dev re-run). */
+    const startedAt = performance.now();
+    const typer = typing && root ? typePage(root, { windowTop: () => document.querySelector('.sitehead')?.getBoundingClientRect().bottom ?? 0, pinned: document.querySelector('.sitehead'), untilFold: ARTICLE_TYPE_ROUTE.test(route), onDone: () => markTyped(route) /* SMA-122: once per visitor */ }) : () => {};
     void document.body.offsetWidth; // apply the hidden ink before transitions come back
     html.removeAttribute('data-typer-measure');
-    return stop;
+    const seen = () => {
+      if (typing && performance.now() - startedAt >= SEEN_AFTER_MS) markTyped(route);
+    };
+    window.addEventListener('pagehide', seen); // a reload or a closed tab runs no cleanup
+    return () => {
+      window.removeEventListener('pagehide', seen);
+      seen();
+      typer();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run per page (`route`), not when the deck opens in place
   }, [route]);
 

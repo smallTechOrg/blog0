@@ -182,6 +182,8 @@ export interface TypePageOptions {
   /** The CSS highlight the untyped text goes in (default `blog0-untyped`). A second typer on the
    *  same page (the Listen text) uses its own name so the two never clear each other. */
   highlight?: string;
+  /** SMA-122: called once when the typing completes on its own (not when it is stopped). */
+  onDone?: () => void;
 }
 
 /** Elements marked `data-type-early` (the article's Read / TLDR / Listen capsule) type straight
@@ -299,6 +301,7 @@ export function typePage(root: HTMLElement, opts: TypePageOptions = {}): () => v
       const r = ranges[at.index]?.getBoundingClientRect() ?? rectOf(items[at.index]);
       if (r.top >= window.innerHeight) {
         stop();
+        opts.onDone?.();
         return;
       }
     }
@@ -308,6 +311,7 @@ export function typePage(root: HTMLElement, opts: TypePageOptions = {}): () => v
       window.cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
       reg.delete(name);
+      opts.onDone?.();
       return;
     }
     for (; done < at.index; done++) reach(done);

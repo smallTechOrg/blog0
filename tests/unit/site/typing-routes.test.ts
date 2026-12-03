@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { isTypeRoute, setTypingRoute, shouldType, typingActive } from '@/components/design/motion';
+import { hasTyped, isTypeRoute, markTyped, setTypingRoute, shouldType, typedPageKey, typingActive } from '@/components/design/motion';
 import { INK_MS, INK_WEIGHT, SCROLL_SPEEDUP, TYPE_CHAR_MS, cursorAt, firstVisible, paints, weight } from '@/components/design/page-typer';
 
 // Owner decisions (UI review 2026-10-20, spec/ui.md §1 rule 4): Home, /archive and /about type the
@@ -99,6 +99,26 @@ describe('setTypingRoute (client route change)', () => {
     expect(shouldType()).toBe(false);
     setTypingRoute('/');
     expect(dataset.typing).toBe('1');
+  });
+
+  it('SMA-122: a page the visitor has seen typed is not typed again (any mode of an article)', () => {
+    const store: Record<string, string> = {};
+    const w = globalThis as { window?: unknown };
+    w.window = { localStorage: { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; } } };
+    try {
+      expect(typedPageKey('/p/hello/read')).toBe('/p/hello');
+      expect(hasTyped('/archive')).toBe(false);
+      markTyped('/archive');
+      markTyped('/p/hello/read');
+      expect(hasTyped('/archive')).toBe(true);
+      expect(hasTyped('/p/hello')).toBe(true);
+      setTypingRoute('/archive');
+      expect(dataset).not.toHaveProperty('typing');
+      setTypingRoute('/about');
+      expect(dataset.typing).toBe('1');
+    } finally {
+      delete w.window;
+    }
   });
 
   it('is a no-op without a document', () => {

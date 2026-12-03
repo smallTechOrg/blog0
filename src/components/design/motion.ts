@@ -29,6 +29,47 @@ export function isTypeRoute(pathname: string): boolean {
   return (TYPE_ROUTES as readonly string[]).includes(p) || ARTICLE_TYPE_ROUTE.test(p);
 }
 
+/* SMA-122: a page types in once per visitor. The pages a visitor has seen typed are kept in
+   localStorage (the pre-paint script in components/site/head-script.ts reads the same list); after
+   that the page renders at once. Every mode of one article is one page (/p/<slug>). */
+export const TYPED_KEY = 'blog0.typed';
+const TYPED_MAX = 200;
+
+/** The page a typing route belongs to: /p/<slug> for an article, else the path. */
+export function typedPageKey(pathname: string): string {
+  const p = String(pathname || '').replace(/\/+$/, '') || '/';
+  const m = /^\/p\/[^/]+/.exec(p);
+  return m ? m[0] : p;
+}
+
+function readTyped(): string[] {
+  try {
+    const v: unknown = JSON.parse(window.localStorage.getItem(TYPED_KEY) || '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** True when this visitor has already seen the page typed in. */
+export function hasTyped(pathname: string): boolean {
+  if (typeof window === 'undefined') return false;
+  return readTyped().includes(typedPageKey(pathname));
+}
+
+/** Records that the page has been typed in for this visitor (newest last, at most TYPED_MAX). */
+export function markTyped(pathname: string): void {
+  if (typeof window === 'undefined') return;
+  const key = typedPageKey(pathname);
+  const list = readTyped().filter((k) => k !== key);
+  list.push(key);
+  try {
+    window.localStorage.setItem(TYPED_KEY, JSON.stringify(list.slice(-TYPED_MAX)));
+  } catch {
+    /* storage blocked: the page types in again next time */
+  }
+}
+
 /** `<html data-typing="1">`: this page types in. */
 export function typingActive(): boolean {
   try {
@@ -46,7 +87,7 @@ export function shouldType(): boolean {
 /** Called on every client route change: marks typing routes or clears the mark. */
 export function setTypingRoute(pathname: string): void {
   if (typeof document === 'undefined') return;
-  if (isTypeRoute(pathname) && !prefersReducedMotion()) document.documentElement.dataset.typing = '1';
+  if (isTypeRoute(pathname) && !prefersReducedMotion() && !hasTyped(pathname)) document.documentElement.dataset.typing = '1';
   else delete document.documentElement.dataset.typing;
 }
 

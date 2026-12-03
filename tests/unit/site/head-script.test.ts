@@ -11,7 +11,7 @@ interface Run {
   timers: Array<() => void>;
 }
 
-function run(opts: { path: string; reduced?: boolean; dark?: boolean; stored?: string }): Run {
+function run(opts: { path: string; reduced?: boolean; dark?: boolean; stored?: string; typed?: string }): Run {
   const attrs: Record<string, string> = {};
   const dataset: Record<string, string> = {};
   const timers: Array<() => void> = [];
@@ -23,7 +23,7 @@ function run(opts: { path: string; reduced?: boolean; dark?: boolean; stored?: s
   };
   const window = {
     location: { pathname: opts.path },
-    localStorage: { getItem: () => opts.stored ?? null },
+    localStorage: { getItem: (k: string) => (k === 'blog0.theme' ? (opts.stored ?? null) : k === 'blog0.typed' ? (opts.typed ?? null) : null) },
     matchMedia: (q: string) => ({ matches: q.includes('reduced-motion') ? Boolean(opts.reduced) : Boolean(opts.dark) }),
     setTimeout: (fn: () => void) => {
       timers.push(fn);
@@ -55,6 +55,16 @@ describe('pre-paint theme + typing script', () => {
       expect(r.dataset.typing, path).toBeUndefined();
       expect(r.timers, path).toHaveLength(0);
     }
+  });
+
+  it('SMA-122: a page this visitor has already seen typed renders at once (every mode of an article is one page)', () => {
+    const typed = JSON.stringify(['/', '/p/humans-are-software']);
+    expect(run({ path: '/', typed }).dataset.typing).toBeUndefined();
+    expect(run({ path: '/p/humans-are-software', typed }).dataset.typing).toBeUndefined();
+    expect(run({ path: '/p/humans-are-software/read', typed }).dataset.typing).toBeUndefined();
+    expect(run({ path: '/archive', typed }).dataset.typing).toBe('1');
+    expect(run({ path: '/p/other', typed }).dataset.typing).toBe('1');
+    expect(run({ path: '/', typed: 'not json' }).dataset.typing).toBe('1'); // a broken list types as before
   });
 
   it('still sets the theme: stored choice wins, else the OS preference', () => {

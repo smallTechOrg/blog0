@@ -6,6 +6,7 @@ import { Footer } from '@/components/site/Footer';
 import { Masthead } from '@/components/site/Masthead';
 import { NavTracker } from '@/components/site/nav-origin';
 import { PageTyper } from '@/components/site/PageTyper';
+import { ScrollToTop } from '@/components/site/ScrollToTop';
 import { yearInZone } from '@/lib/format-date';
 import { siteViewModelFrom } from '@/lib/view-models';
 import { publishedSubtopics, publishedTopics } from '@/server/public/home';
@@ -34,6 +35,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     <div id="blog0-root">
       <Masthead wordmark={vm.wordmark} tagline={vm.tagline} />
       {children}
+      {/* after the page: see ScrollToTop (SMA-122) */}
+      <ScrollToTop />
       <Footer site={vm} />
       <PageTyper />
       <NavTracker />

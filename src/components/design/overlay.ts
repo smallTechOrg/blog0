@@ -45,9 +45,11 @@ function scrollOffset(): number {
  * Locking can clamp the page's scroll, so the offset is recorded on open and put back on close —
  * the reader lands exactly where they left off.
  */
-export function usePageLock({ overscroll = false }: { overscroll?: boolean } = {}): void {
+export function usePageLock({ overscroll = false, toTop = false }: { overscroll?: boolean; toTop?: boolean } = {}): void {
   useEffect(() => {
-    const at = scrollOffset();
+    // SMA-122: an overlay the page opened on (the deck on arrival) has no "where they left off":
+    // the reader hasn't seen the page yet, so closing it shows the page from the top.
+    const at = toTop ? 0 : scrollOffset();
     const root = document.documentElement;
     const prevOverflow = document.body.style.overflow;
     const prevOverscroll = root.style.overscrollBehavior;
@@ -65,5 +67,5 @@ export function usePageLock({ overscroll = false }: { overscroll?: boolean } = {
         }
       });
     };
-  }, [overscroll]);
+  }, [overscroll, toTop]);
 }
