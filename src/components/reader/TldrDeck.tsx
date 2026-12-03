@@ -391,7 +391,7 @@ export function TldrDeck(props: TldrDeckProps) {
       role="dialog"
       aria-modal="true"
       aria-label={'Summary of ' + title}
-      style={{ top: headTop + 'px' }}
+      style={headTop ? { top: headTop + 'px' } : undefined /* unmeasured: the CSS --head-top */}
     >
       <div className="tdeck__scrim" />
 

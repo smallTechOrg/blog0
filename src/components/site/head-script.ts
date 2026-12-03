@@ -21,3 +21,9 @@ var p=w.location.pathname.replace(/\\/+$/,'')||'/';
 var k=(p.match(/^\\/p\\/[^/]+/)||[p])[0],seen=false;try{var ty=JSON.parse(w.localStorage.getItem('blog0.typed')||'[]');seen=ty&&typeof ty.indexOf==='function'&&ty.indexOf(k)>=0}catch(e){}
 if(!reduce&&!seen&&(p==='/'||p==='/archive'||p==='/about'||/^\\/p\\/[^/]+(?:\\/read)?$/.test(p))){d.dataset.typing='1';w.setTimeout(function(){d.setAttribute('data-typer','')},2500)}
 }catch(e){}})();`;
+
+/* Where the site header ends, measured while the page is parsed — right after the masthead's HTML,
+   before the page's own — into --head-top on <html>. A deck (or Listen sheet) the page opens on is
+   server-rendered and paints before any JavaScript runs: it sits under the header from its first
+   paint, instead of covering it until hydration measures (the header "adjusting" on a cold load). */
+export const HEAD_TOP_SCRIPT = `try{var h=document.querySelector('.sitehead');if(h)document.documentElement.style.setProperty('--head-top',Math.max(0,Math.round(h.getBoundingClientRect().bottom))+'px')}catch(e){}`;
