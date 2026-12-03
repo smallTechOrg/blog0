@@ -853,6 +853,7 @@ table.data td.neg { color: var(--accent-ink); }
    view in every mode. Its top edge is measured from the header at runtime. */
 .tdeck {
   position: fixed; inset: 0; z-index: 40;
+  top: var(--head-top, 0px); /* under the header from the first paint; the measured top takes over */
   display: flex; flex-direction: column;
   overscroll-behavior: contain;
   animation: tdeckIn 460ms cubic-bezier(.2,.75,.25,1) both;
@@ -1098,7 +1099,7 @@ table.data td.neg { color: var(--accent-ink); }
    and the page underneath keeps its scroll position for the X. */
 /* Under the site header (its top is measured at runtime), on the same frame
    as the article's Listen view: strip, title + player, capsule at the base. */
-.sheetfull { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; }
+.sheetfull { position: fixed; inset: 0; top: var(--head-top, 0px); z-index: 40; display: flex; flex-direction: column; }
 /* opaque, and carrying the same texture, so the overlay reads as a page
    rather than a panel floating over one */
 .sheetfull__scrim {
@@ -1308,7 +1309,7 @@ table.data td.neg { color: var(--accent-ink); }
 
 /* SMA-64: sub-topics listed under their topic in the footer, and the archive's second pill row */
 .ft-subtopics { margin: 0 0 4px; padding: 0 0 0 14px; list-style: none; font-size: 11.5px; line-height: 1.7; opacity: .8; }
-.archfilter--sub { margin-top: -6px; }
+.archfilter--sub { margin-top: 8px; } /* the 8px gap between pills (it overlapped the topic row by 4px) */
 
 /* SMA-49: the deck a page opens on is its first view — it doesn't fade in over the article */
 .tdeck.tdeck--arrived { animation: none; }

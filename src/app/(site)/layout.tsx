@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 
 import { Footer } from '@/components/site/Footer';
+import { HEAD_TOP_SCRIPT } from '@/components/site/head-script';
 import { Masthead } from '@/components/site/Masthead';
 import { NavTracker } from '@/components/site/nav-origin';
 import { PageTyper } from '@/components/site/PageTyper';
@@ -34,6 +35,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <div id="blog0-root">
       <Masthead wordmark={vm.wordmark} tagline={vm.tagline} />
+      {/* the header's height for an overlay painted before hydration (head-script.ts) */}
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: HEAD_TOP_SCRIPT }} />
       {children}
       {/* after the page: see ScrollToTop (SMA-122) */}
       <ScrollToTop />

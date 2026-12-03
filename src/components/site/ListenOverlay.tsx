@@ -54,7 +54,7 @@ export function ListenOverlay({ listen, onClose, onRead, onTldr }: ListenOverlay
   const headTop = useHeadTop();
 
   return (
-    <div className="sheetfull" role="dialog" aria-modal="true" aria-label={listen.title} style={{ top: headTop + 'px' }}>
+    <div className="sheetfull" role="dialog" aria-modal="true" aria-label={listen.title} style={headTop ? { top: headTop + 'px' } : undefined /* unmeasured: the CSS --head-top */}>
       <div className="sheetfull__scrim" />
       <div className="sheetfull__panel">
         <ModeBar mode="listen" title={listen.title} onClose={onClose} closeLabel="Close" />
