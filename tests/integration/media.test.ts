@@ -1,30 +1,25 @@
 // Media against real blog0_test + real files under var/storage-test: the storage
 // interface (atomic put, size cap, traversal refusal), image upload (png/jpg/webp/gif, SVG 415,
 // content wins over extension, 413/400/404), the /media/[...key] route (200/206/304/416/404/405,
-// headers, If-Range, HEAD), cleanup, log lines — and one designer-mode (PGlite) upload → stream.
+// headers, If-Range, HEAD), cleanup, log lines.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { POST as uploadImageRoute } from '@/app/api/admin/uploads/images/route';
 import { DELETE as mediaDelete, GET as mediaGet, HEAD as mediaHead, POST as mediaPost } from '@/app/media/[...key]/route';
 import type { Envelope } from '@/lib/api/envelope';
 import { createArticle, type ActorContext } from '@/server/articles/service';
 import { renderArticle } from '@/server/content';
-import { resetConfigForTests } from '@/server/config';
-import { closeDb, getDb, initDb, resetDbForTests } from '@/server/db/client';
-import { runMigrations } from '@/server/db/migrate';
+import { getDb } from '@/server/db/client';
 import { articleFormat, mediaAsset } from '@/server/db/schema';
 import { ApiError, MULTIPART_OVERHEAD_BYTES, precheckContentLength } from '@/server/http/api';
 import { deleteAssetIfUnreferenced, deleteStoredFiles, isStorageKeyReferenced } from '@/server/media/cleanup';
 import { cleanOriginalFilename } from '@/server/media/ingest';
 import { probeImage } from '@/server/media/image-probe';
-import { resetLoggerForTests } from '@/server/log';
-import { seedSite } from '@/server/seed/site';
-import { resetCurrentSiteForTests } from '@/server/site/current';
-import { getStorage, LocalDiskStorage, resetStorageForTests, StorageError } from '@/server/storage';
+import { getStorage, LocalDiskStorage, StorageError } from '@/server/storage';
 
 import { data, err, ORIGIN } from '../helpers/api';
 import { resetDb } from '../helpers/db';
@@ -614,57 +609,5 @@ describe('deleteAssetIfUnreferenced + deleteStoredFiles', () => {
     const { asset } = await uploadPng();
     expect((await deleteAssetIfUnreferenced(UUID, asset.id)).outcome).toBe('missing');
     expect(existsSync(diskPath(asset.key))).toBe(true);
-  });
-});
-
-// ---------------------------------------------------------------------------------------------
-
-describe('designer mode (pglite://memory): upload → stream with local disk, nothing new', () => {
-  const saved: Record<string, string | undefined> = {};
-  const SAVED_ENV = ['BLOG0_DATABASE_URL', 'BLOG0_LLM_API_KEY'] as const;
-
-  function resetSingletons(): void {
-    resetConfigForTests();
-    resetCurrentSiteForTests();
-    resetLoggerForTests();
-    resetStorageForTests();
-  }
-
-  beforeAll(async () => {
-    for (const name of SAVED_ENV) saved[name] = process.env[name];
-    process.env.BLOG0_DATABASE_URL = 'pglite://memory';
-    process.env.BLOG0_LLM_API_KEY = '';
-    await resetDbForTests();
-    resetSingletons();
-    const handle = await initDb();
-    expect(handle.engine).toBe('pglite');
-    await runMigrations(handle);
-    await seedSite(getDb(), 'blog0');
-  });
-
-  afterAll(async () => {
-    await closeDb();
-    for (const name of SAVED_ENV) {
-      if (saved[name] === undefined) delete process.env[name];
-      else process.env[name] = saved[name];
-    }
-    await resetDbForTests();
-    resetSingletons();
-  });
-
-  it('stores a PNG and serves a 206 range from disk on PGlite', async () => {
-    resetStorage();
-    writer = await loginAs({ email: 'designer@blog0.local' });
-    const body = await uploadPng({ alt: 'designer' });
-    expect(body.asset.mimeType).toBe('image/png');
-    expect(existsSync(diskPath(body.asset.key))).toBe(true);
-
-    const [row] = await getDb().select().from(mediaAsset).where(eq(mediaAsset.id, body.asset.id));
-    expect(row).toMatchObject({ kind: 'image', width: 320, height: 200, byteSize: MANIFEST['sample.png'].bytes });
-
-    const res = await media(mediaGet, body.asset.key, { range: 'bytes=0-1' });
-    expect(res.status).toBe(206);
-    expect(res.headers.get('content-range')).toBe(`bytes 0-1/${MANIFEST['sample.png'].bytes}`);
-    expect(Buffer.from(await res.arrayBuffer())).toEqual(fixture('sample.png').subarray(0, 2));
   });
 });

@@ -129,7 +129,7 @@ out="$(dc run --rm -T release 2>&1)" || {
   echo "$out" | sed 's/^/  /'
   fail "the release step failed (output above)"
 }
-echo "$out" | grep -E '^(release|site|app role|postgres|pglite)|: applied |up to date' | sed 's/^/  /' || true
+echo "$out" | grep -E '^(release|site|app role|postgres)|: applied |up to date' | sed 's/^/  /' || true
 grep -q '0 pending: OK' <<<"$out" || fail "the release step did not report '0 pending: OK'"
 grep -q '^app role ' <<<"$out" || fail "the release step did not ensure the restricted app role (BLOG0_APP_DB_* in release.env)"
 

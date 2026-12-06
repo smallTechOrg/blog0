@@ -8,10 +8,9 @@ import { sql } from 'drizzle-orm';
 import { createDbHandle, rowsOf, type DbHandle } from './client';
 import { parseDatabaseUrl, type ParsedDatabaseUrl } from './url';
 
-// Programmatic migrator (drizzle-orm, a main dependency → deploy needs no dev tooling). The same
-// migration folder and ledger (`drizzle.__drizzle_migrations`) for both engines, applied with the
-// engine's own drizzle migrator. Used by `pnpm db:migrate`, `pnpm db:verify`, `pnpm dev:design`
-// and the test harnesses.
+// Programmatic migrator (drizzle-orm, a main dependency → deploy needs no dev tooling): the
+// migration folder and drizzle's ledger (`drizzle.__drizzle_migrations`). Used by `pnpm db:migrate`,
+// `pnpm db:verify`, releases and the test harnesses.
 
 export const MIGRATIONS_FOLDER = path.join(process.cwd(), 'src', 'server', 'db', 'migrations');
 const MIGRATIONS_SCHEMA = 'drizzle';
@@ -49,13 +48,8 @@ async function withHandle<T>(target: MigrationTarget, fn: (handle: DbHandle) => 
 
 async function migrateWith(handle: DbHandle, folder: string): Promise<void> {
   const config = { migrationsFolder: folder, migrationsSchema: MIGRATIONS_SCHEMA, migrationsTable: MIGRATIONS_TABLE };
-  if (handle.engine === 'pglite') {
-    const { migrate } = await import('drizzle-orm/pglite/migrator');
-    await migrate(handle.db as Parameters<typeof migrate>[0], config);
-  } else {
-    const { migrate } = await import('drizzle-orm/postgres-js/migrator');
-    await migrate(handle.db as Parameters<typeof migrate>[0], config);
-  }
+  const { migrate } = await import('drizzle-orm/postgres-js/migrator');
+  await migrate(handle.db as Parameters<typeof migrate>[0], config);
 }
 
 /** Applies every pending migration. Returns the tags applied by this call. */
@@ -68,7 +62,7 @@ export async function runMigrations(target: MigrationTarget, folder = MIGRATIONS
 }
 
 export interface MigrationStatus {
-  engine: 'postgres' | 'pglite';
+  engine: 'postgres';
   database: string;
   serverVersion: string;
   applied: string[];

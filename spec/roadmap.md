@@ -11,6 +11,14 @@
 > `BLOG0_JEV_*` and `BLOG0_EVAL_AI_*` are gone, `check:openrouter` is now `check:llm`, and
 > `jev-openrouter.test.ts` is now `jev-live.test.ts`.
 
+> **Designer mode removed (2026-12-06, SMA-157).** Designer mode and PGlite were dropped; PostgreSQL
+> is the only engine (`spec/architecture.md` §11). `pnpm dev:design`, `pnpm test:e2e:design`,
+> `pnpm spike:pglite`, `playwright.design.config.ts`, `src/server/designer/*` and
+> `spec/capabilities/designer-mode.md` are gone. Local work: README → Setup (local Postgres,
+> `pnpm db:create`, `db:migrate`, `db:seed`, `db:seed:posts`, `seed:tldr`), then `pnpm dev` on 3410.
+> Phase records below that mention designer mode are history; their designer-mode gate lines no
+> longer run.
+
 ## What
 
 blog0 is smallTech's official blog (brand and wordmark **blog0** — the design's `log0` is
@@ -63,12 +71,10 @@ explicit click, cached forever, never per reader view).
 6. Every gate runs against real Postgres and the real OpenRouter key from `.env`. Without a key,
    real-key tests skip as `PENDING KEY` (never a pass); when a real key is required
    (`BLOG0_REQUIRE_REAL_KEY=1`, or `CI=true` when that is unset) or a real key is present, a key
-   problem fails — see `spec/architecture.md` → `## Conventions` → Real-key tests. A separate
-   designer-mode gate boots the app from a clean state with no Postgres and no `.env` values
-   (embedded engine) and smokes home, one article and its deck.
-7. A designer with only Node + pnpm runs `pnpm install && pnpm dev:design` and sees the full site
-   (5 articles with decks) at `http://localhost:3410` with hot reload, nothing else installed or
-   configured (`spec/capabilities/designer-mode.md`).
+   problem fails — see `spec/architecture.md` → `## Conventions` → Real-key tests.
+7. A developer with a local Postgres follows README → Setup and runs `pnpm dev`, and sees the full
+   site (5 articles with decks) at `http://localhost:3410` with hot reload. (Until 2026-12-06 this
+   criterion was a zero-install designer mode on embedded PGlite — removed in SMA-157.)
 
 ## In scope (whole roadmap) / Out of scope
 
@@ -102,7 +108,7 @@ rotator, sentence builder, in-deck poll).
 > **Assumed:** If Jev fails, the writer hand-picks lines; there is no heuristic fallback (user has not chosen one).
 > **Decided (user):** seeded posts get their decks from the explicit `pnpm seed:tldr` (Jev once per post with a real key; the committed fixture `src/server/seed/decks/*.json` without one); the design's paraphrased TLDR arrays are never seeded.
 > **Assumed:** `pnpm seed:tldr -- --write-fixture` (real key) keeps the committed fixture equal to real Jev output; a unit test validates the fixture against the seed articles.
-> **Assumed:** Login and newsletter throttling are in-memory per process (single instance) before Phase 5; Phase 5 counts them in Postgres (`spec/capabilities/abuse-protection.md`; in-memory remains for designer mode and tests).
+> **Assumed:** Login and newsletter throttling are in-memory per process (single instance) before Phase 5; Phase 5 counts them in Postgres (`spec/capabilities/abuse-protection.md`; in-memory remains for tests).
 > **Assumed:** Hand-edited decks allow any number of lines (at least 1; the 12-line cap was removed in SMA-35) and reordering (Jev itself picks 4–8 in document order).
 > **Assumed:** A published deck whose lines vanished from the text blocks publishing of new changes until fixed (the old deck keeps serving meanwhile); publishing without any deck is allowed.
 > **Assumed:** Admins are all equal (no roles); approve-your-own-article is allowed in v0.1.
@@ -131,8 +137,8 @@ A third, **HTML mode (SMA-91, owner 2026-11-30)**, adds the interactive HTML rea
 ### Planning rules (as used by the built phases)
 
 - All commands run from the repo root `/Users/sai/Workspace/Code/blog0`.
-- `.env` holds real values for every key in `.env.example` for the Postgres gates; designer mode
-  is the one exception (no `.env`, `spec/architecture.md` §11).
+- `.env` holds real values for every key in `.env.example` for the gates (Postgres is the only
+  engine, `spec/architecture.md` §11).
 - Integration + E2E tests use the Postgres database `blog0_test` (created and migrated by the test
   harness); the dev server uses `blog0_dev`. Gate builds may use `BLOG0_DIST_DIR=.next-gate` for
   both `pnpm build` and `pnpm test:e2e` so a running dev/start server is never disturbed.
@@ -166,13 +172,10 @@ A third, **HTML mode (SMA-91, owner 2026-11-30)**, adds the interactive HTML rea
 | `admin:create` | `tsx scripts/create-admin.ts` |
 | `check:openrouter` | `tsx scripts/check-openrouter.ts` |
 | `eval:jev` | `tsx scripts/eval-jev.ts` |
-| `spike:pglite` | `tsx scripts/spike-pglite.ts` |
-| `dev:design` | `node scripts/dev-design.mjs` |
 | `test:unit` | `vitest run --project unit` |
 | `test:integration` | `vitest run --project integration` |
 | `test` | `vitest run` |
 | `test:e2e` | `playwright test` |
-| `test:e2e:design` | `playwright test -c playwright.design.config.ts` |
 | `release` | `tsx scripts/release.ts` (Phase 5: migrate + verify + seed site/admin) |
 | `build:release` | `node scripts/build-release.mjs` (Phase 5: `dist/release.mjs` for the image) |
 | `backup` | `tsx scripts/backup.ts` (`pnpm backup -- --out <dir>`) |
@@ -275,6 +278,11 @@ decks, and **designer mode** (embedded PGlite; `pnpm install && pnpm dev:design`
 
 **Done** (commit `1cb95c2`; PGlite spike verdict GO — `spec/spikes/pglite.md`).
 
+> **Removed 2026-12-06 (SMA-157):** designer mode and PGlite were dropped; PostgreSQL is the only
+> engine. Final gate 2, the designer one-liner and the *Designer path* below are history (the
+> commands, files and `spec/spikes/pglite.md` no longer exist); Final gate 1 and the *Full path*
+> remain the way to check this phase.
+
 **Final gate 1 — real Postgres:**
 ```bash
 pnpm install
@@ -282,7 +290,7 @@ pnpm db:migrate && pnpm db:verify
 pnpm db:seed && pnpm db:seed:posts        # "5 posts: 5 created" first run; re-run "5 posts: 0 created"
 pnpm seed:tldr                            # real key: "decks: 5 seeded (5 calls, $0.0xxx)"; re-run: "decks: 0 seeded (0 calls)"
 pnpm typecheck && pnpm lint && pnpm test:unit
-pnpm test:integration                     # incl. site-settings, newsletter, public-api, seed-posts, seed-tldr, designer-mode (pglite://memory), health
+pnpm test:integration                     # incl. site-settings, newsletter, public-api, seed-posts, seed-tldr, health
 pnpm build && pnpm test:e2e               # tldr → reader → listen → smoke on 3411 (decks from the fixture)
 # Boot check (background tool): pnpm start   then:
 curl -fsS http://localhost:3410/api/health                                   # "dbEngine":"postgres"
@@ -291,7 +299,7 @@ curl -fsS http://localhost:3410/ | grep -ow "log0" | wc -l                   # 0
 curl -fsS http://localhost:3410/p/humans-are-software/tldr | grep -c "tdeck" # >= 1
 ```
 
-**Final gate 2 — designer mode, clean state, no Postgres, no `.env` values:**
+**Final gate 2 — designer mode, clean state, no Postgres, no `.env` values** (history — removed 2026-12-06 (SMA-157)):
 ```bash
 rm -rf var/pglite var/storage var/pglite-e2e var/storage-design-e2e var/pglite-e2e.designer-admin.txt var/pglite-session-secret var/designer-admin.txt
 pnpm test:e2e:design                      # playwright.design.config.ts (spec/architecture.md → Test wiring)
@@ -379,6 +387,9 @@ the up-front schema columns for them exist unused (`spec/data.md`).
 locally (`pnpm test:container` 51/51 with the real key); the CI workflow ran on GitHub (`check`,
 `e2e`, `image` jobs green; `integration` fixed in the follow-up commit).
 
+> Designer-mode / PGlite mentions in this phase are history — removed 2026-12-06 (SMA-157);
+> PostgreSQL is the only engine and those gate lines, files and tests no longer exist.
+
 **Goal:** one non-root container image that runs on any platform: the web server plus a separate
 release step (migrate + verify + seed site/admin), liveness vs readiness probes, graceful
 shutdown, uploads on a volume; login/newsletter caps counted in Postgres (survive restarts, shared
@@ -437,7 +448,7 @@ pnpm typecheck && pnpm lint && pnpm test:unit
 pnpm test:integration                        # + rate-limit-db, release, health-probes, backup-restore — real blog0_test + real OpenRouter (PENDING KEY rule)
 BLOG0_DIST_DIR=.next-gate pnpm build && BLOG0_DIST_DIR=.next-gate pnpm test:e2e      # production server: CSP enforced, 0 CSP console messages, security headers
 test ! -e .next-gate/standalone              # local builds are not standalone
-pnpm test:e2e:design                         # designer mode unaffected (no CSP/HSTS in dev)
+# (pnpm test:e2e:design — designer mode unaffected; removed 2026-12-06 (SMA-157))
 pnpm test:container                          # exit 0 → "container-e2e: PASS"; exit 3 → report "PENDING DOCKER" (never a pass); anything else → fail
 docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color   # CI syntax; no Docker → "PENDING DOCKER"
 pnpm backup -- --out var/backups             # last line = the backup dir
@@ -481,6 +492,9 @@ Never built. Listed under **Frozen — not scheduled** below.
 ---
 
 ### Phase 7 — Newsletter ("own the list, Listmonk sends")
+
+> Designer-mode / PGlite mentions in this phase are history — removed 2026-12-06 (SMA-157);
+> PostgreSQL is the only engine and those gate lines, files and tests no longer exist.
 
 **Goal:** blog0 owns the subscriber list with proof of consent — footer signup → confirmation
 email → click → `confirmed`; every subscriber carries signup/confirmation timestamps, IP, user
@@ -588,7 +602,7 @@ pnpm test:integration                        # + newsletter, newsletter-links, n
 BLOG0_NEWSLETTER_SENDER=listmonk pnpm newsletter:sync    # against blog0_dev + the compose Listmonk: "synced N, blocklisted N, skipped N, N changed"; second run "… 0 changed"
 pnpm listmonk:down
 BLOG0_DIST_DIR=.next-gate pnpm build && BLOG0_DIST_DIR=.next-gate pnpm test:e2e      # tldr → reader → listen → smoke → newsletter (stub sender + stub mail)
-pnpm test:e2e:design                         # designer mode: signup → confirm via logged URL → Confirmed; no SMTP, no Listmonk, no .env
+# (pnpm test:e2e:design — designer signup → confirm walk; removed 2026-12-06 (SMA-157))
 pnpm test:container                          # exit 0 → "container-e2e: PASS" (the newsletter E2E now runs inside it; the container gets no SMTP → stub); exit 3 → "PENDING DOCKER"
 pnpm backup -- --out var/backups && pnpm restore -- --in "$(ls -td var/backups/blog0-* | head -1)" --db blog0_restore_check --storage var/restore-check/storage --force   # "restore-check: OK" — manifest lists the 6 newsletter tables
 # Boot check (background tool): pnpm start   then:
@@ -602,7 +616,7 @@ then "pending docker", not passed. The CI workflow change is proven by its first
 (`gh run watch`); until then that line is `PENDING CI`.
 
 **How the user tests it:**
-1. *Designer path* (no `.env`): `pnpm dev:design`, open `http://localhost:3410/`, scroll to the
+1. *Designer path* (no `.env`; history — removed 2026-12-06 (SMA-157), use `pnpm dev` after README → Setup): `pnpm dev:design`, open `http://localhost:3410/`, scroll to the
    footer: the line under the form is the consent text; subscribe → "Almost there — check your
    inbox and confirm." The terminal shows a `newsletter.mail` line with `transport: 'stub'` and a
    `confirm_url` — open it → "You’re confirmed — welcome to blog0." Sign in at `/admin`, **Subscribers** → the
@@ -611,7 +625,7 @@ then "pending docker", not passed. The CI workflow change is proven by its first
    email sent (stub), Confirmed — no sync entry: the stub sender skips sync; "Synced to Listmonk"
    appears only on the Listmonk path, step 4). **Export audit (JSON)** → a file naming the address with
    its events. **Site → Newsletter** shows "Sender: Stub".
-2. *Issues* (designer or full path): **Site → Newsletter** → mode **Per post**, auto-send off,
+2. *Issues* (local `pnpm dev` or full path): **Site → Newsletter** → mode **Per post**, auto-send off,
    **Save**. Publish any article → **Newsletter** lists one **Draft** issue titled like it; open it:
    HTML preview (title, dek, excerpt, **Read**, plus **TLDR**/**Listen** when published), **Text**
    tab; **Send test to me** → "Test sent to <your email> (stub)"; **Send** → "Send to 1 confirmed
@@ -664,6 +678,9 @@ the link and press the button". Everything else stays frozen.
 ### Phase 8 — Jev ranking (typesafe/jev-1.13)
 
 **Done** (commit `75f6a2e`) — the last development phase; the project is frozen after it.
+
+> Designer-mode / PGlite mentions in this phase are history — removed 2026-12-06 (SMA-157);
+> PostgreSQL is the only engine and those gate lines, files and tests no longer exist.
 
 **Goal:** the last development phase before the freeze. "Jev" becomes what the user means by it —
 the OpenRouter **decisions** model `typesafe/jev-1.13` — and the TLDR deck is chosen by ranking:
@@ -731,7 +748,7 @@ pnpm check:openrouter                         # "key valid: true" · "decisions 
 pnpm db:migrate && pnpm db:verify             # "blog0_dev @ PostgreSQL 18.x — 4 applied (latest 0003_newsletter_prune_fix), 0 pending: OK" (no Phase 8 migration)
 pnpm typecheck && pnpm lint && pnpm test:unit             # + jev/{batches,rank,validate,run,deadline,build-input,prompt}, llm/openrouter, seed/decks-fixture, admin TLDR tests
 BLOG0_REQUIRE_REAL_KEY=1 pnpm eval:jev        # 6 articles: each prints N, k, batches, the top-k lines with scores, coverage, picks per third, tokens, cost, latency; then totals; exit 0; total cost < $0.005
-BLOG0_REQUIRE_REAL_KEY=1 pnpm test:integration            # real blog0_test + real Jev: jev-openrouter (incl. forced batching + wrong slug), tldr-flow, seed-tldr, logging, articles-api, designer-mode …
+BLOG0_REQUIRE_REAL_KEY=1 pnpm test:integration            # real blog0_test + real Jev: jev-openrouter (incl. forced batching + wrong slug), tldr-flow, seed-tldr, logging, articles-api …
 # Regenerate the committed seed deck fixtures with real Jev — blog0_test only (≈5 calls, < $0.002):
 dropdb --if-exists -h localhost -U sai blog0_test && pnpm db:create                          # "blog0_test: created"
 BLOG0_DATABASE_URL=postgres://sai@localhost:5432/blog0_test pnpm db:migrate
@@ -743,7 +760,7 @@ grep -L '"model": "typesafe/jev-1.13"' src/server/seed/decks/*.json             
 grep -l '"reason"' src/server/seed/decks/*.json                                             # prints nothing
 pnpm test:unit tests/unit/seed                # the regenerated fixtures match the seed posts' sentences
 BLOG0_DIST_DIR=.next-gate pnpm build && BLOG0_REQUIRE_REAL_KEY=1 BLOG0_DIST_DIR=.next-gate pnpm test:e2e   # tldr (one real Generate) → reader → listen → smoke → newsletter
-pnpm test:e2e:design                          # designer mode seeds decks from the NEW fixtures (no key) and smokes the deck
+# (pnpm test:e2e:design — designer mode seeded decks from the NEW fixtures; removed 2026-12-06 (SMA-157))
 pnpm test:container                           # exit 0 → "container-e2e: PASS" (image ships rank-v1.md); exit 3 → "PENDING DOCKER"
 # Boot check (background tool): pnpm start   then:
 curl -fsS http://localhost:3410/api/health/ready                                            # "pending":0
@@ -827,7 +844,7 @@ pnpm typecheck && pnpm lint && pnpm test:unit # + site/contrast, site/seo (seria
 BLOG0_REQUIRE_REAL_KEY=1 pnpm test:integration   # login delay (memory + DB, restart, concurrency), reset-password, signup delivery/drop (stub + Mailpit SMTP), stats event dedupe, heartbeats
 pnpm build:release && ls dist/release.mjs dist/reset-password.mjs
 BLOG0_DIST_DIR=.next-gate pnpm build && BLOG0_REQUIRE_REAL_KEY=1 BLOG0_DIST_DIR=.next-gate pnpm test:e2e   # tldr → reader → listen → smoke → newsletter, with the Stage A assertions
-pnpm test:e2e:design
+# (pnpm test:e2e:design — removed 2026-12-06 (SMA-157))
 pnpm test:container                           # exit 0 → "container-e2e: PASS" incl. `node reset-password.mjs`; exit 3 → "PENDING DOCKER"
 # Boot check (background tool): pnpm start   then:
 curl -fsS http://localhost:3410/api/health/ready                                   # "pending":0
@@ -961,7 +978,7 @@ pnpm typecheck && pnpm lint
 pnpm vitest run --project unit tests/unit/b0html tests/unit/formats tests/unit/proxy.test.ts
 pnpm vitest run --project integration tests/integration/html-mode.test.ts tests/integration/articles-api.test.ts
 pnpm test:e2e:b0html       # the examples opened standalone: dev bar ✓, slider/steps/theme, <script> rejected
-# Boot check (background tool): pnpm dev:design   then: /admin → an article → HTML tab → upload
+# Boot check (background tool): pnpm dev   then: /admin → an article → HTML tab → upload
 # spec/b0html/examples/compound-interest.html → Ready + preview; publish → /p/<slug>/html shows it.
 ```
 

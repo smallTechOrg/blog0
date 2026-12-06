@@ -6,7 +6,8 @@
 #   * sets the test Listmonk's app.root_url to http://127.0.0.1:<port>/lm (restored on exit);
 #   * builds blog0 (BLOG0_DIST_DIR, default .next-gate) with BLOG0_LM_PROXY_TARGET=http://127.0.0.1:9001
 #     unless that build already exists, and serves it on <port> (default 3492, range 3490-3499) with an
-#     embedded PGlite (var/pglite-lm) - no .env database, no real SMTP;
+#     the test Postgres database (BLOG0_TEST_DATABASE_URL, migrated here) and a throwaway session secret -
+#     no real SMTP;
 #   * a campaign ({{ TrackLink }} + {{ TrackView }} + {{ UnsubscribeURL }}) is delivered to Mailpit and
 #     every check below goes through blog0's port ONLY (Listmonk hardcodes its page assets as absolute
 #     /public/... paths, so those three asset patterns are proxied unprefixed as well): tracked link 307 (+ Location kept, click counted),
@@ -127,10 +128,11 @@ if ! grep -q "${LM_TARGET}/link/" "${DIST}/routes-manifest.json" 2>/dev/null; th
     fail "pnpm build"
   }
 fi
-export BLOG0_DATABASE_URL=pglite://./var/pglite-lm
+export BLOG0_DATABASE_URL="${BLOG0_TEST_DATABASE_URL:?set BLOG0_TEST_DATABASE_URL (the Postgres test database) to run this check}"
+export BLOG0_SESSION_SECRET="${BLOG0_SESSION_SECRET:-$(openssl rand -base64 48)}"
 pnpm -s db:migrate >"${WORK}/migrate.log" 2>&1 || {
   cat "${WORK}/migrate.log"
-  fail "db:migrate (pglite)"
+  fail "db:migrate"
 }
 BLOG0_DIST_DIR="$DIST" BLOG0_PORT="$PORT" BLOG0_PUBLIC_BASE_URL="$BLOG" BLOG0_NEWSLETTER_SENDER=stub BLOG0_SMTP_HOST= \
   BLOG0_STORAGE_DIR=var/storage-lm BLOG0_LOG_FILE=var/lm-server.log node scripts/serve.mjs start >"${WORK}/server.out" 2>&1 &

@@ -64,9 +64,8 @@ const nextConfig: NextConfig = {
   // overwrites the `.next` a running `pnpm start` is serving. `pnpm start` must use the same value.
   distDir: (process.env.BLOG0_DIST_DIR ?? '').trim() || '.next',
   // Loaded from node_modules at runtime, never bundled: native binaries (argon2), large grammars
-  // (shiki), the postgres driver, PGlite (a WASM binary + data files read from its package dir),
-  // and nodemailer (Phase 7 SMTP transport; dynamic requires of its transports).
-  serverExternalPackages: ['@node-rs/argon2', 'shiki', 'postgres', '@electric-sql/pglite', 'nodemailer'],
+  // (shiki), the postgres driver and nodemailer (Phase 7 SMTP transport; dynamic requires of its transports).
+  serverExternalPackages: ['@node-rs/argon2', 'shiki', 'postgres', 'nodemailer'],
   allowedDevOrigins: devOrigins(),
   experimental: {
     // `next dev` restoring Turbopack's on-disk cache (.next/dev/cache/turbopack) after source edits

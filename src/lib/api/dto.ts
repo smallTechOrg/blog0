@@ -18,7 +18,7 @@ export interface UserDto { id: string; email: string; displayName: string }
 /** GET /api/health → data. DB down → 503 DB_UNAVAILABLE. */
 export interface HealthDto {
   status: 'ok'; db: 'ok'; dbLatencyMs: number; version: string; uptimeSec: number;
-  dbEngine: 'postgres' | 'pglite';
+  dbEngine: 'postgres';
 }
 
 /** GET /api/health/live → data. Always 200 while the process serves; never touches the DB. */
@@ -26,7 +26,7 @@ export interface HealthLiveDto { status: 'live'; version: string; uptimeSec: num
 
 /** GET /api/health/ready → data. Not ready → 503 NOT_READY with `NotReadyDetails`. */
 export interface HealthReadyDto {
-  status: 'ready'; db: 'ok'; dbLatencyMs: number; dbEngine: 'postgres' | 'pglite';
+  status: 'ready'; db: 'ok'; dbLatencyMs: number; dbEngine: 'postgres';
   migrations: { applied: number; pending: 0; latest: string | null };
   version: string;
 }

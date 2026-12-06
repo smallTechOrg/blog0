@@ -8,8 +8,7 @@ export * from './types';
 export { LocalDiskStorage } from './local-disk';
 
 // getStorage(): the process-wide storage singleton (spec/architecture.md §9.1). Local disk under
-// BLOG0_STORAGE_DIR (default ./var/storage, created on first write) — designer mode needs nothing
-// more. An object-storage adapter would implement the same interface later.
+// BLOG0_STORAGE_DIR (default ./var/storage, created on first write). An object-storage adapter would implement the same interface later.
 
 let singleton: Storage | null = null;
 

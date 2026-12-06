@@ -16,7 +16,7 @@ runCli('db:seed:posts', async () => {
   const target = loadDatabaseTarget(process.env);
   const slug = siteSlugFromEnv();
 
-  // postgres:// or pglite://<dir> (spec/architecture.md §11.2) — everything below only uses the Drizzle `db`.
+  // A postgres:// URL (spec/architecture.md §11) — everything below only uses the Drizzle `db`.
   const handle = await createDbHandle(target, { max: 1 });
   try {
     const siteId = await requireSiteId(handle.db, slug);

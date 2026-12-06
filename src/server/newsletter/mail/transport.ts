@@ -11,8 +11,8 @@ import { redactConfirmUrl } from '../erase';
 
 // Transactional mail (spec/architecture.md §13.2): the SMTP transport (nodemailer, BLOG0_SMTP_*) or,
 // without BLOG0_SMTP_HOST, the recording stub whose `newsletter_message` row IS the delivery —
-// designer mode, tests and E2E never need SMTP. Both transports insert the message row and log one
-// `newsletter.mail` line (§7); only the stub adds `confirm_url` so a designer can follow the link.
+// local runs, tests and E2E never need SMTP. Both transports insert the message row and log one
+// `newsletter.mail` line (§7); only the stub adds `confirm_url` so a developer can follow the link.
 
 export interface MailMessage {
   to: string;

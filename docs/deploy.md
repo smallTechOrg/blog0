@@ -8,7 +8,7 @@ container platform can run. The same image has two commands:
 | Command | What it does |
 |---|---|
 | `node server.js` (default `CMD`) | the web server on container port **3410** — never migrates |
-| `node release.mjs` | the **release step**: apply pending migrations → verify 0 pending → ensure the site row → ensure the first admin (when `BLOG0_ADMIN_EMAIL` + `BLOG0_ADMIN_PASSWORD` are set; never resets an existing password). Idempotent. Exit 0 ok, 1 failure, 2 usage (`pglite://`) |
+| `node release.mjs` | the **release step**: apply pending migrations → verify 0 pending → ensure the site row → ensure the first admin (when `BLOG0_ADMIN_EMAIL` + `BLOG0_ADMIN_PASSWORD` are set; never resets an existing password). Idempotent. Exit 0 ok, 1 failure, 2 usage (no postgres:// `BLOG0_DATABASE_URL`) |
 
 Product rules: `spec/capabilities/container-image.md`, `spec/capabilities/backup-restore.md`,
 `spec/capabilities/abuse-protection.md`. Mechanics: `spec/architecture.md` §6, §10, §12.
@@ -31,7 +31,7 @@ makes the server log one aggregated error and exit 1 before serving.
 
 | Variable | Web server | Release step | Secret | Notes |
 |---|---|---|---|---|
-| `BLOG0_DATABASE_URL` | **required** | **required** | yes (holds the DB password) | `postgres://user:pass@host:5432/blog0` — Postgres 18; `pglite://` is unsupported in the container |
+| `BLOG0_DATABASE_URL` | **required** | **required** | yes (holds the DB password) | `postgres://user:pass@host:5432/blog0` — Postgres 18 (the only engine) |
 | `BLOG0_SESSION_SECRET` | **required** | optional | **yes** | ≥ 32 chars: `openssl rand -base64 48`. See [Rotating `BLOG0_SESSION_SECRET`](#rotating-blog0_session_secret) |
 | `BLOG0_LLM_API_KEY` | optional | — | **yes** | the router0 key. Absent or a placeholder → AI features (TLDR Generate, the writing assistant) are off; the site still boots. Check with `pnpm check:llm` or Admin → Site → AI provider → Test |
 | `BLOG0_LLM_BASE_URL` / `BLOG0_LLM_MODEL` | optional | — | no | router0 (OpenAI-compatible), default `https://api.router0.smalltech.in/v1` / `claude-haiku-4-5` |
@@ -251,7 +251,7 @@ docker exec -it blog0 node reset-password.mjs --email you@example.com
 # non-interactive (e.g. a platform "run command"): pass the password in the environment
 docker exec -e BLOG0_NEW_ADMIN_PASSWORD='<new password>' blog0 node reset-password.mjs --email you@example.com
 
-# from an ops checkout (or designer mode — pglite:// works here, not in the image):
+# from an ops checkout:
 BLOG0_NEW_ADMIN_PASSWORD='<new password>' pnpm admin:reset-password --email you@example.com
 ```
 

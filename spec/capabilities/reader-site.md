@@ -98,8 +98,6 @@ link previews — pre-filled with the five smallTech articles.
   layout-only `types`). robots allows `/feed.xml` (only `/admin` and `/api/` are disallowed); the
   proxy matcher skips it like `sitemap.xml` (no CSP nonce on a feed).
 - No reader page triggers an AI call; seeding is never triggered by a request.
-- Designer mode (`spec/capabilities/designer-mode.md`) serves this same site from the embedded
-  database with the same seeds.
 
 ## Success Criteria
 - [ ] After `pnpm db:seed:posts`, `/` shows "Featured Articles" with the three seeded featured titles in rank order and "Latest Articles" with the remaining two newest first; a second run reports 0 created.

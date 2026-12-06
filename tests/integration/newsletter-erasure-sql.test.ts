@@ -1,11 +1,10 @@
-// Erasure at the database level, on BOTH engines (PostgreSQL = the test database, PGlite = an
-// in-memory instance). Owner decision 2026-10-19 (migration 0005_newsletter_erase_delete):
+// Erasure at the database level, on the test database. Owner decision 2026-10-19 (migration 0005_newsletter_erase_delete):
 // `newsletter_erase_subscriber(id, erased_by, source)` DELETES the subscriber and every row holding its
 // data (events, suppressions, messages, earlier 0004 tombstones of the same address), keeps only the
 // keyed-hash marker and one PII-free audit row, keeps issue counts intact, and the append-only guards
 // stay shut for everything else. Erase → re-subscribe → confirm → erase works (the 0004 bug: 23505 on
 // newsletter_subscriber_site_email_unique). Also: migration 0004 on a 0003 database, and migration
-// 0005 repairing 0004 tombstones. Same SQL, same assertions, two engines.
+// 0005 repairing 0004 tombstones.
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -16,13 +15,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { closeDb, createDbHandle, rowsOf, type DbHandle } from '@/server/db/client';
 import { MIGRATIONS_FOLDER, getMigrationStatus, readJournal, runMigrations } from '@/server/db/migrate';
-import { openPglite } from '@/server/db/pglite';
 import { DEFAULT_PRIVACY_TEXT } from '@/server/db/schema';
 import { erasureHash } from '@/server/newsletter/tokens';
 
 import { getTestDatabaseUrl } from '../helpers/env';
 
-type Engine = 'postgres' | 'pglite';
+type Engine = 'postgres';
 
 const EMAIL = 'erase.me@example.com';
 const IP = '203.0.113.77';
@@ -175,15 +173,10 @@ function engineSuite(engine: Engine) {
     let handle: DbHandle;
 
     beforeAll(async () => {
-      if (engine === 'pglite') {
-        handle = await openPglite('memory');
-        await runMigrations(handle);
-      } else {
-        const url = getTestDatabaseUrl();
-        await closeDb();
-        // one connection: the hand-raised `set_config(..., false)` below is session-level
-        handle = await createDbHandle({ engine: 'postgres', url }, { max: 1 });
-      }
+      const url = getTestDatabaseUrl();
+      await closeDb();
+      // one connection: the hand-raised `set_config(..., false)` below is session-level
+      handle = await createDbHandle({ engine: 'postgres', url }, { max: 1 });
     });
 
     afterAll(async () => {
@@ -381,7 +374,6 @@ function engineSuite(engine: Engine) {
 }
 
 engineSuite('postgres');
-engineSuite('pglite');
 
 // --- migrations on databases that already hold data ----------------------------------------------
 
@@ -398,8 +390,7 @@ function folderUpTo(upTo: number): string {
   return dir;
 }
 
-async function freshHandle(engine: Engine): Promise<DbHandle> {
-  if (engine === 'pglite') return openPglite('memory');
+async function freshHandle(): Promise<DbHandle> {
   const url = getTestDatabaseUrl();
   await closeDb();
   const admin = postgres(url, { max: 1, onnotice: () => {} });
@@ -418,7 +409,7 @@ function migrationSuite(engine: Engine) {
   describe(`migration 0004_newsletter_erasure on a 0003 database (${engine})`, () => {
     it('adds the site columns (draft privacy text, empty address, a distinct random salt per existing site), redacts stored confirmation tokens only, and migrates to the latest', async () => {
       const dir = folderUpTo(4);
-      const handle = await freshHandle(engine);
+      const handle = await freshHandle();
       try {
         await runMigrations(handle, dir);
         expect((await getMigrationStatus(handle, dir)).applied).toHaveLength(4);
@@ -480,7 +471,7 @@ function migrationSuite(engine: Engine) {
   describe(`migration 0005_newsletter_erase_delete on a 0004 database with tombstones (${engine})`, () => {
     it('reproduces the 0004 collision, then repairs every tombstone: rows deleted, marker kept, audit row dated by the old erasure, issue counts kept; the live re-signup stays and erases cleanly', async () => {
       const dir = folderUpTo(5);
-      const handle = await freshHandle(engine);
+      const handle = await freshHandle();
       try {
         await runMigrations(handle, dir);
         expect((await getMigrationStatus(handle, dir)).latestApplied).toBe('0004_newsletter_erasure');
@@ -544,7 +535,6 @@ function migrationSuite(engine: Engine) {
 }
 
 migrationSuite('postgres');
-migrationSuite('pglite');
 
 afterAll(async () => {
   // leave the shared test database fully migrated for whichever file runs next

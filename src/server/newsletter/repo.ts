@@ -20,7 +20,7 @@ import {
 } from '../db/schema';
 
 // Row-level access for the owned list (spec/data.md). Every function takes an Executor so a
-// transaction passes `tx` (PGlite deadlocks on the outer handle inside a transaction — §11.3) and
+// transaction passes `tx` (never the outer handle inside a transaction) and
 // every query filters by site.
 
 export type NewEvent = Omit<NewsletterSubscriberEventRow, 'id' | 'createdAt' | 'details'> & {

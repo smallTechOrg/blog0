@@ -7,22 +7,11 @@ LLM through router0, our OpenAI-compatible gateway) or **Listen**.
 
 Specs live in [`spec/`](spec/) (start with [`spec/roadmap.md`](spec/roadmap.md)).
 
-## For designers
+## Run it locally
 
-You need **Node 22** and **pnpm** — nothing else (no Postgres, no Docker, no `.env`, no browser
-downloads). From a fresh clone:
-
-```bash
-pnpm install && pnpm dev:design
-```
-
-When it is ready (first run: about 10–20 s after the install) the terminal prints a banner with:
-
-- **Site:** <http://localhost:3410> — home, the 5 articles, their TLDR decks, and a sample
-  **Listen** recording on *Humans are Software* (`/p/humans-are-software/listen`).
-- **Admin:** <http://localhost:3410/admin/login> as `designer@blog0.local`. The password is
-  generated on the first run, shown **once** in that banner, and kept in `var/designer-admin.txt`
-  (`cat var/designer-admin.txt`). Lost it? `pnpm dev:design --reset-designer-password`.
+blog0 runs on PostgreSQL (there is no embedded database). Follow [Setup](#setup) once — `.env`,
+`pnpm install`, `pnpm db:create`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:seed:posts`,
+`pnpm seed:tldr` — then start the hot-reload dev server with `pnpm dev` (<http://localhost:3410>).
 
 Where to change the design (saved edits show in the browser at once, no reload):
 
@@ -32,80 +21,6 @@ Where to change the design (saved edits show in the browser at once, no reload):
 | Styles added on top of it | `src/styles/additions.css` |
 | Admin desk styles | `src/styles/admin.css` |
 | Components | `src/components/design` (wordmark, icons, typewriter…), `src/components/site` (home, masthead, cards…), `src/components/reader` (Read, TLDR deck, Listen) |
-
-**Start over** (fresh database, articles and password): stop the server (Ctrl+C), then
-
-```bash
-rm -rf var/pglite var/storage var/pglite-session-secret var/designer-admin.txt
-```
-
-Port 3410 taken? `BLOG0_PORT=3420 pnpm dev:design`. Details below.
-
-## Designer mode — run it with only Node + pnpm
-
-No Postgres, no Docker, no `.env`:
-
-```bash
-pnpm install && pnpm dev:design      # → http://localhost:3410
-```
-
-`pnpm dev:design` (`scripts/dev-design.mjs`) runs, in order:
-
-1. picks the embedded database **PGlite** (real Postgres 17 compiled to WASM) at `./var/pglite`
-   (a `postgres://` `BLOG0_DATABASE_URL` in `.env` is ignored here; `BLOG0_DATABASE_URL=pglite://<dir>`
-   in the shell chooses another directory);
-2. applies the same migrations as Postgres;
-3. seeds the site, the **designer admin** `designer@blog0.local` with a generated password —
-   printed **once** on the first run and kept in `var/designer-admin.txt` (mode 0600) — and the
-   5 design articles; then their TLDR decks (`pnpm seed:tldr`: the committed fixture when there
-   is no LLM key, 0 calls); then **one sample Listen recording**
-   (`tests/fixtures/audio/sample.mp3`, 21 s) published on *Humans are Software* with estimated
-   timing, stored in `var/storage` (designer mode only — never in the Postgres seeds);
-4. closes PGlite and starts the hot-reload dev server (`scripts/serve.mjs dev`, Turbopack) on
-   `BLOG0_PORT` (default 3410); once it answers (and the home page is compiled) it prints the
-   banner: URL, admin login, the password line, where to edit, how to start over.
-
-A port already in use stops it before the database is touched (usually a second `pnpm dev:design`
-— two processes must never open the same PGlite dir).
-
-Verify (another terminal):
-
-```bash
-curl -fsS http://localhost:3410/api/health
-# {"ok":true,"data":{"status":"ok","db":"ok",…,"dbEngine":"pglite"}}
-```
-
-Then open <http://localhost:3410/> (home, archive, about, the 5 articles) and sign in at
-<http://localhost:3410/admin/login> with the printed credentials (`cat var/designer-admin.txt`).
-Edit any component under `src/` and the browser updates in place.
-
-- **Re-running is safe:** the second run prints `5 posts: 0 created`, `decks: 0 seeded (0 calls)`,
-  `listen: humans-are-software already has a recording` and no new password (a recording you
-  removed in the admin is not re-added).
-- **AI is off without a router0 key:** the TLDR tab shows "No AI provider set up" and
-  **Generate** is disabled (the API answers `503 LLM_NOT_CONFIGURED`). Put a router0 key in `.env`
-  as `BLOG0_LLM_API_KEY`, restart, and press **Test** in **Admin → Site → AI provider**.
-- **Session secret:** generated once into `var/pglite-session-secret` (mode 0600) unless
-  `BLOG0_SESSION_SECRET` is set.
-- **Blank a value from `.env` for one run:** set it empty in the shell, e.g.
-  `BLOG0_LLM_API_KEY= pnpm dev:design` (an empty value counts as absent; `.env` never
-  overrides a variable that is already set).
-- **Rotate the designer password:** `pnpm dev:design --reset-designer-password`.
-- **Start over:** stop the server, then `rm -rf var/pglite var/storage var/pglite-session-secret var/designer-admin.txt`.
-- **The `⨯ turbopackFileSystemCacheForDev` line** under "Experiments" in the dev server's output is
-  expected — that cache is switched off on purpose (it caused a reload loop); it is not an error.
-- **One process per data dir:** PGlite has no directory lock — never run `pnpm db:*` against
-  `pglite://./var/pglite` while the dev server is running.
-- **Newsletter without SMTP or Listmonk:** a footer signup "sends" its confirmation email through
-  the recording stub — the confirmation link is printed in the dev server's output (a
-  `"event":"newsletter.mail"` JSON line with `"transport":"stub"` and a `confirm_url`; open it to
-  confirm), and it is also on the subscriber's page in the admin (**Messages** → **Open confirm
-  link**). Issues are recorded by the stub sender, never delivered. See [Newsletter](#newsletter).
-
-Designer mode is for local design work only: the integration/E2E gates and every deployment run on
-PostgreSQL. In designer mode a Generate holds the single PGlite connection for its whole
-transaction, so concurrent requests queue behind it (the double-click guard still refuses a second
-run via the `running` generation row).
 
 Status: **Frozen — development complete** (Scaffold, Phases 1–3, 5, 7, 8). Unbuilt items:
 [`spec/roadmap.md`](spec/roadmap.md) → Frozen — not scheduled. An admin signs in at
@@ -310,7 +225,7 @@ migrates automatically; they refuse to run if it equals `BLOG0_DATABASE_URL`.
 **Real-key tests and the PENDING KEY rule.** Tests that call the LLM
 (`tests/integration/jev-live.test.ts`, the Generate step of
 `tests/integration/tldr-flow.test.ts`, the real-key seed suite of `tests/integration/seed-tldr.test.ts`,
-the Generate-on-PGlite test of `tests/integration/designer-mode.test.ts`, the Generate step of the E2E
+the Generate step of the E2E
 golden path, and `pnpm eval:jev`) use the real router0 key from `.env` — never a stub. When
 `BLOG0_LLM_API_KEY` is empty or a placeholder (`pending-placeholder`, `replace-with-…`):
 
@@ -329,7 +244,6 @@ With a real key present, a rejected key (401/403) or any provider error is alway
 | `pnpm test:integration` | Vitest `integration` project — real `blog0_test`, serial (`tests/integration/**`) |
 | `pnpm test` | both Vitest projects |
 | `pnpm test:e2e` | Playwright (Chromium) against `pnpm start` on port **3411** using `blog0_test`; run `pnpm build` first |
-| `pnpm test:e2e:design` | Playwright against designer mode (`pnpm dev:design`) on port **3413** with its own PGlite dir `var/pglite-e2e` |
 | `pnpm eval:jev` | Jev ranking report: top k lines with scores per article (real key) |
 | `pnpm release` | the release step run locally via `tsx` (migrate + verify 0 pending + ensure the site row and, when `BLOG0_ADMIN_EMAIL`/`BLOG0_ADMIN_PASSWORD` are set, the first admin) against `BLOG0_DATABASE_URL` (postgres:// only); the image runs the same step as `node release.mjs` |
 | `pnpm build:release` | bundles `scripts/release.ts` into `dist/release.mjs` (esbuild) — the image's release step; the Dockerfile runs it after `pnpm build` |
@@ -417,12 +331,12 @@ the hourly `pnpm newsletter:tick` cron): the runbook's **Newsletter** section.
    `POST /api/newsletter/webhook` (bearer `BLOG0_NEWSLETTER_WEBHOOK_SECRET`), and through the
    hourly `pnpm newsletter:tick`, which pulls Listmonk's blocklist and hard bounces.
 
-**Stubs in dev, tests and designer mode.** With `BLOG0_SMTP_HOST` unset the confirmation mail goes
+**Stubs in dev and tests.** With `BLOG0_SMTP_HOST` unset the confirmation mail goes
 to the recording **stub** transport (a `newsletter_message` row + a `newsletter.mail` log line
 whose `confirm_url` you can open); with `BLOG0_NEWSLETTER_SENDER=stub` (the default) issues are
 recorded per confirmed subscriber and never delivered. The **Site → Newsletter** card says so
-("Sender: **Stub** — issues are recorded, not delivered"). Designer mode, the integration tests
-and the E2E suites always use both stubs — no SMTP, no Listmonk, no Docker.
+("Sender: **Stub** — issues are recorded, not delivered"). The integration tests and the E2E
+suite always use both stubs — no SMTP, no Listmonk, no Docker.
 
 **Privacy and erasure.** `/privacy` shows the site's **privacy text** (a seeded plain-language
 *draft* — review it in **Site**; it is not legal advice), and the issue footer and confirmation mail
@@ -484,27 +398,17 @@ suite.
 
 | Command | Purpose |
 |---|---|
-| `pnpm db:create` | create `blog0_dev` + `blog0_test` if missing (on `pglite://<dir>`: create the directory) |
-| `pnpm db:migrate` | apply pending migrations to `BLOG0_DATABASE_URL` (postgres or pglite) |
+| `pnpm db:create` | create `blog0_dev` + `blog0_test` if missing |
+| `pnpm db:migrate` | apply pending migrations to `BLOG0_DATABASE_URL` |
 | `pnpm db:verify` | print applied/pending migrations; exit 1 if any are pending |
-| `pnpm dev:design [--reset-designer-password]` | designer mode: PGlite + migrate + seed + hot-reload dev server (see [Designer mode](#designer-mode--run-it-with-only-node--pnpm)) |
 | `pnpm db:generate --name <name>` | generate a new SQL migration from `src/server/db/schema.ts` into `src/server/db/migrations/` |
 | `pnpm db:seed [--reset-admin-password]` | upsert the site row and the first admin (`BLOG0_ADMIN_*`) |
 | `pnpm db:seed:posts` | seed the 5 design articles (idempotent by slug; prints `5 posts: N created`) |
 | `pnpm seed:tldr [-- --write-fixture]` | publish a TLDR deck for each seeded post without one (real Jev call with a key, committed fixture without; `--write-fixture` refreshes the fixture with a real key) |
-| `pnpm spike:pglite` | PGlite feasibility spike (embedded-engine smoke check) |
 | `pnpm admin:create --email <address> --name "<Display Name>"` | add another admin to the site |
 | `pnpm admin:reset-password --email <address>` | set a new password for that admin (from `BLOG0_NEW_ADMIN_PASSWORD` or a hidden prompt, 12–200 chars), end all their sessions, forget their known devices (`blog0_device` cookies — those skip the shared sign-in delay) and clear the email's sign-in delay; prints `password reset for s***@… · N sessions ended` (exit 1 unknown admin, 2 bad input). In the image: `node reset-password.mjs --email <address>` |
 
-Every `pnpm db:*` / `admin:create` / `admin:reset-password` script also works on the embedded engine, e.g.:
-
-```bash
-BLOG0_DATABASE_URL=pglite://./var/pglite pnpm db:verify
-# pglite:./var/pglite @ PostgreSQL 17.5 (PGlite) — 7 applied (latest 0006_known_device), 0 pending: OK
-```
-
-Run them only while no dev server has that directory open. `drizzle-kit` commands
-(`db:generate`) need no database; `drizzle-kit studio` works with Postgres only.
+`drizzle-kit` commands (`db:generate`) need no database.
 
 ## Environment variables
 
@@ -513,14 +417,14 @@ refuses to start and lists every problem when a required value is missing or inv
 
 | Variable | Required | Default | Notes |
 |---|---|---|---|
-| `BLOG0_DATABASE_URL` | yes for `pnpm start` (production); no otherwise | `pglite://./var/pglite` | `postgres://sai@localhost:5432/blog0_dev` (production engine; tests + deploy), or `pglite://<dir>` for the embedded engine; unset → embedded at `./var/pglite` with a boot notice (dev only: `pnpm start` refuses to boot without it — set `postgres://…`, or `pglite://<dir>` to opt in explicitly) |
+| `BLOG0_DATABASE_URL` | yes | — | `postgres://sai@localhost:5432/blog0_dev` — PostgreSQL is the only engine; the app, `pnpm dev`/`start` and every `db:*` script refuse to start without a postgres:// URL |
 | `BLOG0_TEST_DATABASE_URL` | tests | — | `postgres://sai@localhost:5432/blog0_test`; must differ from the dev URL (tests refuse otherwise) |
 | `BLOG0_PORT` | no | `3410` | read by `scripts/serve.mjs` (after loading `.env`) |
 | `BLOG0_DIST_DIR` | no | `.next` | Next.js build dir (`next.config.ts` `distDir`): a separate build dir so gate builds don't overwrite a running server's build — e.g. `BLOG0_DIST_DIR=.next-gate pnpm build` then `BLOG0_DIST_DIR=.next-gate BLOG0_PORT=3447 pnpm start` (build and start with the same value; `.next-*/` is gitignored) |
 | `BLOG0_PUBLIC_BASE_URL` | no | `http://localhost:3410` | absolute links, OG, origin check, `Secure` cookie when https |
 | `BLOG0_SITE_SLUG` | no | `blog0` | which `site` row this process serves |
 | `BLOG0_TRUSTED_PROXY_HOPS` | no | `0` | reverse proxies in front of the app that append to `X-Forwarded-For` (the sign-in hard caps and the newsletter per-IP cap key on the Nth-from-right entry); `0` = no proxy, forwarded headers ignored, those per-IP caps skipped (sign-in is then protected by the progressive per-email delay alone — never a lockout) |
-| `BLOG0_SESSION_SECRET` | yes on postgres | pglite: generated | ≥ 32 chars (`openssl rand -base64 48`); on `pglite://` an absent value is generated once into `var/pglite-session-secret` (0600) |
+| `BLOG0_SESSION_SECRET` | yes | — | ≥ 32 chars (`openssl rand -base64 48`) |
 | `BLOG0_LLM_API_KEY` | no | — | the router0 key (secret). Absent or placeholder → AI features are off (`LLM_NOT_CONFIGURED`), the site still boots; real-key tests report PENDING KEY. Production: the Secret Manager secret `blog0-router0-api-key`, loaded on the VM at deploy |
 | `BLOG0_LLM_BASE_URL` | no | `https://api.router0.smalltech.in/v1` | router0, OpenAI-compatible (`POST {base}/chat/completions`) |
 | `BLOG0_LLM_MODEL` | no | `claude-haiku-4-5` | the model on router0 for TLDR ranking and the writing assistant |
@@ -536,7 +440,7 @@ refuses to start and lists every problem when a required value is missing or inv
 | `BLOG0_E2E_LOG_FILE` | no | — | with `BLOG0_E2E_BASE_URL`: host path of that server's JSON log (`pnpm test:container` sets it); unset → the log-asserting E2E tests skip |
 | `BLOG0_CONTAINER_BUILD` | no | `auto` | `pnpm test:container` only: `auto` rebuilds the image only when a build-context file is newer than it; `always` rebuilds; `never` reuses `blog0:local` (fails if it does not exist) |
 | `BLOG0_REQUIRE_REAL_KEY` | no | — | `1` → a missing/placeholder router0 key fails the real-key tests; `0` → PENDING KEY skip; unset → `CI` decides |
-| `BLOG0_RATE_LIMIT_STORE` | no | `auto` | sign-in/newsletter throttle store: `auto` (Postgres on `postgres://`, memory on `pglite://`) \| `db` \| `memory` |
+| `BLOG0_RATE_LIMIT_STORE` | no | `auto` | sign-in/newsletter throttle store: `auto` (= `db`, Postgres-backed) \| `db` \| `memory` |
 | `BLOG0_SHUTDOWN_TIMEOUT_MS` | no | `8000` | drain deadline after SIGTERM/SIGINT (1000–120000) |
 | `BLOG0_SMTP_HOST` | no | — | SMTP relay for confirmation + test emails; unset/empty → the recording **stub** (confirm links in the server log) |
 | `BLOG0_SMTP_PORT` | no | `587` | 1–65535; `465` → implicit TLS, anything else → STARTTLS required |

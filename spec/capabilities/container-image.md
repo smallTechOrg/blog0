@@ -46,8 +46,8 @@ gracefully when the platform stops it.
 - **Release step** = apply pending migrations → verify 0 pending (exit 1 otherwise) → ensure the
   site row (`BLOG0_SITE_SLUG`) → when `BLOG0_ADMIN_EMAIL` and `BLOG0_ADMIN_PASSWORD` are both set,
   ensure that admin exists (never resets an existing password). Idempotent: a second run prints
-  `already up to date` / `ok` and changes nothing. Postgres only: a `pglite://` URL → exit 2 with
-  "the release step is for Postgres; designer mode migrates in pnpm dev:design".
+  `already up to date` / `ok` and changes nothing. Postgres only: an absent or non-postgres `BLOG0_DATABASE_URL` → exit 2 with the URL
+  parser's message (e.g. "BLOG0_DATABASE_URL must be a postgres:// URL with a database name").
 - **Production configuration is enforced at boot** (existing rules, `spec/architecture.md` §10):
   absent `BLOG0_DATABASE_URL` or a missing/placeholder secret → the process logs one aggregated
   error and exits 1 before serving. The image never contains `.env` files.
@@ -80,7 +80,7 @@ gracefully when the platform stops it.
   ready every 5 s, stop grace ≥ timeout + 2 s), **Reverse proxy** (`BLOG0_TRUSTED_PROXY_HOPS`,
   https `BLOG0_PUBLIC_BASE_URL`, large upload body limits ≥ `BLOG0_MAX_AUDIO_MB` + 1 MB, long
   read timeout ≥ 120 s for Generate).
-- Out of scope: running the embedded engine (`pglite://`) in the container, multi-arch publishing,
+- Out of scope: multi-arch publishing,
   registries, TLS termination, any deploy job or target-specific manifests (Kubernetes, Fly,
   Render…).
 
@@ -88,14 +88,11 @@ gracefully when the platform stops it.
 > pinned by `package.json` `devEngines` (pnpm would otherwise download a runtime), glibc prebuilds
 > for `@node-rs/argon2` and Next's SWC are the primary targets, and the official image ships full
 > ICU so `Intl.Segmenter` sentence splitting stays identical to development.
-> **Assumed:** the image runs only `postgres://`; an explicit `pglite://` in a container is
-> unsupported (PGlite is loaded through a runtime `createRequire` that standalone tracing does not
-> follow).
 > **Assumed (S5.1):** `dist/release.mjs` keeps only `@node-rs/argon2` (native) and `next` external;
-> `postgres` (pure JS) is bundled and `@electric-sql/pglite` is replaced by a throwing stub. Reason:
+> `postgres` (pure JS) is bundled. Reason:
 > Next's standalone output under pnpm exposes `@node-rs/argon2` at `/app/node_modules` but reaches
-> `postgres`/`pglite` only through hashed `.next/node_modules` links, so a bare import from
-> `/app/release.mjs` cannot resolve them; the release step refuses `pglite://` before opening a DB.
+> `postgres` only through hashed `.next/node_modules` links, so a bare import from
+> `/app/release.mjs` cannot resolve it; the release step refuses a non-postgres URL before opening a DB.
 > The banner aliases `createRequire` and defines `__filename`/`__dirname` (bundled CommonJS needs them).
 > **Assumed:** default drain timeout 8 s so Docker's default 10 s stop grace suffices; long
 > Generate calls (≤ 120 s) can be cut by a stop — the runbook says to raise both values when that
@@ -104,8 +101,8 @@ gracefully when the platform stops it.
 ## Success Criteria
 - [ ] `docker build -t blog0:local .` succeeds from a clean clone; `docker image inspect blog0:local --format '{{.Size}}'` < 524288000 (500 MB).
 - [ ] `docker run --rm blog0:local id -u` prints `1000`; `docker run --rm --entrypoint sh blog0:local -c 'test ! -e .env && test -f src/server/jev/prompts/rank-v1.md && test -f src/server/db/migrations/meta/_journal.json && test -f release.mjs'` exits 0.
-- [ ] `docker run --rm blog0:local` with no env exits 1 within 15 s and its output contains `BLOG0_DATABASE_URL is required in production`.
-- [ ] Release step against an empty database prints `0 pending: OK` and `site blog0 ok (created)`; a second run prints `already up to date` and `site blog0 ok`; against `pglite://x` it exits 2.
+- [ ] `docker run --rm blog0:local` with no env exits 1 within 15 s and its output contains `BLOG0_DATABASE_URL is required`.
+- [ ] Release step against an empty database prints `0 pending: OK` and `site blog0 ok (created)`; a second run prints `already up to date` and `site blog0 ok`; against `mysql://x/y` (or with `BLOG0_DATABASE_URL` unset) it exits 2.
 - [ ] Running container with an unreachable DB: `GET /api/health/live` → 200 `{"status":"live"…}`, `GET /api/health/ready` → 503 `NOT_READY` with `details.reason = "DB_UNAVAILABLE"`; `docker inspect` health becomes `healthy` within 60 s.
 - [ ] Running container against `blog0_test` after the release step: ready → 200 `{"status":"ready","db":"ok",…,"migrations":{"pending":0,…}}`; the full `pnpm test:e2e` suite passes against it via `BLOG0_E2E_BASE_URL=http://localhost:3412` (sign-in exercises argon2 inside the image; the Listen walk's upload lands as a file under the host's `var/storage-e2e/blog0/audio/`).
 - [ ] `docker stop -t 20 <container>` returns in < 12 s; exit code 143; container logs contain one `app.shutdown` line with `"phase":"draining"` and one with `"phase":"closed","outcome":"drained"`.

@@ -40,8 +40,7 @@ describe('GET /api/health', () => {
     expect(Number.isInteger(body.data.dbLatencyMs)).toBe(true);
     expect(body.data.dbLatencyMs).toBeGreaterThanOrEqual(0);
     expect(Number.isInteger(body.data.uptimeSec)).toBe(true);
-    // The engine is reported; the integration gate always runs on real Postgres
-    // (the PGlite engine is covered by tests/integration/designer-mode.test.ts).
+    // The engine is reported (always Postgres)
     expect(body.data.dbEngine).toBe('postgres');
   });
 

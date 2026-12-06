@@ -10,7 +10,7 @@ import type { Sentence } from '@/lib/content/types';
 
 // Committed TLDR deck fixtures (spec/data.md → Seed data, `pnpm seed:tldr`): one
 // `<slug>.json` per seed post, captured from real Jev output with `pnpm seed:tldr -- --write-fixture`.
-// Used when no real LLM key is configured (designer mode, the reader E2E): every line is
+// Used when no real LLM key is configured (local runs, the reader E2E): every line is
 // matched by EXACT text to an eligible sentence of the article; a line that no longer matches is
 // dropped with a warning. Shape (Phase 8): { slug, model, promptVersion, capturedAt,
 // lines: [{ text, relevance }] } — lines in deck (document) order, relevance copied from the

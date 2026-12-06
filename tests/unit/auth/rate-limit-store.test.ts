@@ -34,11 +34,10 @@ describe('BLOG0_RATE_LIMIT_STORE', () => {
 });
 
 describe('createRateLimitStore', () => {
-  it('auto → database store on postgres://, memory on pglite://; db/memory force one', () => {
-    expect(createRateLimitStore({ rateLimitStore: 'auto', dbEngine: 'postgres' })).toBeInstanceOf(DbRateLimitStore);
-    expect(createRateLimitStore({ rateLimitStore: 'auto', dbEngine: 'pglite' })).toBeInstanceOf(MemoryRateLimitStore);
-    expect(createRateLimitStore({ rateLimitStore: 'db', dbEngine: 'pglite' }).kind).toBe('db');
-    expect(createRateLimitStore({ rateLimitStore: 'memory', dbEngine: 'postgres' }).kind).toBe('memory');
+  it('auto → the database store; db/memory force one', () => {
+    expect(createRateLimitStore({ rateLimitStore: 'auto' })).toBeInstanceOf(DbRateLimitStore);
+    expect(createRateLimitStore({ rateLimitStore: 'db' }).kind).toBe('db');
+    expect(createRateLimitStore({ rateLimitStore: 'memory' })).toBeInstanceOf(MemoryRateLimitStore);
   });
 });
 

@@ -14,8 +14,8 @@ import { loadSeedPosts, type SeedPost } from './posts';
 // save would compute them), one revision each, no format rows (no TLDR, no audio), so the
 // dashboard chips read "Read ready/published, TLDR missing". Idempotent by slug: an existing
 // slug — seeded earlier or a writer's own article — is never touched, so later edits survive.
-// Coded against the Drizzle `db` handle only (Postgres or PGlite); inside the transaction every
-// call gets `tx`, never the outer `db` (PGlite is single-connection and would deadlock).
+// Coded against the Drizzle `db` handle only; inside the transaction every call gets `tx`, never
+// the outer `db`.
 
 export class SeedPostsError extends Error {
   constructor(message: string) {

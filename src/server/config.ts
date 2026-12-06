@@ -1,8 +1,7 @@
 import 'server-only';
 
 import packageJson from '../../package.json';
-import { DatabaseUrlError, DEFAULT_PGLITE_URL, isPostgresUrl, parseDatabaseUrl, type DbEngine, type ParsedDatabaseUrl } from './db/url';
-import { ensureDesignerSessionSecret } from './designer/secret';
+import { DatabaseUrlError, isPostgresUrl, parseDatabaseUrl, type DbEngine, type ParsedDatabaseUrl } from './db/url';
 import { llmKeyStatus } from './llm/key';
 
 // Typed, validated environment (spec/architecture.md §10). Documented 1:1 in .env.example.
@@ -55,20 +54,16 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 export const LOG_LEVELS: readonly LogLevel[] = ['debug', 'info', 'warn', 'error'];
 
 export interface Config {
-  /** Raw BLOG0_DATABASE_URL, or `pglite://./var/pglite` when it is absent (designer mode). */
+  /** Raw BLOG0_DATABASE_URL (a postgres:// URL). */
   databaseUrl: string;
   /** The parsed target (spec/architecture.md §11.1). */
   database: ParsedDatabaseUrl;
   dbEngine: DbEngine;
-  /** True when BLOG0_DATABASE_URL was absent/empty and the embedded default is in use. */
-  databaseUrlDefaulted: boolean;
   testDatabaseUrl: string | null;
   port: number;
   publicBaseUrl: string;
   siteSlug: string;
   sessionSecret: Secret;
-  /** 'env' = BLOG0_SESSION_SECRET; 'generated' = designer mode's var/pglite-session-secret. */
-  sessionSecretSource: 'env' | 'generated';
   logLevel: LogLevel;
   logFile: string | null;
   adminEmail: string | null;
@@ -82,7 +77,7 @@ export interface Config {
   e2eBaseUrl: string | null;
   /** Reverse proxies in front of the app that append to X-Forwarded-For (0 = none: never trust it). */
   trustedProxyHops: number;
-  /** BLOG0_RATE_LIMIT_STORE: `auto` = Postgres-backed on postgres://, in-memory on pglite:// (§6). */
+  /** BLOG0_RATE_LIMIT_STORE: `auto` (= `db`, Postgres-backed), `db` or `memory` (§6). */
   rateLimitStore: RateLimitStoreSetting;
   /** BLOG0_SHUTDOWN_TIMEOUT_MS: drain deadline after SIGTERM/SIGINT (§12.2). */
   shutdownTimeoutMs: number;
@@ -269,7 +264,7 @@ function int(
 
 /**
  * Validates one database URL variable alone (for db:* scripts, which must not need the LLM
- * key). Absent → the embedded PGlite default (designer mode). Throws ConfigError.
+ * key). Throws ConfigError when it is absent or not a postgres:// URL.
  */
 export function loadDatabaseTarget(env: Env, name = 'BLOG0_DATABASE_URL'): ParsedDatabaseUrl {
   try {
@@ -288,23 +283,8 @@ export function loadDatabaseUrl(env: Env, name = 'BLOG0_DATABASE_URL'): string {
   return value;
 }
 
-export const PRODUCTION_DATABASE_URL_REQUIRED =
-  'BLOG0_DATABASE_URL is required in production; set postgres://… or explicitly pglite://… to opt in';
-
-export interface LoadConfigOptions {
-  /**
-   * Supplies the session secret on the pglite engine when BLOG0_SESSION_SECRET is absent.
-   * Default: read/generate `var/pglite-session-secret` (mode 0600). Tests pass a stub.
-   */
-  designerSessionSecret?: () => string;
-}
-
-/**
- * env → Config, or throws one ConfigError listing every problem. Pure except on the pglite engine
- * with no BLOG0_SESSION_SECRET, where `options.designerSessionSecret` (default: the persisted
- * designer secret file) supplies the secret.
- */
-export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
+/** env → Config, or throws one ConfigError listing every problem. Pure. */
+export function loadConfig(env: Env): Config {
   const problems: string[] = [];
 
   const rawDatabaseUrl = plain(env, 'BLOG0_DATABASE_URL');
@@ -315,15 +295,7 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
     if (!(error instanceof DatabaseUrlError)) throw error;
     problems.push(error.message);
   }
-  // Production never falls back to the embedded default silently: `pnpm start` with no database URL
-  // must not quietly serve an empty PGlite site. An explicit pglite:// URL is an opt-in and still boots.
-  // `next build` (NODE_ENV=production too) is exempt so the build stays env-free.
   const isProduction = env.NODE_ENV === 'production';
-  if (isProduction && rawDatabaseUrl === undefined && env.NEXT_PHASE !== 'phase-production-build') {
-    problems.push(PRODUCTION_DATABASE_URL_REQUIRED);
-    database = null;
-  }
-  const isPglite = database?.engine === 'pglite';
 
   const testDatabaseUrl = plain(env, 'BLOG0_TEST_DATABASE_URL') ?? null;
   if (testDatabaseUrl !== null && !isPostgresUrl(testDatabaseUrl)) {
@@ -339,14 +311,7 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
   const siteSlug = plain(env, 'BLOG0_SITE_SLUG') ?? CONFIG_DEFAULTS.siteSlug;
   if (!SLUG_RE.test(siteSlug)) problems.push('BLOG0_SITE_SLUG must be lowercase words joined by hyphens');
 
-  // Designer mode (pglite) relaxes the two secrets (spec/architecture.md §11.1): an absent session
-  // secret is generated + persisted, an absent/placeholder LLM key turns AI off only.
-  let sessionSecret = secret(env, 'BLOG0_SESSION_SECRET');
-  let sessionSecretSource: Config['sessionSecretSource'] = 'env';
-  if (sessionSecret === undefined && isPglite) {
-    sessionSecret = (options.designerSessionSecret ?? (() => ensureDesignerSessionSecret().secret))();
-    sessionSecretSource = 'generated';
-  }
+  const sessionSecret = secret(env, 'BLOG0_SESSION_SECRET');
   if (sessionSecret === undefined) {
     problems.push('BLOG0_SESSION_SECRET is required (generate one with: openssl rand -base64 48)');
   } else if (isPlaceholder(sessionSecret)) {
@@ -427,16 +392,14 @@ export function loadConfig(env: Env, options: LoadConfigOptions = {}): Config {
 
   const target = database as ParsedDatabaseUrl;
   return {
-    databaseUrl: rawDatabaseUrl ?? DEFAULT_PGLITE_URL,
+    databaseUrl: target.url,
     database: target,
     dbEngine: target.engine,
-    databaseUrlDefaulted: rawDatabaseUrl === undefined,
     testDatabaseUrl,
     port,
     publicBaseUrl: publicBaseUrl as string,
     siteSlug,
     sessionSecret: new Secret(sessionSecret as string),
-    sessionSecretSource,
     logLevel: logLevel as LogLevel,
     logFile,
     adminEmail,
@@ -464,7 +427,7 @@ const MAILBOX_RE = /^(?:[^<>\r\n]*<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\
 
 /**
  * Phase 7 newsletter settings (§10 rows BLOG0_SMTP_* / BLOG0_NEWSLETTER_* / BLOG0_LISTMONK_*).
- * Nothing set ⇒ stub transport + stub sender, so designer mode, tests and E2E need no SMTP.
+ * Nothing set ⇒ stub transport + stub sender, so local runs, tests and E2E need no SMTP.
  * Pushes every problem onto `problems`; the caller aggregates them into one ConfigError.
  */
 function loadNewsletter(problems: string[], env: Env): NewsletterConfig {
