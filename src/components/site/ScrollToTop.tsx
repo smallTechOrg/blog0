@@ -3,6 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
+import { jumpTo } from '@/components/design/overlay';
+
 import { pageKey } from './nav-origin';
 
 /* SMA-122: a page opened from another page of the site starts at the very top, with the full
@@ -36,7 +38,7 @@ export function ScrollToTop(): null {
     const wasPop = popped.current;
     popped.current = false;
     if (prev === null || prev === key || wasPop || window.location.hash) return;
-    window.scrollTo(0, 0);
+    jumpTo(0);
   }, [pathname]);
 
   return null;

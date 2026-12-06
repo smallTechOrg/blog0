@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return siteDefaultMetadata(site.wordmark);
 }
 
-export default async function SiteLayout({ children }: { children: ReactNode }) {
+export default async function SiteLayout({ children, layer = null }: { children: ReactNode; layer?: ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   const site = await getCurrentSite();
   const [topics, subtopics] = await Promise.all([publishedTopics(site.id), publishedSubtopics(site.id)]);
@@ -37,7 +37,10 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <Masthead wordmark={vm.wordmark} tagline={vm.tagline} />
       {/* the header's height for an overlay painted before hydration (head-script.ts) */}
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: HEAD_TOP_SCRIPT }} />
-      {children}
+      {/* SMA-147: the page; hidden (kept mounted, scroll saved) while an article layer is open over it */}
+      <div id="page-under">{children}</div>
+      {/* SMA-147: an article opened from this page, as a layer over it (components/reader/ArticleLayer.tsx) */}
+      {layer}
       {/* after the page: see ScrollToTop (SMA-122) */}
       <ScrollToTop />
       <Footer site={vm} />

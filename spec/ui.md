@@ -228,7 +228,22 @@ disabled tab).
   for the others. The legacy `/p/<slug>?read` answers 308 → `/p/<slug>/read` (other query params
   kept; src/proxy.ts). The canonical URL stays `/p/<slug>`. This generalises SMA-65 (TLDR first)
   with HTML ahead of it.
-- **Authorship tag** (SMA-70, renamed): every article carries one — **AI-Crafted** when the writer
+- **Article layer** (SMA-147): an article opened from another page of the site (a card, an archive
+  row, the article foot's Next link) — in any mode — is a layer over that page. `(site)/layout.tsx`
+  renders an `@layer` slot after `#page-under`; Next.js intercepts the client navigation to
+  `/p/<slug>` (and `/read`, `/tldr`, `/html`, `/listen`) into `@layer/(.)p/[slug]/…`, which renders the
+  same article page inside `ArticleLayer`. The address is the article's real link; the page
+  underneath stays mounted, hidden (`html[data-layer] #page-under { display: none }`) with its scroll
+  offset saved; the article uses the window's scroll like the full page. Closing (the X of the entry
+  view, Escape on a deck it opened on, Back) shows the page underneath again at the same offset, with
+  nothing reloaded or retyped. Another article opened from inside a layer stacks (its depth is kept in
+  `history.state.b0LayerDepth`); the X closes the whole stack. A link from a layer to another page
+  (Archive, About) goes there, starting at the top. A direct load or reload of an article address is
+  never intercepted: the full article page renders as before (`@layer/default.tsx` and one
+  empty `@layer/<route>/page.tsx` per site route render nothing — not a catch-all, which would claim
+  every path, `/admin` included, for the site layout). The card's TLDR button is a link to the article's deck (a
+  layer); its Listen button still opens the compact player over the page (no address change).
+: every article carries one — **AI-Crafted** when the writer
   ticks the flag (`ai_generated`), **Hand-Crafted** otherwise — on the article head (not on cards)
   and as an RSS `<category>`. Both read the same: the muted grey outline at 70% opacity.
 - **TLDR deck**: opening sets URL `/p/<slug>/tldr` via `history.replaceState`; closing (X, Esc,

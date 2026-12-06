@@ -32,6 +32,12 @@ export function cameFromSite(path: string): boolean {
   return previous !== null && current !== null && pageKey(current) === pageKey(path) && pageKey(previous) !== pageKey(path);
 }
 
+/** The last page recorded. Read before the tracker's effect runs for a new page (an article layer's
+ *  layout effect), it is the page the reader came from (SMA-147). */
+export function recordedPath(): string | null {
+  return current;
+}
+
 /** For tests. */
 export function resetNavigation(): void {
   current = null;

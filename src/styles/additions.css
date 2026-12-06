@@ -348,3 +348,9 @@ html[data-typing="1"] .split .sw, html[data-typing="1"] .dekin {
 .ft-icons { gap: 18px; flex-wrap: wrap; }
 .ft-icons a { display: inline-flex; align-items: center; gap: 8px; width: auto; height: 44px; padding: 0 2px; font-family: var(--font-head); font-size: 14.5px; font-weight: 500; }
 .ft-contact .ft-icons { margin-left: 0; }
+
+/* SMA-147: while an article layer is open the page underneath stays mounted but is not shown
+   (components/reader/ArticleLayer.tsx); `display: contents` keeps #page-under out of the layout
+   otherwise, so pages lay out exactly as before. */
+#page-under { display: contents; }
+html[data-layer] #page-under { display: none; }
