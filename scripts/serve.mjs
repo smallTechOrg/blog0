@@ -2,8 +2,7 @@
 // Loads .env via @next/env, then runs `next <dev|start> -p ${BLOG0_PORT || 3410}` and forwards signals.
 // On the first SIGTERM/SIGINT it also arms a kill timer of BLOG0_SHUTDOWN_TIMEOUT_MS (default 8000)
 // + 5000 ms: a server that has not exited by then is SIGKILLed and this script exits 1 (§12.2).
-// Usage (from the repo root): pnpm dev | pnpm start   (designer mode: pnpm dev:design, which ends here)
-// `start` refuses an absent/empty BLOG0_DATABASE_URL (no silent PGlite in production).
+// Usage (from the repo root): pnpm dev | pnpm start. Both refuse an absent/empty BLOG0_DATABASE_URL.
 // BLOG0_DIST_DIR (shell or .env) reaches next.config.ts `distDir` through the inherited env, so
 // `BLOG0_DIST_DIR=.next-gate pnpm start` serves the build made by `BLOG0_DIST_DIR=.next-gate pnpm build`.
 // `pnpm dev` is the hot-reload server (Turbopack). Open it as http://localhost:<port>; 127.0.0.1 and
@@ -31,15 +30,9 @@ if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
 }
 
 if ((process.env.BLOG0_DATABASE_URL ?? '').replace(/\s+#.*$/, '').trim() === '') {
-  if (mode === 'start') {
-    // Production never defaults to the embedded database (src/server/config.ts enforces the same rule
-    // for a bare `next start`); fail here, before Next.js boots, with the same message.
-    console.error(
-      'blog0 cannot start: BLOG0_DATABASE_URL is required in production; set postgres://… or explicitly pglite://… to opt in',
-    );
-    process.exit(1);
-  }
-  console.log('BLOG0_DATABASE_URL not set — using embedded PGlite at ./var/pglite (run `pnpm dev:design` once to migrate + seed it).');
+  // The same rule as src/server/config.ts, said before Next.js boots.
+  console.error('blog0 cannot start: BLOG0_DATABASE_URL is required (e.g. postgres://sai@localhost:5432/blog0_dev) — set it in .env');
+  process.exit(1);
 }
 
 // Same rule as src/server/config.ts; an invalid value falls back here (the server itself refuses to boot).

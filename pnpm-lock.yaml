@@ -8,9 +8,6 @@ importers:
 
   .:
     dependencies:
-      '@electric-sql/pglite':
-        specifier: ^0.3.16
-        version: 0.3.16
       '@next/env':
         specifier: 16.4.5
         version: 16.4.5
@@ -3561,7 +3558,8 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
-  '@electric-sql/pglite@0.3.16': {}
+  '@electric-sql/pglite@0.3.16':
+    optional: true
 
   '@emnapi/core@1.10.0':
     dependencies:

@@ -28,7 +28,7 @@ export class BackupError extends Error {
   }
 }
 
-/** A misuse (unknown/missing flag, pglite target): the CLIs exit 2. */
+/** A misuse (unknown/missing flag, not a Postgres target): the CLIs exit 2. */
 export class BackupUsageError extends Error {
   constructor(message: string) {
     super(message);
@@ -36,8 +36,7 @@ export class BackupUsageError extends Error {
   }
 }
 
-export const PGLITE_NOT_SUPPORTED =
-  'backups cover Postgres only — designer data lives in the PGlite directory; copy it while dev:design is stopped';
+export const POSTGRES_ONLY = 'backups need a postgres:// database URL with a database name';
 
 const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/, 'must be a sha256 hex digest');
 const count = z.number().int().nonnegative();
@@ -204,7 +203,7 @@ export function resolveTargetUrl(db: string, baseUrl: string | undefined): strin
     if (url.pathname.length <= 1) throw new BackupUsageError('--db must be a database name or a postgres:// URL with a database name');
     return db;
   }
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(db)) throw new BackupUsageError(`--db: ${PGLITE_NOT_SUPPORTED}`);
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(db)) throw new BackupUsageError('--db must be a database name or a postgres:// URL with a database name');
   if (!DB_NAME_RE.test(db)) throw new BackupUsageError('--db must be a database name (letters, digits, _ $ -) or a postgres:// URL');
   const base = (baseUrl ?? '').replace(/\s+#.*$/, '').trim();
   if (!/^postgres(ql)?:\/\//i.test(base)) {

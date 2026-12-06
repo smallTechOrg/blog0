@@ -2,7 +2,7 @@
 // its OWN database: BLOG0_TEST_DATABASE_URL with the name suffixed `_release`, created here with
 // ensurePostgresDatabase and schema-dropped here (never blog0_test's schema — other files share it).
 // Covers runRelease() directly (migrate → verify → site → admin, idempotence, never resetting a
-// password, pglite refusal, validation before any DB work, an unreachable DB) and the bundled
+// password, refusing a non-Postgres URL, validation before any DB work, an unreachable DB) and the bundled
 // `dist/release.mjs` the image runs (`pnpm build:release` then `node dist/release.mjs`): exit 0 / 1 / 2.
 // No LLM is involved in the release step, so there is no real-key call here.
 import { spawnSync } from 'node:child_process';
@@ -145,15 +145,16 @@ describe('runRelease — edge cases', () => {
 });
 
 describe('runRelease — error paths', () => {
-  it('a pglite:// target is a ReleaseUsageError and nothing is created on disk', async () => {
-    const err = await release({ BLOG0_DATABASE_URL: 'pglite://var/release-should-not-exist' }).catch((e: unknown) => e);
+  it('a database URL that is not postgres:// is a ReleaseUsageError', async () => {
+    const err = await release({ BLOG0_DATABASE_URL: 'mysql://localhost/blog0' }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ReleaseUsageError);
-    expect((err as Error).message).toBe('the release step is for Postgres; designer mode migrates in pnpm dev:design');
-    expect(existsSync(path.join(ROOT, 'var', 'release-should-not-exist'))).toBe(false);
+    expect((err as Error).message).toMatch(/BLOG0_DATABASE_URL must be a postgres:\/\/ URL/);
   });
 
-  it('an absent BLOG0_DATABASE_URL (the PGlite default) is refused the same way', async () => {
-    await expect(runRelease({ env: {}, slug: 'blog0', out: () => {} })).rejects.toBeInstanceOf(ReleaseUsageError);
+  it('an absent BLOG0_DATABASE_URL is refused the same way', async () => {
+    const err = await runRelease({ env: {}, slug: 'blog0', out: () => {} }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ReleaseUsageError);
+    expect((err as Error).message).toMatch(/BLOG0_DATABASE_URL is required/);
   });
 
   it('invalid admin credentials fail before any database work', async () => {
@@ -208,7 +209,7 @@ describe('bundled dist/release.mjs (what the image runs)', () => {
     expect(second.stdout).toContain('site blog0 ok, admin r***@example.com ok');
   });
 
-  it('imports only node: builtins and @node-rs/argon2 at runtime (the image exposes no postgres/pglite at /app/node_modules)', () => {
+  it('imports only node: builtins and @node-rs/argon2 at runtime (the image exposes no postgres at /app/node_modules)', () => {
     const source = readFileSync(path.join(ROOT, 'dist', 'release.mjs'), 'utf8');
     const bare = [...source.matchAll(/^import .*? from ["']([^"']+)["'];/gm)].map((m) => m[1]);
     const builtins = new Set(builtinModules);
@@ -216,10 +217,11 @@ describe('bundled dist/release.mjs (what the image runs)', () => {
     expect([...new Set(external)]).toEqual(['@node-rs/argon2']);
   });
 
-  it('exit 2 on pglite://', () => {
-    const r = run({ BLOG0_DATABASE_URL: 'pglite://x' });
+  it('exit 2 on a database URL that is not postgres://', () => {
+    const r = run({ BLOG0_DATABASE_URL: 'mysql://localhost/x' });
     expect(r.status).toBe(2);
-    expect(r.stderr).toContain('release failed: the release step is for Postgres; designer mode migrates in pnpm dev:design');
+    expect(r.stderr).toContain('release failed:');
+    expect(r.stderr).toContain('BLOG0_DATABASE_URL must be a postgres:// URL with a database name');
   });
 
   it('exit 1 on a malformed BLOG0_SITE_SLUG or an unreachable database', () => {

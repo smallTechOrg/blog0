@@ -29,7 +29,7 @@ One Next.js (App Router) process serves everything on a single origin (default
                     │      route handlers ──► withApi (envelope, auth, origin check, request log)         │
                     │                    ──► services: articles, formats, jev, listen, media, users, site │
                     │      jev ──► llm decisions adapter ──► openrouter.ai/api/alpha/decisions (1 req/click) │
-                    │      services ──► drizzle ──► Postgres (blog0_dev / blog0_test) | PGlite (§11)       │
+                    │      services ──► drizzle ──► Postgres (blog0_dev / blog0_test) (§11)                │
                     │      storage interface ──► local disk BLOG0_STORAGE_DIR ──► /media/[...key]         │
                     └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -49,7 +49,7 @@ One Next.js (App Router) process serves everything on a single origin (default
 |---|---|---|
 | Config | `src/server/config.ts` | Typed, validated env (`BLOG0_*`), resettable singleton, secrets redacted on serialisation. |
 | Logger | `src/server/log.ts` | JSON-lines structured logger to stdout (+ optional `BLOG0_LOG_FILE`); test sink. |
-| DB | `src/server/db/*` | Drizzle over either engine (postgres.js for `postgres://`, PGlite for `pglite://` — §11), schema, programmatic migrator. |
+| DB | `src/server/db/*` | Drizzle over postgres.js (`postgres://` only — §11), schema, programmatic migrator. |
 | HTTP kit | `src/server/http/api.ts` | `withApi()` wrapper: request id, auth guard, origin check, zod/multipart body parsing, envelope, error mapping, request/response log line. |
 | Auth | `src/server/auth/*` | Sessions, password hashing, login + throttle, guards for route handlers and pages. |
 | Throttle core | `src/server/rate-window.ts`, `src/server/rate-window-store.ts` | `FixedWindowCounter`, `RateLimitStore` (memory + Postgres-backed) shared by the login and newsletter limits (§6). |
@@ -63,7 +63,6 @@ One Next.js (App Router) process serves everything on a single origin (default
 | Listen | `src/server/listen/*` | Audio probe + ingest, Listen state, aligner-facing marks save (§9.5). |
 | Media | `src/server/media/*`, `src/server/storage/*` | Upload pipeline, image probe, byte ranges, cleanup; `Storage` interface + `LocalDiskStorage` (§9). |
 | Newsletter | `src/server/newsletter/*` | Phase 7 (§13): owned list (signup → pending, tokens, confirm/unsubscribe, events + suppression, legacy, prune), transactional mail (`mail/`: nodemailer SMTP or recording stub), sender adapter (`sender/`: Listmonk REST or stub), issues (`issues/`: snapshot, render, triggers, send, stats), throttles. |
-| Designer | `src/server/designer/*` | Generated session secret + designer admin, in-process `dev:design` setup (§11). |
 | Public queries | `src/server/public/*` | Published-only reads → view models for reader components. |
 | Reader UI | `src/components/{design,site,reader,figures}` | Faithful port of `spec/design/design-app.js` (mapping in `spec/ui.md`). |
 | Admin UI | `src/components/admin/*`, `src/app/admin/*` | Desk, editor (Write/TLDR/Listen/History), Site, Subscribers. |
@@ -335,9 +334,9 @@ work until Phase 6). `isPublished` = article published and a published Listen pa
   ```
   `src/server/rate-window-store.ts`: `DbRateLimitStore(db?: Db)` (default `getDb()`), and the
   selection `getRateLimitStore()` (globalThis singleton) / `resetRateLimitStoreForTests(store?)`:
-  `BLOG0_RATE_LIMIT_STORE` `auto` → `DbRateLimitStore` when `dbEngine === 'postgres'`, else
-  `MemoryRateLimitStore`; `db`/`memory` force one. `DbRateLimitStore.attempt` = one
-  `db.transaction(async (tx) => …)` (every statement on `tx` — §11.3): compute
+  `BLOG0_RATE_LIMIT_STORE` `auto` (default) → `DbRateLimitStore`; `db`/`memory` force one
+  (`memory` → `MemoryRateLimitStore`). `DbRateLimitStore.attempt` = one
+  `db.transaction(async (tx) => …)` (every statement on `tx` — §11.2): compute
   `window_start = floor(now / windowMs) × windowMs` and `key_hash = sha256hex(key)` per bucket →
   `insert … (count 0, expires_at = window_start + windowMs) on conflict do nothing` →
   `select … for update` of those rows ordered by `(scope, key_hash)` (deadlock-free) → any
@@ -486,14 +485,14 @@ tests (`captureLogs()`).
 | `jev.run` | `runJev` | `request_id, article_id, revision_id, sentence_count, k, batches, model, prompt_version, latency_ms, outcome ('ok'\|'error'), err_code?, missing_answers?, invalid_answers?, extra_answers?, top_relevance?, kth_relevance?` — `batches` = requests sent; counts and numbers only |
 | `jev.deadline` | `runJev` (`warn`) | `request_id, article_id, batches, deadline_ms` |
 | `auth.login` | login route | `outcome ('ok'|'bad_credentials'|'rate_limited'), email_masked, known_device (Stage C), scope? (on rate_limited)` |
-| `app.boot` | `instrumentation.ts` | `version, port, node, site_slug, db_engine, openrouter_key ('configured'\|'not configured (Jev disabled)')` (+ `db_dir`, `notice`, `session_secret` source on PGlite) |
+| `app.boot` | `instrumentation.ts` | `version, port, node, site_slug, db_engine, openrouter_key ('configured'\|'not configured (Jev disabled)')` |
 | `media.upload` | audio/image ingest (`logMediaUpload`) | `request_id, kind ('audio'\|'image'), mime, bytes, duration_ms?, width?, height?, article_id?, outcome ('ok'\|'rejected'), err_code?` |
 | `media.request` | `/media/[...key]` (not `withApi`; one line per request) | `request_id, key, status (200\|206\|304\|404\|416), range?, bytes_sent, latency_ms` |
 | `media.remove` / `media.cleanup` / `listen.sync` | `removeAudio` / file cleanup failures (`warn`) / `saveMarks` | ids and counts only |
 | `app.shutdown` | `src/server/ops/lifecycle.ts` (production only) | `signal, phase ('draining'\|'closed'), timeout_ms` (draining); `outcome ('drained'\|'timeout'), duration_ms, exit_code` (closed) |
 | `rate_limit.prune_failed` | `DbRateLimitStore` (`warn`) | `err_code` |
 | `newsletter.signup` | signup service (Phase 7) | `request_id, email_masked, outcome ('pending_created'\|'pending_renewed'\|'noop_confirmed'\|'noop_capped'\|'resignup'), source_url, consent_version` |
-| `newsletter.mail` | transactional transport (`mail/transport.ts`) | `request_id?, kind ('confirmation'\|'test_issue'), to_masked, transport ('smtp'\|'stub'), outcome ('sent'\|'failed'\|'stubbed'), latency_ms, message_id?, err_code?` — **stub only** adds `confirm_url` (the full link) so designer mode and E2E can follow it; the SMTP transport never logs a token |
+| `newsletter.mail` | transactional transport (`mail/transport.ts`) | `request_id?, kind ('confirmation'\|'test_issue'), to_masked, transport ('smtp'\|'stub'), outcome ('sent'\|'failed'\|'stubbed'), latency_ms, message_id?, err_code?` — **stub only** adds `confirm_url` (the full link) so local development and E2E can follow it; the SMTP transport never logs a token |
 | `newsletter.link` | confirm/unsubscribe pages and JSON routes | `request_id?` (**API routes only** — the pages are not `withApi` and have no request id), `kind ('confirm'\|'unsubscribe'\|'one_click'), outcome ('ok'\|'already'\|'expired'\|'invalid'\|'rate_limited'), subscriber_id?` |
 | `newsletter.provider` | listmonk adapter (one line per HTTP attempt) | `provider ('listmonk'), method, path` (**query string stripped** — Listmonk lookups carry the email in `?query=`), `status` (HTTP status, absent on network error/timeout), `attempt` (1-based), `ms`, `outcome ('ok'\|'retry'\|'failed'\|'invalid')` (`retry` = this attempt failed and another follows; `invalid` = 2xx with an unparseable/unexpected body), `error?` (message; never contains a subscriber email, a token or the API token) |
 | `newsletter.sync` | `pnpm newsletter:sync` / admin sync / live sync after confirm-unsubscribe / before a listmonk send | `trigger ('script'\|'admin'\|'confirm'\|'unsubscribe'\|'webhook'\|'tick'\|'send'), synced, blocklisted, skipped, suppressed_from_provider, changed, errors, latency_ms` (`warn` when `errors > 0`); per-row opt-out-wins lines add `email_masked, subscriber_id`; the webhook line (`trigger 'webhook'`) carries `request_id, webhook_event ('unsubscribe'\|'bounce'\|'complaint'), email_masked, subscriber_id?, accepted` (`webhook_event`, never `event` — that key is the line's own name) plus `outcome: 'stale'` + `msg` when the event's `occurredAt` is older than the subscriber's latest consent/confirmation (ignored, §13.3) |
@@ -566,8 +565,8 @@ export function makeStorageKey(siteSlug: string, kind: 'audio' | 'image', mime: 
 asserts `isValidStorageKey(key)` (else `BAD_KEY`) and that `path.resolve(rootDir, key)` starts
 with `rootDir + path.sep`; `stream` uses `fs.createReadStream(path, { start, end })` wrapped with
 `Readable.toWeb`. `src/server/storage/index.ts` — `getStorage(): Storage` (singleton;
-`resetStorageForTests()`). Object storage would implement the same interface later. Designer mode
-needs nothing extra: the default dir is created on first write.
+`resetStorageForTests()`). Object storage would implement the same interface later. The default dir
+is created on first write, so local development needs nothing extra.
 
 ### 9.2 `/media/[...key]` route (`src/app/media/[...key]/route.ts`)
 
@@ -716,15 +715,15 @@ so legacy payloads parse).
 
 | Variable | Required | Default | Notes |
 |---|---|---|---|
-| `BLOG0_DATABASE_URL` | **yes in production** (`NODE_ENV=production`, i.e. `pnpm start`); no otherwise | non-production only: `pglite://./var/pglite` | `postgres://sai@localhost:5432/blog0_dev` (server engine) or `pglite://<dir>` (embedded, §11). Absent/empty ⇒ in a non-production process (dev, `dev:design`, scripts, tests) PGlite default with an `app.boot` notice; in production a boot error (§11.1). An explicit `pglite://` URL is allowed in production (designer-mode notice logged). |
+| `BLOG0_DATABASE_URL` | **yes** (every environment) | — | `postgres://sai@localhost:5432/blog0_dev`; `postgres://` or `postgresql://` naming a database (§11.1). Absent/empty or any other scheme ⇒ a `ConfigError` at boot; `scripts/serve.mjs` (`pnpm dev` / `pnpm start`) refuses an absent value before Next.js starts |
 | `BLOG0_TEST_DATABASE_URL` | tests | — | `postgres://sai@localhost:5432/blog0_test`; must differ from the dev URL (tests refuse otherwise); must be `postgres://` |
 | `BLOG0_PORT` | no | `3410` | read by `scripts/serve.mjs` (after loading `.env`) |
 | `BLOG0_PUBLIC_BASE_URL` | no | `http://localhost:3410` | absolute links, OG, origin check, `Secure` cookie when https, dev origins |
 | `BLOG0_SITE_SLUG` | no | `blog0` | which `site` row this process serves |
 | `BLOG0_TRUSTED_PROXY_HOPS` | no | `0` | integer 0–10: reverse proxies appending to `X-Forwarded-For`; 0 = ignore forwarding headers (§6) |
-| `BLOG0_SESSION_SECRET` | yes on `postgres://`; no on `pglite://` | — | ≥ 32 chars (`openssl rand -base64 48`). PGlite mode without it: generated once and persisted to `var/pglite-session-secret` (0600) — §11 |
+| `BLOG0_SESSION_SECRET` | **yes** | — | ≥ 32 chars (`openssl rand -base64 48`) |
 | `BLOG0_UNSUBSCRIBE_SECRET` | no | session secret | Fix pass. ≥ 24 chars when set; secret field (redacted, `replace-with-` placeholder rejected like the other secrets). Signs **new** unsubscribe tokens; verification tries it first, then `BLOG0_SESSION_SECRET`. Config field `newsletter.unsubscribeSecret: string \| null` (null ⇒ the session secret signs). Rotating the session secret then no longer breaks links signed with this one |
-| `BLOG0_OPENROUTER_API_KEY` | yes on `postgres://`; no on `pglite://` | — | presence + placeholder check at boot (below); liveness by `pnpm check:openrouter`. PGlite mode without a real key: Jev disabled with a visible notice (§11) |
+| `BLOG0_OPENROUTER_API_KEY` | — | — | gone — superseded by `BLOG0_LLM_API_KEY` (router0 note at the top; no key ⇒ AI off, never a boot error) |
 | `BLOG0_OPENROUTER_BASE_URL` | no | `https://openrouter.ai/api/v1` | only `pnpm check:openrouter`'s `GET {base}/key` (Phase 8: no app code calls it) |
 | `BLOG0_OPENROUTER_DECISIONS_URL` | no | `https://openrouter.ai/api/alpha/decisions` | Phase 8: the Jev endpoint (alpha path, hence its own variable) |
 | `BLOG0_JEV_MODEL` | no | `typesafe/jev-1.13` | must be an OpenRouter **decisions** model; no fallback chain (`spec/agent.md` §3) |
@@ -735,14 +734,14 @@ so legacy payloads parse).
 | `BLOG0_NEW_ADMIN_PASSWORD` | no | — | non-interactive `pnpm admin:create` |
 | `BLOG0_STORAGE_DIR` | no | `./var/storage` | uploads root (§9.1) |
 | `BLOG0_MAX_AUDIO_MB` / `BLOG0_MAX_AUDIO_MINUTES` / `BLOG0_MAX_IMAGE_MB` | no | `50` / `30` / `8` | upload limits, read at request time |
-| `BLOG0_RATE_LIMIT_STORE` | no | `auto` | `auto` \| `db` \| `memory` (§6): `auto` = Postgres-backed on `postgres://`, in-memory on `pglite://`. `tests/setup/integration-env.ts` sets `memory` |
+| `BLOG0_RATE_LIMIT_STORE` | no | `auto` | `auto` \| `db` \| `memory` (§6): `auto` = `db` (Postgres-backed); `db` / `memory` force one. `tests/setup/integration-env.ts` sets `memory` |
 | `BLOG0_SHUTDOWN_TIMEOUT_MS` | no | `8000` | integer 1000–120000: drain deadline after SIGTERM/SIGINT (§12.2); also read by `scripts/serve.mjs` (kills the child after timeout + 5 s) |
 | `BLOG0_STANDALONE` | no | — | not read by `config.ts`: `next.config.ts` sets `output: 'standalone'` only when it is `1` (the Dockerfile build stage sets it; local `pnpm build`/`pnpm start` never do) |
 | `BLOG0_E2E_BASE_URL` | no | — | point Playwright at an already-running server (no `webServer` started) |
 | `BLOG0_E2E_LOG_FILE` | no | — | test harness only: host path of the external server's JSON log (the container writes it through a bind mount); with `BLOG0_E2E_BASE_URL` set, the log-asserting E2E tests run only when this is set (else they skip with a reason) |
 | `BLOG0_REQUIRE_REAL_KEY` | no | — | test harness/scripts only: `1` → a missing/placeholder OpenRouter key FAILS the real-key tests; `0` → it SKIPS as `PENDING KEY`; unset → `CI === 'true'` decides (Conventions → Real-key tests). CI sets it from secret presence |
 | `BLOG0_CONTAINER_BUILD` | no | `auto` | read only by `scripts/container-e2e.sh` (§12.5 step 2): `auto` = rebuild `blog0:local` only when it is missing or a build-context file is newer than the image; `always` = always `docker build`; `never` = reuse the existing image (fail when it does not exist) |
-| `BLOG0_SMTP_HOST` | no | — | Phase 7 (§13.2). Set ⇒ the transactional transport is nodemailer SMTP; unset/empty ⇒ the **stub** transport (designer mode, tests, E2E; also a production process, with one `newsletter.mail_not_configured` warning). Config field `newsletter.smtp: { host, port, user, pass, from } \| null` |
+| `BLOG0_SMTP_HOST` | no | — | Phase 7 (§13.2). Set ⇒ the transactional transport is nodemailer SMTP; unset/empty ⇒ the **stub** transport (local development, tests, E2E; also a production process, with one `newsletter.mail_not_configured` warning). Config field `newsletter.smtp: { host, port, user, pass, from } \| null` |
 | `BLOG0_SMTP_PORT` | no | `587` | integer 1–65535; 465 ⇒ implicit TLS (`secure: true`), otherwise STARTTLS (`requireTLS: true`) |
 | `BLOG0_SMTP_USER` / `BLOG0_SMTP_PASS` | with `BLOG0_SMTP_HOST` | — | SMTP credentials; `PASS` is a secret field (redacted, placeholder-rejected). Both empty ⇒ unauthenticated relay (allowed — Google Workspace IP-allowlisted relay) |
 | `BLOG0_SMTP_FROM` | with `BLOG0_SMTP_HOST` | — | `Name <address>` or bare address; the From of every confirmation / test message. Must be set when `BLOG0_SMTP_HOST` is (ConfigError otherwise). Stub transport uses `blog0 <newsletter@localhost>` |
@@ -758,7 +757,7 @@ so legacy payloads parse).
 | `BLOG0_LISTMONK_PURGE` | no | `0` | local only (not in `.env.example`; not read by `config.ts`): `1` makes `scripts/listmonk-dev.sh down` also drop the compose volumes (same as `down -v`) |
 | `BLOG0_DIST_DIR` | no | `.next` | not read by `config.ts`: `next.config.ts` `distDir`. A separate build dir (e.g. `.next-gate`) so a gate/CI `pnpm build` never overwrites the `.next` a running `pnpm start` serves; build and start with the same value (`scripts/serve.mjs` and the E2E `webServer` inherit it); `.next-*/` is gitignored |
 | `CI` | no | — | not a `BLOG0_*` setting: enables Playwright `forbidOnly`; when `BLOG0_REQUIRE_REAL_KEY` is unset, `CI=true` turns a missing/placeholder OpenRouter key from a `PENDING KEY` skip into a failure (Conventions → Real-key tests) |
-| (derived) `dbEngine` | — | — | not an env var: `getConfig().dbEngine` is `'postgres' \| 'pglite'`, from the URL scheme; reported by `app.boot` and `/api/health` |
+| (derived) `dbEngine` | — | — | not an env var: `getConfig().dbEngine` is always `'postgres'`; reported by `app.boot` and `/api/health` |
 
 Rules: `loadConfig(env)` is pure (unit-testable) and `getConfig()` caches it; values are trimmed
 and, for non-secret fields, a trailing ` # comment` is stripped (dirty `.env` tolerance); missing
@@ -767,12 +766,11 @@ secret fields are wrapped so `JSON.stringify`/`util.inspect` print `[redacted]`.
 rejection at boot:** a secret field (`BLOG0_SESSION_SECRET`, `BLOG0_UNSUBSCRIBE_SECRET`, `BLOG0_OPENROUTER_API_KEY`,
 `BLOG0_ADMIN_PASSWORD`, `BLOG0_NEW_ADMIN_PASSWORD`) whose value starts with `replace-with-` (the
 `.env.example` placeholder prefix) is reported in the same aggregated error ("… still holds the
-.env.example placeholder"). On `pglite://` the key is instead classified by the broader
-`openRouterKeyStatus()` (Conventions → Real-key tests) and anything but `'real'` becomes
-`openrouterApiKey = null`. Scripts and tests load `.env` with `@next/env`'s
-`loadEnvConfig(process.cwd())`. `BLOG0_DATABASE_URL` absent/empty while `NODE_ENV ===
-'production'` is a required-value error, worded `BLOG0_DATABASE_URL is required in production;
-set postgres://… or explicitly pglite://… to opt in` — never a silent PGlite fallback.
+.env.example placeholder"). Scripts and tests load `.env` with `@next/env`'s
+`loadEnvConfig(process.cwd())`. `BLOG0_DATABASE_URL` absent/empty is a required-value error in
+every environment, worded `BLOG0_DATABASE_URL is required (e.g.
+postgres://sai@localhost:5432/blog0_dev)`; any other scheme → `BLOG0_DATABASE_URL must be a
+postgres:// URL with a database name` — there is no embedded default.
 
 `/api/health` never returns raw DB driver errors: on DB failure the driver error is logged
 server-side (`error` event with `request_id`) and the response is the generic envelope 503
@@ -782,99 +780,48 @@ server-side (`error` event with `request_id`) and the response is the generic en
 > (`BLOG0_ADMIN_EMAIL` / `BLOG0_ADMIN_PASSWORD` / `BLOG0_ADMIN_NAME`), sourced into the shell when
 > `.env` lacks them; values in `.env` take precedence over it.
 
-## 11. Designer mode (embedded Postgres via PGlite)
+## 11. Database (PostgreSQL only)
 
-Requirement (`spec/capabilities/designer-mode.md`): the app runs with nothing installed beyond
-Node 22 + pnpm — no Postgres, no Docker, no `.env`. Postgres remains the production engine and
-the integration/E2E gates run on real Postgres; designer mode is a second engine behind the same
-Drizzle API.
+PostgreSQL is the only engine — dev, tests, E2E and every deployment. SMA-157 (2026-12-06) removed
+designer mode: the embedded PGlite engine, `pnpm dev:design`, the generated session secret and the
+designer admin. Local work runs on a local Postgres (README → Setup, then `pnpm dev`).
 
-### 11.1 Engine selection
+### 11.1 Database URL
 
-`src/server/db/url.ts` → `parseDatabaseUrl(raw: string | undefined): { engine: 'postgres', url }
-| { engine: 'pglite', dir }`:
-- `postgres://` / `postgresql://` → server engine.
-- `pglite://<path>` → embedded; `<path>` is a directory relative to `process.cwd()` (repo root) or
-  absolute; `pglite://memory` is in-memory (tests), nothing persisted.
-- absent/empty, **non-production process only** (`NODE_ENV !== 'production'`: `pnpm dev`,
-  `dev:design`, scripts, tests) → `{ engine: 'pglite', dir: './var/pglite' }` and
-  `instrumentation.ts` logs `app.boot` with `db_engine:'pglite', db_dir, notice:'BLOG0_DATABASE_URL not set — using embedded PGlite at ./var/pglite'`.
-- absent/empty with `NODE_ENV === 'production'` (`pnpm start`) → `ConfigError` (§10); the process
-  does not boot — a production host with a leftover `var/pglite` must never silently serve
-  designer data (including the designer admin). The check lives in `loadConfig`, so
-  `parseDatabaseUrl` stays a pure scheme parser.
-- explicit `pglite://<path>` in production → allowed (deliberate opt-in); `app.boot` carries the
-  designer-mode notice.
-- anything else → `ConfigError` ("must be postgres:// or pglite://").
+`src/server/db/url.ts` → `parseDatabaseUrl(raw: string | undefined): { engine: 'postgres', url }`:
+- `postgres://` / `postgresql://` naming a database → the target.
+- absent, empty, or any other scheme (`pglite://` included) → `DatabaseUrlError`
+  ("BLOG0_DATABASE_URL is required …" / "… must be a postgres:// URL with a database name"); the
+  message never echoes the URL. `loadConfig` reports it as a `ConfigError` (§10), so the server,
+  `pnpm dev`/`start` (scripts/serve.mjs says it before Next.js boots) and every `db:*` script
+  refuse to start without one. `BLOG0_SESSION_SECRET` is always required.
 
-`loadConfig` relaxes two requirements **only when** `dbEngine === 'pglite'`:
-`BLOG0_SESSION_SECRET` may be absent (→ `src/server/designer/secret.ts` generates 48 random bytes
-base64url, writes `var/pglite-session-secret` with mode `0o600`, reads it back on later boots) and
-`BLOG0_OPENROUTER_API_KEY` may be absent/placeholder (→ `config.openrouterApiKey = null`;
-`getLlmClient()` throws `ApiError('LLM_NOT_CONFIGURED', 503, 'No OpenRouter key configured — add BLOG0_OPENROUTER_API_KEY to .env to generate with Jev.')`;
-`TldrStateDto.aiAvailable` is false so the TLDR tab shows the notice and disables Generate; SMA-44: true only once an AI provider is set in Admin → Site → AI provider).
-`BLOG0_TEST_DATABASE_URL` must stay `postgres://`.
+Hot reload: `next.config.ts` sets `allowedDevOrigins` = loopback + every LAN IPv4 of the machine +
+the `BLOG0_PUBLIC_BASE_URL` host, and `experimental.turbopackFileSystemCacheForDev: false` (avoids
+an HMR-hash-mismatch reload loop); the README says `rm -rf .next/dev` if the loop recurs.
 
-`pnpm dev:design` (`scripts/dev-design.mjs`) always forces PGlite: a `postgres://`
-`BLOG0_DATABASE_URL` from `.env` is ignored (only a `pglite://` value is honoured for the dir). It
-runs `runDesignerSetup()` (`src/server/designer/setup.ts`) **in-process** — ensure dir → migrate →
-seed site + designer admin `designer@blog0.local` (+ `BLOG0_ADMIN_*` when set) → seed posts → seed
-decks (`source: 'auto'`: Jev with a real key, else the fixture) → `seedSampleListen()` (designer
-mode only: `tests/fixtures/audio/sample.mp3` through `uploadAudio()` + `publishArticle()` on
-`humans-are-software`, estimated timing; idempotent per Listen row; restores the file under the same
-key when it vanished from storage) → `closeDb()` (single opener per dir) — then spawns the
-hot-reload dev server. Before setup it refuses a taken port (exit 1, before PGlite opens); during
-setup `BLOG0_LOG_LEVEL` is `warn` unless the user set it. It prints one progress line per step
-(`database: … (new — first boot runs initdb | existing)`, …, `listen: …`), then — after
-`/api/health` answers and `/` has compiled — the ready banner (`site:`, `admin:`, one `designer
-admin:` line carrying `<email> / <password> … (new|rotated — shown once …)` only when a password was
-just created or rotated, else where it is kept; edit locations; rotate; start over:
-`rm -rf var/pglite var/storage var/pglite-session-secret var/designer-admin.txt`). Credentials file
-(`designerAdminFileFor(dir)`): `var/designer-admin.txt` for the default dir,
-`<dir>.designer-admin.txt` for any other PGlite dir (mode 0600). Hot reload: `next.config.ts` sets
-`allowedDevOrigins` = loopback + every LAN IPv4 of the machine + the `BLOG0_PUBLIC_BASE_URL` host,
-and `experimental.turbopackFileSystemCacheForDev: false` (avoids an HMR-hash-mismatch reload
-loop); the README says `rm -rf .next/dev` if the loop recurs.
-
-### 11.2 DB abstraction (`src/server/db/client.ts`)
+### 11.2 DB access (`src/server/db/client.ts`)
 
 ```ts
-export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;     // engine-neutral drizzle type (both drivers extend it)
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;     // the drizzle postgres-js type
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 export type Executor = Db | Tx;                                    // every repo function takes one
-export interface DbHandle { db: Db; engine: 'postgres' | 'pglite'; ping(): Promise<void>; close(): Promise<void> }
+export interface DbHandle { db: Db; engine: 'postgres'; ping(): Promise<void>; close(): Promise<void> }
 export function getDb(): Db;                                        // the app's handle (globalThis-cached, one per process)
 export function getDbHandle(): DbHandle;                            // health check, scripts
-export async function initDb(): Promise<DbHandle>;                  // open + wait ready (instrumentation, designer setup)
+export async function initDb(): Promise<DbHandle>;                  // scripts
 export async function createDbHandle(target: ParsedDatabaseUrl, opts?: { max?: number }): Promise<DbHandle>;  // standalone; caller closes
-export function rowsOf<T>(result: unknown): T[];                    // db.execute rows on either driver
+export function rowsOf<T>(result: unknown): T[];                    // db.execute rows
 export async function closeDb(): Promise<void>;                     // + resetDbForTests()
 ```
 - `src/server/db/postgres.ts`: postgres.js + `drizzle(sql, { schema })`.
-- `src/server/db/pglite.ts`: dynamic `import('@electric-sql/pglite')` (the Postgres path never
-  loads the WASM), `new PGlite(dir)` / `new PGlite()` for `memory` + `drizzle-orm/pglite`. One
-  PGlite instance per process (no dir lock — two openers can corrupt a dir).
-- `src/server/db/migrate.ts`: `runMigrations(target)` uses `drizzle-orm/postgres-js/migrator` or
-  `drizzle-orm/pglite/migrator` per engine, same folder, `migrationsSchema: 'drizzle'`,
-  `migrationsTable: '__drizzle_migrations'`; `getMigrationStatus` runs through `db.execute(sql…)`
-  + `sql.identifier()` and `rowsOf()`; `db:verify` composes `PostgreSQL 17.x (PGlite)` from the
-  engine.
-- `scripts/db-create.ts` on `pglite://`: `mkdir -p <dir>` and print `created`/`exists`.
-- `tests/helpers/db.ts` stays Postgres-only (`create database`); the designer-mode integration
-  test uses `pglite://memory`.
+- `src/server/db/migrate.ts`: `runMigrations(target)` with `drizzle-orm/postgres-js/migrator`,
+  `migrationsSchema: 'drizzle'`, `migrationsTable: '__drizzle_migrations'`; `getMigrationStatus`
+  runs through `db.execute(sql…)` + `sql.identifier()` and `rowsOf()`.
+- Inside `transaction(async (tx) => …)` every DB call receives `tx`, never the outer `getDb()`, and
+  no transaction is held across the LLM call.
 
-### 11.3 PGlite compatibility
-
-The schema and every query run unchanged on PGlite 0.3.x (PG 17): `gen_random_uuid()`, `now()`,
-`jsonb`, `numeric(12,6)` (as JS number), `text[]`, CHECKs, `DESC NULLS LAST` indexes, FK actions,
-`ON CONFLICT … DO UPDATE … WHERE`, `SELECT … FOR UPDATE`. PGlite has one session and
-`db.transaction()` holds an in-process mutex for the whole callback, so `FOR UPDATE` is a no-op
-whose exclusion comes from the mutex (the Generate double-click guard still holds via the
-`running` row) and **a query on the outer `getDb()` inside a transaction callback deadlocks** —
-every DB call inside `transaction(async (tx) => …)` must receive `tx`, and no transaction is held
-across the LLM call. `drizzle-kit` commands need Postgres. Adding `CREATE EXTENSION`, advisory
-locks, listen/notify or `COPY` requires re-running `pnpm spike:pglite`. Spike verdict: **GO**
-(25/25 probes, `spec/spikes/pglite.md`).
+### 11.3 (removed — PGlite compatibility; see SMA-157)
 
 ### 11.4 Current-site cache (`src/server/site/current.ts`)
 
@@ -917,7 +864,7 @@ Three stages, `ARG NODE_VERSION=22.23.1` (must equal `package.json` `devEngines.
 
 `.dockerignore`: `.git`, `node_modules`, `.next`, `.next-*`, `dist`, `var`, `test-results`,
 `playwright-report`, `blob-report`, `coverage`, `.env`, `.env.*` then `!.env.example`, `spec`,
-`docs`, `tests`, `workers`, `.github`, `playwright.config.ts`, `playwright.design.config.ts`,
+`docs`, `tests`, `workers`, `.github`, `playwright.config.ts`,
 `vitest.config.ts`, `*.tsbuildinfo`, `.DS_Store`, `Dockerfile`, `.dockerignore` (the build's type-check must not see a config
 that imports the excluded `tests/`).
 
@@ -928,7 +875,7 @@ tracing; if a runtime `Cannot find module` appears inside the container, the fix
 `outputFileTracingIncludes` entry for that package (never a full `node_modules` copy).
 
 **Release step.** `src/server/ops/release.ts` — `runRelease({ env, slug, out }: { env: Record<string, string | undefined>; slug: string; out: (line: string) => void }): Promise<void>`:
-`loadDatabaseTarget(env)` (a `pglite://` target → `ReleaseUsageError`, exit 2) → `createDbHandle(target, { max: 1 })`
+`loadDatabaseTarget(env)` (an absent or non-postgres URL → `ReleaseUsageError`, exit 2) → `createDbHandle(target, { max: 1 })`
 → `runMigrations` → `getMigrationStatus` (pending > 0 → throw) → `out('release: ' + <db:verify line>)`
 → `seedSite(db, slug)` → when `BLOG0_ADMIN_EMAIL` and `BLOG0_ADMIN_PASSWORD` are both
 non-empty: `seedAdmin(db, siteId, adminCredentialsFromEnv(env), { resetPassword: false })` → one
@@ -942,28 +889,25 @@ content pipeline in through `seed-posts`, which would bloat the bundle with Shik
 tsconfig paths honoured (`@/*`), `alias: { 'server-only': './scripts/lib/empty-module.mjs' }`,
 `external: ['@node-rs/argon2', 'next']`, `legalComments: 'none'`. Why: Next's standalone output
 under pnpm exposes only a few packages at `/app/node_modules` — `@node-rs/argon2` is one of them
-(native binary, stays external), but `postgres` and `@electric-sql/pglite` live only under
-`node_modules/.pnpm`, reached by the server through hashed `.next/node_modules` links, so a bare
-import from `/app/release.mjs` cannot resolve them. Hence `postgres` (pure JS) is **bundled**;
-`@electric-sql/pglite` (and any subpath) is replaced by a plugin-supplied stub whose `PGlite`
-constructor / `PGlite.create()` throw (the release step refuses `pglite://` before opening a DB,
-so the Postgres path never needs PGlite); `next` stays external (only reached through
-type-level/tree-shaken imports of the request guard). A second plugin resolves any
+(native binary, stays external), but `postgres` lives only under `node_modules/.pnpm`, reached
+by the server through hashed `.next/node_modules` links, so a bare import from `/app/release.mjs`
+cannot resolve it. Hence `postgres` (pure JS) is **bundled**; `next` stays external (only reached
+through type-level/tree-shaken imports of the request guard). One plugin resolves any
 `…/allow-server-only` import (the tsx-only `server-only` shim, which resolves `server-only` from
 disk) to `scripts/lib/empty-module.mjs`. Banner (bundled CommonJS such as `@next/env` needs
-`require`/`__dirname`; the alias avoids clashing with `src/server/db/pglite.ts`'s own
+`require`/`__dirname`; the alias avoids clashing with a bundled module's own
 `createRequire` import, since esbuild does not rename banner bindings), joined with spaces:
 `import { createRequire as __blog0CreateRequire } from 'node:module'; const require = __blog0CreateRequire(import.meta.url); const __filename = import.meta.filename; const __dirname = import.meta.dirname;`.
 The container runs it as `node release.mjs` with the same env as the web server.
 Product-level note: `spec/capabilities/container-image.md` (Assumed S5.1).
 
 **Password reset (Stage A).** `src/server/ops/reset-password.ts` — `runResetPassword({ env, email,
-password, slug, out })`: `loadDatabaseTarget(env)` (`pglite://` allowed — designer mode has admins
-too) → find the `app_user` of site `slug` by lower-cased email (none → `ResetUsageError` "no admin
+password, slug, out })`: `loadDatabaseTarget(env)` (Postgres only — an absent or non-postgres URL
+fails before any DB work) → find the `app_user` of site `slug` by lower-cased email (none → `ResetUsageError` "no admin
 with that email", exit 1) → password 12–200 chars (else exit 2) → one transaction: `password_hash
 = argon2id(password)` (the §6 parameters, same helper as `admin:create`), `delete from session
 where user_id = …`, `devices_valid_after = now` (Stage C — the user's known-device cookies stop
-counting, §6), and on `postgres://` delete that email's `login.delay` row (a memory store lives
+counting, §6), and delete that email's `login.delay` row (a memory store lives
 in the server process and expires on its own) → log `auth.password_reset` →
 `out('password reset for <masked email> · <n> sessions ended')`. `scripts/reset-password.ts`
 (`pnpm admin:reset-password --email <e>`): loads `.env` like `scripts/release.ts` (and, like it,
@@ -1074,14 +1018,14 @@ to `$GITHUB_ENV`. Jobs:
   any other code fails the job; then `pnpm db:create && pnpm db:migrate && pnpm db:verify`;
   `pnpm test:integration`; on failure `docker compose logs --tail 100 listmonk`; always
   `pnpm listmonk:down || true`.
-- `e2e`: same service; `pnpm exec playwright install --with-deps chromium`; `pnpm db:create`; `pnpm build`;
-  `pnpm test:e2e`; `pnpm test:e2e:design`; on failure upload `playwright-report/` and
+- `e2e` (job name "e2e (production build)"): same service; `pnpm exec playwright install --with-deps chromium`; `pnpm db:create`; `pnpm build`;
+  `pnpm test:e2e`; on failure upload `playwright-report/` and
   `test-results/` as artifacts.
 - `image`: `docker build -t blog0:ci .`; `docker run --rm blog0:ci id -u` = `1000`; image size
   (`docker image inspect -f '{{.Size}}'`) < 524288000 bytes (500 MiB); image contents — no
   `.env`, and `src/server/jev/prompts/rank-v1.md`, `src/server/db/migrations/meta/_journal.json`
   and `release.mjs` present; no env → `timeout 15 docker run --rm blog0:ci` exits 1 with
-  `BLOG0_DATABASE_URL is required in production` in its output; run detached
+  `BLOG0_DATABASE_URL is required` in its output; run detached
   with an unreachable DB URL (`postgres://nobody@127.0.0.1:1/none`), a random session secret and
   the placeholder key; poll `/api/health/live` → 200 and `/api/health/ready` → 503 `NOT_READY`
   (`details.reason` `DB_UNAVAILABLE`); docker health → `healthy`; `docker stop -t 15` → exit code
@@ -1572,7 +1516,7 @@ to method, query-stripped path, HTTP status and a fixed description; nor the API
 **currently confirmed** subscriber (`kind 'issue'`, `transport 'stub_sender'`, `status 'stubbed'`,
 placeholders filled per recipient with blog0's own links) and logs `newsletter.issue`,
 `fetchStats` counts those rows, `fetchSuppressions` returns `[]`. It is the default sender and
-what designer mode, integration tests and E2E use; `resetNewsletterSenderForTests()` clears it.
+what local development, integration tests and E2E use; `resetNewsletterSenderForTests()` clears it.
 
 **Sync** (`src/server/newsletter/sender/sync.ts`): `syncOne(subscriber)` (after confirm) /
 `removeOne(subscriber)` (after suppress) / `syncAll(trigger)` (script, admin button, before a
@@ -1721,7 +1665,6 @@ the requirements.
 | Package manager | pnpm 11 (`packageManager` pinned) | Binding. |
 | DB | PostgreSQL 18 (local Homebrew, socket `/tmp:5432`, user `sai`) | Binding; production-lite, backup-friendly. |
 | DB driver | `postgres` (postgres.js) | Pure JS, no native build, works in the Next server runtime and scripts. |
-| Embedded DB (designer mode) | `@electric-sql/pglite` 0.3.x + `drizzle-orm/pglite` | Run with nothing beyond Node + pnpm. Real Postgres compiled to WASM, so the same SQL migrations, queries and seeds run unchanged; persisted to `var/pglite`. Never the production engine (§11). |
 | ORM + migrations | Drizzle ORM 0.45 + drizzle-kit (generate) + drizzle-orm migrator (apply) | SQL-first migration files reviewable in diffs; no binary engine (lighter Docker image than Prisma); types inferred from the schema. Applying uses the runtime migrator (main dependency) so deploy needs no dev tooling. |
 | Validation | zod 4 | Env, request bodies, LLM output — one library at every trust boundary. |
 | Markdown | unified 11, remark-parse, remark-gfm, remark-rehype, rehype-slug, rehype-stringify, custom plugins | GFM tables + footnotes required; AST access needed for stable paragraph ids and the sentence list; deterministic. |
@@ -1746,8 +1689,7 @@ the requirements.
 added there in the same commit.
 
 Deploy-time dependencies (`dependencies`, not `devDependencies`): `next`, `react`, `react-dom`,
-`drizzle-orm`, `postgres`, `@electric-sql/pglite` (so `pnpm dev:design` works on a plain
-`pnpm install`), `tsx`, `zod`, `@node-rs/argon2`, all unified/remark/rehype packages, `shiki`,
+`drizzle-orm`, `postgres`, `tsx`, `zod`, `@node-rs/argon2`, all unified/remark/rehype packages, `shiki`,
 `@shikijs/rehype`, `@next/env`, `music-metadata`, `image-size`, `server-only`, `nodemailer`
 (Phase 7). Dev-only: `drizzle-kit`, `vitest`, `@playwright/test`, `typescript`, `@types/*`
 (incl. `@types/nodemailer`, Phase 7), `eslint*`, `prettier`, `esbuild` (Phase 5:
@@ -1755,8 +1697,7 @@ Deploy-time dependencies (`dependencies`, not `devDependencies`): `next`, `react
 `serverExternalPackages` gains `'nodemailer'`.
 
 `next.config.ts`: `distDir: process.env.BLOG0_DIST_DIR?.trim() || '.next'` (§10),
-`serverExternalPackages: ['@node-rs/argon2', 'shiki', 'postgres', '@electric-sql/pglite']`
-(PGlite loads a WASM binary from its package dir and must not be bundled), `allowedDevOrigins`
+`serverExternalPackages: ['@node-rs/argon2', 'shiki', 'postgres', 'nodemailer']`, `allowedDevOrigins`
 and `experimental.turbopackFileSystemCacheForDev: false` (§11.1), `poweredByHeader: false`,
 `typedRoutes: false`. `output: 'standalone'` only when `BLOG0_STANDALONE=1` (the image build,
 §12.1): the documented local run command stays `next start` (via `scripts/serve.mjs`), which warns
@@ -1777,7 +1718,7 @@ under standalone output. Phase 5 adds the static security `headers()` (§6).
 
 | Concern | Choice | Rationale |
 |---|---|---|
-| Transactional email | `nodemailer` 7 over env-configured SMTP (`BLOG0_SMTP_*`) + an in-DB stub transport | Confirmation/test mail is a handful of messages; any SMTP relay works (Google Workspace relay or Brevo are the documented options in `docs/deploy.md`; the GCP deploy uses the owner's choice, `smtp.gmail.com:587` + app password, §12.7); no vendor SDK. The stub keeps designer mode and every test SMTP-free. |
+| Transactional email | `nodemailer` 7 over env-configured SMTP (`BLOG0_SMTP_*`) + an in-DB stub transport | Confirmation/test mail is a handful of messages; any SMTP relay works (Google Workspace relay or Brevo are the documented options in `docs/deploy.md`; the GCP deploy uses the owner's choice, `smtp.gmail.com:587` + app password, §12.7); no vendor SDK. The stub keeps local development and every test SMTP-free. |
 | Bulk sending | Listmonk (self-hosted, own DB in the shared Postgres instance) behind `NewsletterSender`; REST via `fetch` | User decision ("Listmonk sends"); deliverability, bounces, throttling and campaign stats belong to a mailer, not to blog0; the adapter keeps blog0 the record and makes the provider swappable; the stub adapter makes the full admin flow testable without it. |
 | Consent proof | blog0 tables with append-only ledgers enforced by a DB trigger | A list you can prove is the point of owning it; the trigger makes "never deleted" a property of the database, not of code review. |
 | Compose | `docker-compose.yml` with `postgres:18` + `listmonk/listmonk:v5.1.0` | One command for the adapter integration test and the reference production shape (one Postgres instance, separate databases). |
@@ -1796,7 +1737,7 @@ package, tests outside the source package.
 blog0/
 ├── README.md  .env.example  .gitignore  .nvmrc  .prettierrc  package.json  pnpm-lock.yaml  pnpm-workspace.yaml
 ├── tsconfig.json  next.config.ts  drizzle.config.ts  vitest.config.ts  eslint.config.mjs
-├── playwright.config.ts  playwright.design.config.ts          # main E2E (3411) / designer-mode E2E (3413)
+├── playwright.config.ts                                       # E2E (3411)
 ├── Dockerfile  .dockerignore                                  # Phase 5 image (§12.1)
 ├── docker-compose.yml                                         # Phase 7: postgres + listmonk (+ blog0 under --profile app) (§12.6)
 ├── .github/workflows/ci.yml                                   # Phase 5 CI (§12.4); Phase 7 adds the listmonk compose step to `integration`
@@ -1804,19 +1745,18 @@ blog0/
 ├── docs/deploy-gcp.md                                         # GCP deploy as code: bootstrap, workflows, inventory, rollback (§12.7)
 ├── deploy/                                                    # GCP deploy: VM compose + render-env + deploy-remote, Listmonk scripts, scheduler, local verify (§12.7); infra/ = bootstrap + provision
 ├── dist/                        # gitignored build output: release.mjs (pnpm build:release)
-├── spec/                                    # this spec + design reference (never edited by generators); spikes/pglite.md = spike verdict
+├── spec/                                    # this spec + design reference (never edited by generators)
 ├── scripts/
 │   ├── serve.mjs                # loads .env via @next/env, runs `next <dev|start> -p ${BLOG0_PORT||3410}`, forwards signals + kill timer (§12.2); inherits BLOG0_DIST_DIR
 │   ├── db-create.ts  db-migrate.ts  db-verify.ts  db-seed.ts  db-seed-posts.ts  create-admin.ts
-│   ├── check-openrouter.ts  eval-jev.ts  seed-tldr.ts  spike-pglite.ts
+│   ├── check-openrouter.ts  eval-jev.ts  seed-tldr.ts
 │   ├── release.ts  build-release.mjs  backup.ts  restore.ts  container-e2e.sh    # Phase 5 (§12)
 │   ├── newsletter-sync.ts  newsletter-tick.ts  listmonk-dev.sh  compose/init-db.sh   # Phase 7 (§12.6, §13.3)
 │   ├── deploy-smoke.sh  pg-compat.sh                                                 # Stage B (§12.7)
-│   ├── dev-design.mjs           # `dev:design`: runDesignerSetup() in-process, then the hot-reload dev server
 │   ├── make-image-fixtures.ts  make-audio-fixture.sh     # regenerate tests/fixtures/{images,audio}
 │   └── lib/{cli,allow-server-only}.ts  lib/empty-module.mjs  lib/container-env.mjs   # CLI helpers; server-only shim; esbuild alias target; container env file
 ├── src/
-│   ├── instrumentation.ts       # register(): getConfig() (fail fast, exit 1) + initDb() on PGlite + app.boot log; skipped during next build
+│   ├── instrumentation.ts       # register(): getConfig() (fail fast, exit 1) + app.boot log (no DB opened at boot); skipped during next build
 │   ├── proxy.ts                 # Next 16 proxy: /p/:slug, /p/:slug/tldr, /p/:slug/listen unknown/unpublished → rewrite to root 404 (§8); no auth
 │   ├── app/
 │   │   ├── layout.tsx           # <html data-theme> + theme init script + fonts + global CSS
@@ -1863,9 +1803,8 @@ blog0/
 │   │   └── share-links.ts  share-surface.ts                    # share texts/URLs; native-sheet decision
 │   ├── server/                  # server-only (each file starts with `import 'server-only'`)
 │   │   ├── config.ts  log.ts  rate-window.ts  rate-window-store.ts
-│   │   ├── db/{client,schema,migrate,url,postgres,pglite}.ts  db/migrations/ (0000_init.sql, 0001_rate_limit_bucket.sql, 0002_newsletter.sql, 0003_newsletter_prune_fix.sql, 0004_newsletter_erasure.sql, 0005_newsletter_erase_delete.sql, 0006_known_device.sql + meta/)
+│   │   ├── db/{client,schema,migrate,url,postgres}.ts  db/migrations/ (0000_init.sql, 0001_rate_limit_bucket.sql, 0002_newsletter.sql, 0003_newsletter_prune_fix.sql, 0004_newsletter_erasure.sql, 0005_newsletter_erase_delete.sql, 0006_known_device.sql + meta/)
 │   │   ├── ops/{release,readiness,lifecycle,pg-tools,backup-manifest,backup,restore}.ts   # Phase 5 (§12)
-│   │   ├── designer/{secret,admin,setup}.ts
 │   │   ├── http/api.ts
 │   │   ├── auth/{session,guard,password,login,rate-limit}.ts
 │   │   ├── users/repo.ts  site/{current,defaults,service}.ts
@@ -1895,13 +1834,13 @@ blog0/
 │   ├── integration/*.test.ts    # incl. rate-limit-db, release, health-probes, backup-restore (§12)
 │   ├── unit/ops/{lifecycle,backup-manifest}.test.ts  unit/http/csp.test.ts  unit/proxy.test.ts (nonce/CSP)
 │   │   unit/auth/rate-limit-store.test.ts  unit/llm/key.test.ts
-│   ├── e2e/{tldr,reader,listen,smoke,newsletter,designer-mode}.spec.ts  e2e/{global-setup,designer.global-setup}.ts   # newsletter: Phase 7, after smoke
+│   ├── e2e/{tldr,reader,listen,smoke,newsletter}.spec.ts  e2e/global-setup.ts   # newsletter: Phase 7, after smoke
 │   │   e2e/helpers/{admin,article-text,db,jev-key,logs,share,upload,newsletter}.ts
 │   ├── integration/newsletter{,-links,-admin,-issues,-sync,-listmonk,-webhook}.test.ts   # Phase 7 (listmonk: real container or PENDING DOCKER)
 │   ├── unit/newsletter/{tokens,templates,render,triggers,excerpt,opt-out,schemas,sender-stub,listmonk-errors}.test.ts  fixtures/newsletter/issue-2-posts.{html,txt}   # Phase 7
 │   └── fixtures/articles/{hard-cases,e2e-article}.md  fixtures/audio/{sample.mp3,sample.m4a,sample.json,not-audio.wav}
 │       fixtures/images/{sample.png,sample.jpg,sample.webp,tiny.gif,sample.svg,sample.json}
-└── var/                         # gitignored runtime data (storage*, pglite*, pglite-session-secret, designer-admin.txt, backups)
+└── var/                         # gitignored runtime data (storage*, backups)
 ```
 
 Test wiring:
@@ -1910,8 +1849,8 @@ Test wiring:
   `globalSetup: tests/setup/global-setup.ts`, `setupFiles: tests/setup/integration-env.ts`,
   `pool: 'forks'` with `poolOptions.forks.singleFork: true` — files run one at a time, since
   Vitest 3.2 does not accept `fileParallelism` per project — `testTimeout`/`hookTimeout` 120 s).
-- `playwright.config.ts` (`pnpm test:e2e`): loads `.env`; `testDir: tests/e2e`,
-  `testIgnore: '**/designer-mode.spec.ts'`; `globalSetup: tests/e2e/global-setup.ts` (wipe
+- `playwright.config.ts` (`pnpm test:e2e`): loads `.env`; `testDir: tests/e2e`;
+  `globalSetup: tests/e2e/global-setup.ts` (wipe
   `var/storage-e2e`, reset + migrate `blog0_test`, seed site + admin — `BLOG0_ADMIN_*` when set,
   else a generated test-only admin, handed to workers as `BLOG0_E2E_ADMIN_*` — then `seedPosts` +
   `seedTldr(…, { source: 'fixture' })`, asserting 5 decks and 0 calls); `workers: 1`, `fullyParallel: false`, `forbidOnly` when `CI=true`.
@@ -1936,26 +1875,6 @@ Test wiring:
   `BLOG0_E2E_LOG_FILE` (default `test-results/e2e-server.log`) and skip — with the reason "log file
   not wired for the external server" — only when the base URL is external and that variable is
   unset; the smoke boot-line assertion expects `port: 3411` locally and any number externally.
-- `playwright.design.config.ts` (`pnpm test:e2e:design`; does **not** load `.env`):
-  `testMatch: 'designer-mode.spec.ts'`, one project `designer`, port 3413. Playwright starts the
-  web server **before** `globalSetup`, so the clean-state wipe is the first step of the web-server
-  command: `node -e` removes `var/pglite-e2e` and `var/pglite-e2e.designer-admin.txt` and creates
-  `test-results/`, then `pnpm dev:design > test-results/design-e2e-server.log 2>&1`; readiness
-  `url: http://localhost:3413/api/health`, timeout 240 s, `reuseExistingServer: false`. `env`:
-  `BLOG0_PORT: '3413'`, `BLOG0_DATABASE_URL: 'pglite://./var/pglite-e2e'`,
-  `BLOG0_PUBLIC_BASE_URL: 'http://localhost:3413'`, and **empty** `BLOG0_SESSION_SECRET`,
-  `BLOG0_OPENROUTER_API_KEY`, `BLOG0_ADMIN_EMAIL/PASSWORD/NAME`, `BLOG0_LOG_FILE` (an already-set
-  variable is never overridden by `.env`, and the app treats empty as absent — this proves the
-  generated-secret and no-key paths), plus Phase 7's `BLOG0_SMTP_HOST: ''` and
-  `BLOG0_NEWSLETTER_SENDER: 'stub'`. The designer newsletter walk (signup → confirm → **Confirmed**)
-  reads the confirm link from the stub's `newsletter.mail` line (`kind 'confirmation'`,
-  `confirm_url`) in `test-results/design-e2e-server.log`, after a line-count cursor taken before the
-  signup — PGlite is single-process, so the test cannot open a second database client. `tests/e2e/designer.global-setup.ts` never deletes anything:
-  it asserts the server console shows a first boot (`database: … (new — first boot runs initdb)`)
-  and exactly one `designer admin: … (shown once …)` line, that
-  `var/pglite-e2e.designer-admin.txt` exists with mode 0600, names `designer@blog0.local` and
-  matches the printed password, then exports `BLOG0_E2E_DESIGNER_EMAIL` /
-  `BLOG0_E2E_DESIGNER_PASSWORD` to the workers (the password is never printed).
 
 ## Conventions
 
@@ -1995,18 +1914,18 @@ read; generate → edit → publish → re-read). Unit tests live in domain fold
 named by feature.
 
 **Real-key tests (PENDING KEY rule).** Real-key tests are: `tests/integration/jev-live.test.ts`,
-the real Generate step of the tldr-flow integration test, the real-key paths of `seed-tldr` and
-`designer-mode` integration tests, `pnpm eval:jev`, and the Generate step of the tldr E2E. Their
+the real Generate step of the tldr-flow integration test, the real-key path of the `seed-tldr`
+integration test, `pnpm eval:jev`, and the Generate step of the tldr E2E. Their
 key check is `openRouterKeyStatus(raw)` (`src/server/llm/key.ts`): `'missing'` when empty,
 `'placeholder'` when the value matches `PLACEHOLDER_RE` (starts with `replace`, `pending`,
 `placeholder`, `changeme`, `change-me`, `your`, `xxx`, `todo` or `<`, or contains `placeholder` /
 `replace-with`), else `'real'` — broader than the boot check in §10 (which rejects only the
-`replace-with-` prefix, and only on `postgres://`). Whether a non-real key fails or skips is
+`replace-with-` prefix). Whether a non-real key fails or skips is
 decided by `realKeyRequired(env)` in the same file (Phase 5): `BLOG0_REQUIRE_REAL_KEY === '1'` →
 true; `=== '0'` → false; unset/other → `env.CI === 'true'`. It is the **only** place that reads
 `CI` for this rule — `tests/helpers/env.ts` (`shouldSkipRealKeyTests`),
 `tests/e2e/helpers/jev-key.ts` (`jevKeyPlan`), `scripts/eval-jev.ts` and the integration tests
-`jev-live`, `tldr-flow`, `seed-tldr`, `designer-mode` call it. When the status is not
+`jev-live`, `tldr-flow`, `seed-tldr` call it. When the status is not
 `'real'` **and** `realKeyRequired` is false, each test SKIPS with a visible reason containing
 `PENDING KEY` (`PENDING_KEY_REASON = 'PENDING KEY: BLOG0_LLM_API_KEY not set'`; `eval:jev`
 prints it and exits 0 without scoring). They are never stubbed into a pass — no stub `LlmClient`,

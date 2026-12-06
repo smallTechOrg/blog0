@@ -1,10 +1,9 @@
 // Stage A password reset CLI (spec/roadmap.md → Launch polish item 7; spec/architecture.md §12.1;
-// admin-auth.md success criteria): runResetPassword() against the real blog0_test Postgres and an
-// embedded PGlite directory, `pnpm admin:reset-password` through tsx, and the bundled
+// admin-auth.md success criteria): runResetPassword() against the real blog0_test Postgres,
+// `pnpm admin:reset-password` through tsx, and the bundled
 // `dist/reset-password.mjs` the image runs (`pnpm build:release`). No LLM is involved.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 import { eq } from 'drizzle-orm';
@@ -14,14 +13,13 @@ import { POST as loginRoute } from '@/app/api/auth/login/route';
 import { GET as meRoute } from '@/app/api/auth/me/route';
 import { login } from '@/server/auth/login';
 import { verifyPassword } from '@/server/auth/password';
-import { createDbHandle, getDb } from '@/server/db/client';
-import { runMigrations } from '@/server/db/migrate';
+import { getDb } from '@/server/db/client';
 import { appUser, rateLimitBucket, session, type SiteRow } from '@/server/db/schema';
 import { ApiError } from '@/server/http/api';
 import { ResetPasswordError, runResetPassword } from '@/server/ops/reset-password';
 import { DbRateLimitStore, resetRateLimitStoreForTests } from '@/server/rate-window-store';
 import { createAdmin } from '@/server/seed/admin';
-import { seedSite } from '@/server/seed/site';
+
 
 import { resetDb } from '../helpers/db';
 import { captureLogs } from '../helpers/logs';
@@ -143,33 +141,6 @@ describe('runResetPassword (postgres://)', () => {
     expect(await runResetPassword({ env, email: 'not-an-email', password: NEW, slug: 'blog0', out: () => {} }).catch((e: unknown) => e)).toMatchObject({ exitCode: 2 });
     expect(await runResetPassword({ env, email: EMAIL, password: NEW, slug: 'no-such-site', out: () => {} }).catch((e: unknown) => e)).toMatchObject({ exitCode: 1 });
     expect((await signIn(OLD)).status).toBe(200);
-  });
-});
-
-describe('runResetPassword (pglite:// — designer mode has admins too)', () => {
-  it('resets an admin in an embedded PGlite directory', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'blog0-reset-pglite-'));
-    try {
-      const handle = await createDbHandle({ engine: 'pglite', dir });
-      await runMigrations(handle);
-      const { site } = await seedSite(handle.db, 'blog0');
-      await createAdmin(handle.db, site.id, { email: 'designer@example.test', password: OLD, displayName: 'Designer' });
-      await handle.close();
-
-      const out: string[] = [];
-      await runResetPassword({ env: { BLOG0_DATABASE_URL: `pglite://${dir}` }, email: 'designer@example.test', password: NEW, slug: 'blog0', out: (l) => out.push(l) });
-      expect(out).toEqual(['password reset for d***@example.test · 0 sessions ended']);
-
-      const again = await createDbHandle({ engine: 'pglite', dir });
-      try {
-        const [user] = await again.db.select().from(appUser).where(eq(appUser.email, 'designer@example.test'));
-        expect(await verifyPassword(user.passwordHash, NEW)).toBe(true);
-      } finally {
-        await again.close();
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 });
 

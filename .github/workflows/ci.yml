@@ -125,7 +125,7 @@ jobs:
         run: pnpm listmonk:test-down || true
 
   e2e:
-    name: e2e (production build + designer mode)
+    name: e2e (production build)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
@@ -154,7 +154,6 @@ jobs:
       - run: pnpm db:create
       - run: pnpm build
       - run: pnpm test:e2e
-      - run: pnpm test:e2e:design
       - name: Upload Playwright report and traces
         if: failure()
         uses: actions/upload-artifact@v4
@@ -200,7 +199,7 @@ jobs:
           echo "$out" | tail -n 20
           echo "exit code: $code"
           test "$code" = "1"
-          grep -q 'BLOG0_DATABASE_URL is required in production' <<<"$out"
+          grep -q 'BLOG0_DATABASE_URL is required' <<<"$out"
       - name: Probes, docker health and graceful shutdown (unreachable DB)
         run: |
           set -euo pipefail

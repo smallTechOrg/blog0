@@ -35,7 +35,6 @@ describe('loadConfig', () => {
     expect(config.databaseUrl).toBe('postgres://sai@localhost:5432/blog0_dev');
     expect(config.dbEngine).toBe('postgres');
     expect(config.database).toEqual({ engine: 'postgres', url: 'postgres://sai@localhost:5432/blog0_dev' });
-    expect(config.sessionSecretSource).toBe('env');
     expect(config.port).toBe(3410);
     expect(config.publicBaseUrl).toBe('http://localhost:3410');
     expect(config.siteSlug).toBe('blog0');
@@ -77,7 +76,7 @@ describe('loadConfig', () => {
 
     expect(problems).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^BLOG0_DATABASE_URL must be postgres:\/\/ or pglite:\/\//),
+        expect.stringMatching(/^BLOG0_DATABASE_URL must be a postgres:\/\/ URL with a database name/),
         expect.stringMatching(/^BLOG0_PORT must be an integer/),
         expect.stringMatching(/^BLOG0_SESSION_SECRET must be at least 32/),
         expect.stringMatching(/^BLOG0_LOG_LEVEL must be one of/),
@@ -180,126 +179,54 @@ describe('loadConfig', () => {
   });
 });
 
-describe('loadConfig — designer mode (pglite engine)', () => {
-  const GENERATED = 'generated-designer-secret-0123456789-abcdefghijklmnop';
-  const designerSessionSecret = () => GENERATED;
-
-  it('defaults an absent database URL to embedded PGlite at ./var/pglite and needs no secret or key', () => {
-    let calls = 0;
-    const config = loadConfig({}, { designerSessionSecret: () => (calls++, GENERATED) });
-
-    expect(config.dbEngine).toBe('pglite');
-    expect(config.database).toEqual({ engine: 'pglite', dir: './var/pglite' });
-    expect(config.databaseUrl).toBe('pglite://./var/pglite');
-    expect(config.databaseUrlDefaulted).toBe(true);
-    expect(config.sessionSecret.reveal()).toBe(GENERATED);
-    expect(config.sessionSecretSource).toBe('generated');
-    expect(calls).toBe(1);
+describe('loadConfig — database URL (Postgres only; SMA-157 removed designer mode)', () => {
+  it('requires BLOG0_DATABASE_URL in every environment: absent, empty and blank are refused', () => {
+    for (const NODE_ENV of [undefined, 'development', 'test', 'production']) {
+      for (const value of [undefined, '', '   ']) {
+        const problems = problemsOf({ ...baseEnv({ BLOG0_DATABASE_URL: value }), NODE_ENV });
+        expect(problems).toEqual(['BLOG0_DATABASE_URL is required (e.g. postgres://sai@localhost:5432/blog0_dev)']);
+      }
+    }
   });
 
-  it('treats an empty BLOG0_DATABASE_URL like an absent one', () => {
-    const config = loadConfig({ BLOG0_DATABASE_URL: '   ' }, { designerSessionSecret });
-
-    expect(config.database).toEqual({ engine: 'pglite', dir: './var/pglite' });
-    expect(config.databaseUrlDefaulted).toBe(true);
+  it('refuses a pglite:// URL like any other non-Postgres scheme', () => {
+    expect(problemsOf(baseEnv({ BLOG0_DATABASE_URL: 'pglite://./var/pglite' }))).toEqual([
+      'BLOG0_DATABASE_URL must be a postgres:// URL with a database name',
+    ]);
   });
 
-  it('accepts an explicit pglite://<dir> and keeps a real key and an env secret', () => {
-    let calls = 0;
-    const config = loadConfig(
-      { BLOG0_DATABASE_URL: 'pglite://./var/pglite-e2e', BLOG0_SESSION_SECRET: SESSION_SECRET, BLOG0_LLM_API_KEY: API_KEY },
-      { designerSessionSecret: () => (calls++, GENERATED) },
-    );
+  it('never echoes a postgres URL (it may carry a password) in the error', () => {
+    const bad = problemsOf({ ...baseEnv(), BLOG0_DATABASE_URL: 'postgres://user:hunter2-secret@localhost:5432/' });
 
-    expect(config.database).toEqual({ engine: 'pglite', dir: './var/pglite-e2e' });
-    expect(config.databaseUrlDefaulted).toBe(false);
-    expect(config.sessionSecret.reveal()).toBe(SESSION_SECRET);
-    expect(config.sessionSecretSource).toBe('env');
-    expect(calls).toBe(0);
+    expect(bad).toEqual([expect.stringMatching(/^BLOG0_DATABASE_URL must be a postgres:\/\/ URL with a database name/)]);
+    expect(bad.join('\n')).not.toContain('hunter2');
   });
 
-  it('still validates a session secret that IS set (too short, placeholder)', () => {
-    const short = problemsOf({ BLOG0_DATABASE_URL: 'pglite://memory', BLOG0_SESSION_SECRET: 'short' });
-    const placeholder = problemsOf({ BLOG0_DATABASE_URL: 'pglite://memory', BLOG0_SESSION_SECRET: 'replace-with-output-of-openssl' });
+  it('requires the session secret and validates it (too short, placeholder)', () => {
+    const missing = problemsOf({ BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev', BLOG0_LLM_API_KEY: '' });
+    const short = problemsOf({ BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev', BLOG0_SESSION_SECRET: 'short' });
+    const placeholder = problemsOf({ BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev', BLOG0_SESSION_SECRET: 'replace-with-output-of-openssl' });
 
+    expect(missing).toEqual([expect.stringMatching(/^BLOG0_SESSION_SECRET is required/)]);
     expect(short).toEqual([expect.stringMatching(/^BLOG0_SESSION_SECRET must be at least 32/)]);
     expect(placeholder).toEqual([expect.stringMatching(/^BLOG0_SESSION_SECRET still holds the \.env\.example placeholder/)]);
   });
 
-  it('keeps the session secret required on postgres even though pglite relaxes it', () => {
-    const problems = problemsOf({ BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev', BLOG0_LLM_API_KEY: '' });
-
-    expect(problems).toEqual([expect.stringMatching(/^BLOG0_SESSION_SECRET is required/)]);
-  });
-
-  it('rejects an empty pglite:// directory and never echoes a postgres URL in the error', () => {
-    const empty = problemsOf({ ...baseEnv(), BLOG0_DATABASE_URL: 'pglite://' });
-    const bad = problemsOf({ ...baseEnv(), BLOG0_DATABASE_URL: 'postgres://user:hunter2-secret@localhost:5432/' });
-
-    expect(empty).toEqual([expect.stringMatching(/pglite:\/\/ \(e\.g\. pglite:\/\/\.\/var\/pglite\)/)]);
-    expect(bad).toEqual([expect.stringMatching(/^BLOG0_DATABASE_URL must be a postgres:\/\/ URL with a database name/)]);
-    expect(bad.join('\n')).not.toContain('hunter2');
-  });
-});
-
-describe('loadConfig — production database guard', () => {
-  const designerSessionSecret = () => 'generated-designer-secret-0123456789-abcdefghijklmnop';
-
-  it('refuses to boot in production when BLOG0_DATABASE_URL is absent or empty', () => {
-    for (const value of [undefined, '', '   ']) {
-      const problems = problemsOf({ ...baseEnv({ BLOG0_DATABASE_URL: value }), NODE_ENV: 'production' });
-
-      expect(problems).toEqual([
-        'BLOG0_DATABASE_URL is required in production; set postgres://… or explicitly pglite://… to opt in',
-      ]);
-    }
-  });
-
-  it('never generates a designer session secret for a refused production boot', () => {
-    let calls = 0;
-    expect(() => loadConfig({ NODE_ENV: 'production' }, { designerSessionSecret: () => (calls++, 'x'.repeat(40)) })).toThrow(
-      /BLOG0_DATABASE_URL is required in production/,
-    );
-    expect(calls).toBe(0);
-  });
-
-  it('allows an explicit pglite:// URL in production (designer-mode opt-in)', () => {
-    const config = loadConfig(
-      { BLOG0_DATABASE_URL: 'pglite://./var/pglite-guard', NODE_ENV: 'production' },
-      { designerSessionSecret },
-    );
-
+  it('boots on postgres in production', () => {
+    const config = loadConfig({ ...baseEnv(), NODE_ENV: 'production' });
     expect(config.isProduction).toBe(true);
-    expect(config.dbEngine).toBe('pglite');
-    expect(config.databaseUrlDefaulted).toBe(false);
-  });
-
-  it('allows postgres in production and keeps the embedded default outside production', () => {
-    expect(loadConfig({ ...baseEnv(), NODE_ENV: 'production' }).dbEngine).toBe('postgres');
-    for (const NODE_ENV of [undefined, 'development', 'test']) {
-      const config = loadConfig({ NODE_ENV }, { designerSessionSecret });
-      expect(config.databaseUrlDefaulted).toBe(true);
-    }
-  });
-
-  it('does not apply during `next build` (the build stays env-free)', () => {
-    const config = loadConfig(
-      { NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' },
-      { designerSessionSecret },
-    );
-
-    expect(config.databaseUrlDefaulted).toBe(true);
+    expect(config.dbEngine).toBe('postgres');
   });
 });
 
 describe('loadDatabaseTarget', () => {
-  it('parses the engine for db:* scripts and defaults to embedded PGlite', () => {
+  it('parses the database URL for db:* scripts and refuses a missing or non-Postgres one', () => {
     expect(loadDatabaseTarget({ BLOG0_DATABASE_URL: 'postgres://sai@localhost:5432/blog0_dev' })).toEqual({
       engine: 'postgres',
       url: 'postgres://sai@localhost:5432/blog0_dev',
     });
-    expect(loadDatabaseTarget({ BLOG0_DATABASE_URL: 'pglite://./var/pglite' })).toEqual({ engine: 'pglite', dir: './var/pglite' });
-    expect(loadDatabaseTarget({})).toEqual({ engine: 'pglite', dir: './var/pglite' });
+    expect(() => loadDatabaseTarget({})).toThrow(ConfigError);
+    expect(() => loadDatabaseTarget({ BLOG0_DATABASE_URL: 'pglite://./var/pglite' })).toThrow(ConfigError);
     expect(() => loadDatabaseTarget({ BLOG0_DATABASE_URL: 'mysql://x/y' })).toThrow(ConfigError);
   });
 });
@@ -329,13 +256,8 @@ describe('loadConfig — newsletter (Phase 7, spec/architecture.md §10)', () =>
     BLOG0_LISTMONK_LIST_ID: '3',
   };
 
-  it('defaults to the stub transport and stub sender with nothing set (designer mode needs no SMTP)', () => {
-    const designer = loadConfig({}, { designerSessionSecret: () => 'generated-designer-secret-0123456789-abcdefghijklmnop' });
-    const postgres = loadConfig(baseEnv());
-
-    for (const config of [designer, postgres]) {
-      expect(config.newsletter).toEqual({ smtp: null, sender: 'stub', listmonk: null, webhookSecret: null, unsubscribeSecret: null });
-    }
+  it('defaults to the stub transport and stub sender with nothing set (local runs need no SMTP)', () => {
+    expect(loadConfig(baseEnv()).newsletter).toEqual({ smtp: null, sender: 'stub', listmonk: null, webhookSecret: null, unsubscribeSecret: null });
   });
 
   it('treats an empty BLOG0_SMTP_HOST as unset and ignores the other SMTP values then', () => {

@@ -21,7 +21,7 @@ import {
   type SenderSuppression,
 } from './types';
 
-// Recording stub sender (spec/architecture.md §13.3): the default sender; what designer mode,
+// Recording stub sender (spec/architecture.md §13.3): the default sender; what local runs,
 // integration tests and the E2E suite use. In-memory half (wave 1): subscribers in a Map
 // (`providerId = 'stub-' + subscriberId`), campaigns keyed `'stub-' + issueId`, `sendIssue`
 // records the enabled subscribers as recipients. With `recordToDb` (what getNewsletterSender()

@@ -333,9 +333,9 @@ describe('error paths', () => {
     );
   });
 
-  it('a pglite:// (or absent) database URL is a usage error', async () => {
+  it('a non-Postgres (or absent) database URL is a usage error', async () => {
     await expect(backup({ databaseUrl: 'pglite://./var/pglite' })).rejects.toBeInstanceOf(BackupUsageError);
-    await expect(backup({ databaseUrl: undefined })).rejects.toThrow(/backups cover Postgres only/);
+    await expect(backup({ databaseUrl: undefined })).rejects.toThrow(/backups need a postgres:\/\/ database URL/);
   });
 
   it('an unreachable database fails and removes the partial backup dir', async () => {
@@ -388,12 +388,10 @@ describe('CLI: pnpm backup / pnpm restore (exit codes, output, no password leaks
     }
   });
 
-  it('exit 2 for a pglite:// URL and for an unknown flag; exit 1 without pg_dump on PATH', () => {
-    const pglite = cli('backup', ['--out', path.join(WORK, 'cli-x')], { BLOG0_DATABASE_URL: 'pglite://./var/pglite' });
-    expect(pglite.status).toBe(2);
-    expect(pglite.stderr).toContain(
-      'backup failed: backups cover Postgres only — designer data lives in the PGlite directory; copy it while dev:design is stopped',
-    );
+  it('exit 2 for a database URL that is not postgres:// and for an unknown flag; exit 1 without pg_dump on PATH', () => {
+    const notPostgres = cli('backup', ['--out', path.join(WORK, 'cli-x')], { BLOG0_DATABASE_URL: 'mysql://localhost/x' });
+    expect(notPostgres.status).toBe(2);
+    expect(notPostgres.stderr).toContain('backup failed: backups need a postgres:// database URL with a database name');
 
     const bogus = cli('restore', ['--in', 'x', '--bogus'], {});
     expect(bogus.status).toBe(2);

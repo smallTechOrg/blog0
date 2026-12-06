@@ -20,7 +20,7 @@ import {
   DUMP_FILE,
   EXCLUDED_DATA_TABLES,
   MANIFEST_FILE,
-  PGLITE_NOT_SUPPORTED,
+  POSTGRES_ONLY,
   type BackupManifest,
 } from './backup-manifest';
 import { assertToolVersion, databaseName, findPgTool, maskSecrets, parseVersion, pgEnv, runTool, type ToolEnv } from './pg-tools';
@@ -95,9 +95,12 @@ interface SnapshotCapture {
 }
 
 export async function createBackup(opts: CreateBackupOptions): Promise<BackupResult> {
-  const target = parseDatabaseUrl(opts.databaseUrl);
-  if (target.engine !== 'postgres') throw new BackupUsageError(PGLITE_NOT_SUPPORTED);
-  const url = target.url;
+  let url: string;
+  try {
+    url = parseDatabaseUrl(opts.databaseUrl).url;
+  } catch {
+    throw new BackupUsageError(POSTGRES_ONLY);
+  }
   const conn = pgEnv(url, opts.toolEnv ?? process.env);
   // Tool lookup before any DB connection: a missing pg_dump is reported as such, never masked by a
   // connection/auth error (the CLI exit-1 contract).

@@ -92,8 +92,8 @@ player — on the article's Listen view, in the home-card overlay, and as the ca
   the article in Read mode at `/p/<slug>`.
 - `times.listen` everywhere (capsule, cards, deck capsule, public DTOs) is the published
   recording's minutes — never the draft's.
-- Designer mode needs nothing new: the default storage dir `./var/storage` is created on first
-  write; uploads and streaming work on PGlite exactly as on Postgres.
+- Local development needs no storage setup: the default storage dir `./var/storage` is created on
+  first write.
 
 ## Success Criteria
 - [ ] Integration (`tests/integration/audio-ingest.test.ts`): uploading `tests/fixtures/audio/sample.m4a` as admin returns 200 with `listen.status === 'ready'`, `listen.uploadFingerprint` equal to the current revision's `paragraphs_fingerprint`, `listen.timing === 'estimated'`, `listen.audio.mimeType === 'audio/mp4'`, `listen.audio.durationMs` within ±500 ms of `sample.json`'s recorded value, `listen.audio.bytes` equal to the file size; a file exists at `BLOG0_STORAGE_DIR/<audio.key>` with the same sha256 as the fixture; one `media_asset` row exists with `kind='audio'` and `round(duration_sec × 1000)` equal to the DTO's `durationMs`; uploading `sample.mp3` yields `mimeType 'audio/mpeg'` and a key ending `.mp3`.
@@ -105,4 +105,3 @@ player — on the article's Listen view, in the home-card overlay, and as the ca
 - [ ] `/media/..%2F..%2Fetc%2Fpasswd`, `/media/%2Fetc/passwd`, `/media/blog0/audio/2026/10/x.exe`, and a well-formed key with no `media_asset` row → 404 `NOT_FOUND` (JSON envelope) and no `error` log line.
 - [ ] Public queries: a published article with a published Listen has `times.listen === max(1, round(durationMs/60000))` on the article page, in `PostCardViewModel`, in `GET /api/public/articles/:slug/tldr` and in `GET /api/public/articles/:slug/listen`; a published article with only a draft Listen has `times.listen === null` everywhere.
 - [ ] E2E (`tests/e2e/listen.spec.ts`, Chromium): on a published article with Listen, the capsule reads `Listen` + `N min`; clicking it shows `section.listenview` with a `.audio` player whose `<audio>` has `src` ending in `.mp3`, pressing the play button advances `audio.currentTime` past 1 s within 3 s; `/media/<that key>` answers 206 to `Range: bytes=0-1`. On a card, **Listen** opens the `.sheetfull` overlay with the same player and the address bar is unchanged.
-- [ ] Designer-mode E2E (`tests/e2e/designer-mode.spec.ts`): the same upload → stream round trip succeeds on PGlite with no `BLOG0_STORAGE_DIR` set (files land in `./var/storage`).

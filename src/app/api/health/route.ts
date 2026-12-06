@@ -5,7 +5,7 @@ import { ApiError, withApi } from '@/server/http/api';
 import { log } from '@/server/log';
 
 // GET /api/health — proves the process is up and the database answers (spec/api.md → Scaffold;
-// `dbEngine`: 'postgres', or 'pglite' in designer mode).
+// `dbEngine`: always 'postgres').
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +39,7 @@ export const GET = withApi({ auth: 'none' }, async ({ requestId }): Promise<Heal
       err_message: error instanceof Error ? error.message : String(error),
       err_stack: process.env.NODE_ENV === 'production' || !(error instanceof Error) ? undefined : error.stack,
     });
-    throw new ApiError('DB_UNAVAILABLE', 503, 'The database is not reachable — check BLOG0_DATABASE_URL and that Postgres is running (or the PGlite data directory is intact).');
+    throw new ApiError('DB_UNAVAILABLE', 503, 'The database is not reachable — check BLOG0_DATABASE_URL and that Postgres is running.');
   }
   return {
     status: 'ok',

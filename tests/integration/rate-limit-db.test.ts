@@ -1,10 +1,10 @@
 // Capability abuse-protection: the Postgres-backed throttle store (DbRateLimitStore) against the real
 // blog0_test database — atomic check-and-count under concurrency (also across two "instances" with
 // separate pools), persistence across a simulated restart, fixed-window expiry, refund/clear, prune,
-// hashed keys, fail-closed errors — plus the same sequence on embedded PGlite after the migrations.
+// hashed keys, fail-closed errors.
 // Every other integration file runs the throttles on the memory store (tests/setup/integration-env.ts);
 // this file opts in with resetRateLimitStoreForTests(new DbRateLimitStore()).
-import { and, eq, sql as dsql } from 'drizzle-orm';
+import { sql as dsql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { POST as loginRoute } from '@/app/api/auth/login/route';
@@ -14,14 +14,13 @@ import { login } from '@/server/auth/login';
 import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, loginBuckets, resetLoginRateLimiterForTests } from '@/server/auth/rate-limit';
 import { resetConfigForTests } from '@/server/config';
 import { closeDb, createDbHandle, getDb, type DbHandle } from '@/server/db/client';
-import { runMigrations } from '@/server/db/migrate';
 import { rateLimitBucket, type SiteRow } from '@/server/db/schema';
 import { ApiError } from '@/server/http/api';
 import { NEWSLETTER_MAX_PER_EMAIL, NEWSLETTER_WINDOW_MS, resetNewsletterRateLimiterForTests } from '@/server/newsletter/rate-limit';
 import type { RateBucket } from '@/server/rate-window';
 import { DbRateLimitStore, getRateLimitStore, resetRateLimitStoreForTests, sha256Hex } from '@/server/rate-window-store';
 import { createAdmin } from '@/server/seed/admin';
-import { seedSite } from '@/server/seed/site';
+
 
 import { resetDb } from '../helpers/db';
 import { captureLogs } from '../helpers/logs';
@@ -326,34 +325,6 @@ describe('prune', () => {
       expect(JSON.stringify(logs.lines)).not.toContain('secret@db');
     } finally {
       logs.stop();
-    }
-  });
-});
-
-describe('DbRateLimitStore on embedded PGlite (pglite://memory)', () => {
-  it('the same 5-cap sequence behaves identically after the migrations', async () => {
-    const handle = await createDbHandle({ engine: 'pglite', dir: 'memory' });
-    try {
-      expect(await runMigrations(handle)).toContain('0001_rate_limit_bucket');
-      const { site } = await seedSite(handle.db, 'blog0');
-      const store = new DbRateLimitStore(handle.db);
-
-      const results = await Promise.all(Array.from({ length: 20 }, () => store.attempt(site.id, [BUCKET], T0 + 1000)));
-
-      expect(results.filter((r) => !r.limited)).toHaveLength(5);
-      expect(results.find((r) => r.limited)).toEqual({ limited: true, retryAfterSec: LOGIN_WINDOW_MS / 1000 - 1, scope: 'login.pair' });
-      const [row] = await handle.db
-        .select()
-        .from(rateLimitBucket)
-        .where(and(eq(rateLimitBucket.siteId, site.id), eq(rateLimitBucket.scope, 'login.pair')));
-      expect(row.count).toBe(5);
-      expect((await store.attempt(site.id, [BUCKET], T0 + LOGIN_WINDOW_MS)).limited).toBe(false);
-      await store.clear(site.id, BUCKET, T0 + LOGIN_WINDOW_MS);
-      await store.attempt(site.id, [BUCKET], T0 + LOGIN_WINDOW_MS);
-      await store.prune(T0 + 2 * LOGIN_WINDOW_MS);
-      expect(await handle.db.select().from(rateLimitBucket)).toHaveLength(0);
-    } finally {
-      await handle.close();
     }
   });
 });

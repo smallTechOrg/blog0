@@ -15,8 +15,8 @@ export interface E2eAdmin {
 }
 
 /**
- * The admin a global setup put in the environment (`env` names the variables; the designer-mode
- * setup has no name variable, so `displayName` is the fallback).
+ * The admin a global setup put in the environment (`env` names the variables; without a name
+ * variable, `displayName` is the fallback).
  */
 export function e2eAdmin(
   env: { email: string; password: string; name?: string } = E2E_ADMIN_ENV,

@@ -517,8 +517,7 @@ About block (unchanged). **Phase 7 adds a second card, "Newsletter"** (`Newslett
 own `useAdminLoad` of `GET /api/admin/newsletter/settings`, own **Save** → `PATCH …/settings`;
 behaviour: `spec/capabilities/newsletter-issues.md`):
 - **Status strip** (read-only, top of the card): "Sender: **Listmonk** · list <name> · healthy" /
-  "Sender: **Stub** — issues are recorded, not delivered" (with a `.stub`-styled hint in designer
-  mode: "Set `BLOG0_NEWSLETTER_SENDER=listmonk` and the `BLOG0_LISTMONK_*` values to send for
+  "Sender: **Stub** — issues are recorded, not delivered" (with a `.stub`-styled hint: "Set `BLOG0_NEWSLETTER_SENDER=listmonk` and the `BLOG0_LISTMONK_*` values to send for
   real"); "Confirmation mail: **SMTP** from <address>" / "**Stub** — confirmation links are written
   to the server log and the subscriber's audit view"; counts "<n> confirmed · <n> pending · <n>
   legacy"; **Sync to Listmonk** button (confirm "Push every confirmed subscriber to Listmonk and
@@ -607,12 +606,12 @@ via `useAdminLoad` keyed on the filter + query.
   email link", "Re-subscribed", "Bounced (provider)", "Unsubscribed (provider)", "Synced to
   Listmonk", "Removed from Listmonk", "IP pruned"), source, actor, time; `details` as a `<details>`
   JSON block. The two provider entries appear only with the Listmonk sender — the stub sender skips
-  sync, so designer mode and the E2E walk show no sync entry (`spec/architecture.md` §13.3).
+  sync, so local development and the E2E walk show no sync entry (`spec/architecture.md` §13.3).
 - **Suppression entries** card: a small table (reason, source, when, details) with the caption
   "Append-only — these entries are never removed."; "None" when empty.
 - **Messages** card: confirmation/issue messages sent to this address (kind, subject, transport,
   status, when); with the stub transport each confirmation row has **Open confirm link** (the
-  stub's `confirmUrl` from the message, designer mode's way to confirm by hand).
+  stub's `confirmUrl` from the message, the local-dev way to confirm by hand).
 
 ### Newsletter `/admin/newsletter` (Phase 7, `IssueList.tsx`)
 `GET /api/admin/newsletter/issues`. Head: "Newsletter · <total> issues", `.admin-faint`
@@ -669,7 +668,7 @@ issue. Validation inline (`ISSUE_POSTS_INVALID` names the offending titles).
 
 > **Assumed (S7.4):** the Subscriber **Messages** card has no **Open confirm link** — `SubscriberMessageDto`
 > carries no `confirmUrl` (and adding one would put a live token in an admin JSON response);
-> designer mode confirms by hand from the `confirm_url` in the server's `newsletter.mail` log line.
+> local development confirms by hand from the `confirm_url` in the server's `newsletter.mail` log line.
 > **Assumed (S7.4):** a capped pending row's disabled **Resend confirmation** reads "Limit reached — try
 > again later (3 confirmation emails per 24 hours)." (the list/detail DTO has no `retryAt`); the exact
 > "Limit reached — try after <date, time>." appears when the server answers `CONFIRMATION_ALREADY_SENT`.

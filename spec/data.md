@@ -1,7 +1,7 @@
 # blog0 — Data model
 
-PostgreSQL 18 in production and in every gate; the identical schema also runs on embedded PGlite
-(PG 17 WASM) in designer mode (`spec/architecture.md` §11). All v0.1 tables are created by
+PostgreSQL 18 in production, local development and every gate — the only engine
+(`spec/architecture.md` §11). All v0.1 tables are created by
 migration `0000_init`; Phase 5 adds `0001_rate_limit_bucket` (slice S5.3); Phase 7 adds
 `0002_newsletter` (slice S7.1: new `newsletter_*` tables, new `newsletter_subscriber` columns and
 status set, `site` newsletter settings columns, the legacy status backfill) and
@@ -36,8 +36,8 @@ Phase 7, `pnpm db:verify` reports `4 applied (latest 0003_newsletter_prune_fix)`
 > address ever being stored. Because the tombstone email is a different value, the unique
 > `(site_id, email)` slot of the real address is free: a re-signup creates a **new** subscriber
 > row whose first `signup` event carries `details.erasedBefore = true`, and the erased row and its
-> suppression stay. Returns false when the row is already erased; works on PG 18 and PGlite (plain
-> SQL, no extensions). (5) Redacts the token in existing `newsletter_message` rows of kind
+> suppression stay. Returns false when the row is already erased; plain SQL on PG 18 (no
+> extensions). (5) Redacts the token in existing `newsletter_message` rows of kind
 > `confirmation` (`regexp_replace(html|text, '(/newsletter/confirm\?t=)[^"&\s<]+', '\1[redacted]',
 > 'g')`); new rows are redacted by the app before insert. The salt is per site so rotating any
 > secret never breaks erasure matching; losing it (a restore from before `0004`) would — it is
@@ -69,7 +69,7 @@ Phase 7, `pnpm db:verify` reports `4 applied (latest 0003_newsletter_prune_fix)`
 > INSERT trigger on `newsletter_subscriber` (`newsletter_subscriber_erased_guard`) refuses a marked
 > address in any status but `pending`, so only a fresh double opt-in signup brings it back. Repair: every
 > existing tombstone row is run through the function with `source 'migration'` (marker kept, audit
-> row dated by its `erased` event, provider `skipped`). Works identically on PG 18 and PGlite.
+> row dated by its `erased` event, provider `skipped`). Plain SQL on PG 18.
 > Conventions:
 snake_case, singular table names, `id uuid primary key default gen_random_uuid()`, timestamps
 `timestamptz not null default now()`, every table has `site_id uuid not null references site(id)`
@@ -579,12 +579,5 @@ created `draft` and move on by themselves only when `site.newsletter_auto_send` 
   legacy line shape `{ "text", "reason" }` (reason ignored, relevance absent), so an old fixture
   still seeds. The committed fixtures are regenerated in the Phase 8 gate (`model`
   `typesafe/jev-1.13`, `promptVersion` `jev-rank-v1`).
-- Designer mode (`pglite://`): `pnpm dev:design` seeds **in-process** through
-  `runDesignerSetup()` (`src/server/designer/setup.ts`, one PGlite handle — no child scripts):
-  site → the generated designer admin `designer@blog0.local` (display name `Designer`), always,
-  plus the `BLOG0_ADMIN_*` admin when set → the same `seedPosts` as `db:seed:posts` (author = the
-  site's first admin) → the same `seedTldr` as `seed:tldr` with `source: 'auto'` (fixture path
-  when no real key). Designer credentials go to `var/designer-admin.txt` for the default dir, or
-  `<dir>.designer-admin.txt` for a non-default PGlite dir.
 - Seed slug collision: `db:seed:posts` never overwrites an existing article on a seed slug (e.g.
   a writer's own article); it skips it, so that slug keeps its own featured state (divergence 27).

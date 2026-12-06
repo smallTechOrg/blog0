@@ -17,7 +17,6 @@ import { normalizeUserEmail } from '../users/repo';
 // hash (the §6 parameters — the same helper as admin:create), every session of that user deleted, and
 // that email's `login.delay` row deleted (a memory store lives in the server process and expires on
 // its own), and Stage C: `devices_valid_after` = now, so the user's known-device cookies stop counting. Prints only the masked email and the number of sessions ended; never the password.
-// pglite:// is allowed with tsx (designer mode has admins too); the bundle carries no PGlite.
 
 type Env = Record<string, string | undefined>;
 

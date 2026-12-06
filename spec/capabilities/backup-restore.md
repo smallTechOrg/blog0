@@ -83,9 +83,10 @@ Manifest (`format: "blog0-backup/1"`):
   (and total bytes) under the target storage dir; any difference is a failure (exit 1).
 - Secrets: the database password is passed to the client tools via `PGPASSWORD`, never on the
   command line; no output line contains the URL's password.
-- **Scope:** Postgres deployments only. A `pglite://` (designer mode) `BLOG0_DATABASE_URL` →
-  exit 2 with "backups cover Postgres only — designer data lives in the PGlite directory; copy it
-  while dev:design is stopped". Scheduling, off-site copies, encryption and retention are the
+- **Scope:** Postgres only. An absent or non-postgres `BLOG0_DATABASE_URL` → exit 2 with
+  "backups need a postgres:// database URL with a database name"; `--db` with a non-postgres
+  scheme → exit 2 with "--db must be a database name or a postgres:// URL with a database name".
+  Scheduling, off-site copies, encryption and retention are the
   operator's (cron suggestion in `docs/deploy.md`).
 - Exit codes (both commands): 0 success, 1 failure, 2 usage error (unknown/missing flag, bad
   scheme).
@@ -103,6 +104,6 @@ Manifest (`format: "blog0-backup/1"`):
 - [ ] Integration test: rows inserted concurrently while a backup runs never make restore-check fail (manifest and dump come from one snapshot).
 - [ ] Integration test: tampering one byte of `db.dump` → restore exits 1 with `checksum mismatch` before the target DB is created or changed.
 - [ ] Integration test: deleting one file from the restored storage dir and re-running only the check (`restore … --check-only`) → `files … MISMATCH`, exit 1.
-- [ ] With `PATH` lacking `pg_dump`, `pnpm backup -- --out var/backups` exits 1 and prints `pg_dump not found on PATH`; with `BLOG0_DATABASE_URL=pglite://./var/pglite` it exits 2.
+- [ ] With `PATH` lacking `pg_dump`, `pnpm backup -- --out var/backups` exits 1 and prints `pg_dump not found on PATH`; with `BLOG0_DATABASE_URL=mysql://x/y` it exits 2.
 - [ ] No stdout/stderr line of either command contains the DB password (integration test with a password-bearing URL captures output).
 - [ ] Stage A — heartbeat (`spec/architecture.md` §12.3; integration against a local HTTP listener): with `BLOG0_HEARTBEAT_BACKUP_URL=http://127.0.0.1:<p>/hb` a successful `pnpm backup` sends exactly one `GET /hb`; a failing one (missing `pg_dump`) sends `GET /hb/fail` and still exits 1; a listener that never answers delays the exit by ≤ 6 s and leaves the exit code unchanged; the URL never appears in output or logs; unset → no request. The same for `pnpm newsletter:tick` with `BLOG0_HEARTBEAT_TICK_URL`.

@@ -209,10 +209,10 @@ function cmp(a: string, b: string): number {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Selection: BLOG0_RATE_LIMIT_STORE auto → db on postgres://, memory on pglite://; db/memory force.
+// Selection: BLOG0_RATE_LIMIT_STORE auto → db (Postgres-backed); db/memory force.
 
-export function createRateLimitStore(config: Pick<Config, 'rateLimitStore' | 'dbEngine'>): RateLimitStore {
-  const kind = config.rateLimitStore === 'auto' ? (config.dbEngine === 'postgres' ? 'db' : 'memory') : config.rateLimitStore;
+export function createRateLimitStore(config: Pick<Config, 'rateLimitStore'>): RateLimitStore {
+  const kind = config.rateLimitStore === 'auto' ? 'db' : config.rateLimitStore;
   return kind === 'db' ? new DbRateLimitStore() : new MemoryRateLimitStore();
 }
 

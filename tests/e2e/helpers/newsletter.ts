@@ -4,10 +4,7 @@
 // Main E2E (Postgres, blog0_test): the `newsletter_message` row IS the delivery under the stub
 // transport (spec/architecture.md §13.2), so the confirm / unsubscribe links come from that table —
 // exact per address, independent of log timing, and it works against an external server too.
-// Designer E2E (PGlite, single process — no second DB client): the stub's `newsletter.mail` log line
-// carries `confirm_url` in clear; it is read from the dev server's console file.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
 
 import { expect } from '@playwright/test';
 
@@ -147,26 +144,4 @@ export async function insertLegacySubscriber(email: string, name: string | null 
       returning id`,
   );
   return row.id;
-}
-
-/** The `confirm_url` of the newest stub `newsletter.mail` confirmation line in a server console/log file. */
-export function confirmUrlFromLog(file: string, skipLines = 0): string | null {
-  if (!existsSync(file)) return null;
-  const lines = readFileSync(file, 'utf8').split('\n').slice(skipLines);
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    const l = lines[i].trim();
-    if (!l.startsWith('{') || !l.includes('"newsletter.mail"')) continue;
-    try {
-      const parsed = JSON.parse(l) as { event?: string; kind?: string; confirm_url?: unknown };
-      if (parsed.event === 'newsletter.mail' && parsed.kind === 'confirmation' && typeof parsed.confirm_url === 'string') return parsed.confirm_url;
-    } catch {
-      // a partially written line — the next poll reads it whole
-    }
-  }
-  return null;
-}
-
-/** How many lines `file` has now (a cursor for confirmUrlFromLog). */
-export function lineCount(file: string): number {
-  return existsSync(file) ? readFileSync(file, 'utf8').split('\n').length - 1 : 0;
 }

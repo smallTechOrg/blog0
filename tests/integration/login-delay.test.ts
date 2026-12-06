@@ -1,9 +1,9 @@
 // Stage A login throttling (spec/roadmap.md → Launch polish item 8; spec/architecture.md §6;
 // admin-auth.md + abuse-protection.md success criteria) through the real login service and route,
-// on BOTH stores: the in-memory store and the Postgres-backed DbRateLimitStore (real blog0_test),
-// plus the DB store on embedded PGlite. Injected `now`; `direct` client IP unless a test sets
+// on BOTH stores: the in-memory store and the Postgres-backed DbRateLimitStore (real blog0_test).
+// Injected `now`; `direct` client IP unless a test sets
 // BLOG0_TRUSTED_PROXY_HOPS. Knowing the admin email must never lock the owner out.
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { POST as loginRoute } from '@/app/api/auth/login/route';
@@ -13,13 +13,12 @@ import { login } from '@/server/auth/login';
 import { LOGIN_DELAY_RESET_MS, LoginRateLimiter } from '@/server/auth/rate-limit';
 import { resetConfigForTests } from '@/server/config';
 import { closeDb, createDbHandle, getDb } from '@/server/db/client';
-import { runMigrations } from '@/server/db/migrate';
 import { rateLimitBucket, session, type SiteRow } from '@/server/db/schema';
 import { ApiError } from '@/server/http/api';
 import { MemoryRateLimitStore, type RateLimitStore } from '@/server/rate-window';
 import { DbRateLimitStore, resetRateLimitStoreForTests, sha256Hex } from '@/server/rate-window-store';
 import { createAdmin } from '@/server/seed/admin';
-import { seedSite } from '@/server/seed/site';
+
 
 import { resetDb } from '../helpers/db';
 import { captureLogs } from '../helpers/logs';
@@ -189,21 +188,6 @@ describe('DB store specifics', () => {
     expect(rows.filter((r) => r.scope === 'login.delay')).toHaveLength(0);
   });
 
-  it('embedded PGlite (pglite://memory, after the migrations): the same delay sequence', async () => {
-    const handle = await createDbHandle({ engine: 'pglite', dir: 'memory' });
-    try {
-      await runMigrations(handle);
-      const { site } = await seedSite(handle.db, 'blog0');
-      const limiter = new LoginRateLimiter(new DbRateLimitStore(handle.db));
-      for (let i = 0; i < 5; i += 1) expect(await limiter.attempt(site.id, EMAIL, 'direct', T0)).toEqual({ limited: false });
-      expect(await limiter.attempt(site.id, EMAIL, 'direct', T0 + 500)).toEqual({ limited: true, retryAfterSec: 1, scope: 'login.delay' });
-      expect(await limiter.attempt(site.id, EMAIL, 'direct', T0 + 1000)).toEqual({ limited: false });
-      await limiter.recordSuccess(site.id, EMAIL, 'direct', T0 + 1000);
-      expect(await handle.db.select().from(rateLimitBucket).where(and(eq(rateLimitBucket.siteId, site.id), eq(rateLimitBucket.scope, 'login.delay')))).toHaveLength(0);
-    } finally {
-      await handle.close();
-    }
-  });
 });
 
 describe('the login route (real clock)', () => {

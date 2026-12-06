@@ -20,7 +20,7 @@ import { publishedSlugExists } from '@/server/public/articles';
 // The page's own notFound() stays as the fallback (e.g. an article unpublished between the two reads).
 //
 // Per-request CSP nonce (Phase 5, spec/architecture.md §6), production server only (`pnpm start` /
-// the container; never `pnpm dev` / designer mode, so HMR and the error overlay keep working): a
+// the container; never `pnpm dev`, so HMR and the error overlay keep working): a
 // fresh nonce goes on the request as `x-nonce` + `content-security-policy` (Next 16 reads the nonce
 // from the request CSP and stamps its own scripts; the root layout reads `x-nonce` for the theme
 // script) and the same CSP (+ HSTS over https) on the response. Prefetches, API, static assets and

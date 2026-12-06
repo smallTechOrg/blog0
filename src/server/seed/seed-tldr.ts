@@ -30,7 +30,7 @@ import { SEED_POSTS } from './posts';
 // Idempotent: a post whose deck is already published is never touched. Never runs per view.
 //
 // The services it reuses read the app's handle (getDb()), so `db` MUST be that handle (scripts:
-// initDb(); designer setup: initDb(); tests: getDb()) — never a second PGlite instance on the dir.
+// initDb(); tests: getDb()) — never a second handle.
 
 export type SeedTldrSource = 'auto' | 'fixture' | 'jev';
 
@@ -76,7 +76,7 @@ export function resolveSeedTldrSource(requested: SeedTldrSource, keyConfigured: 
   return keyConfigured ? 'jev' : 'fixture';
 }
 
-/** "decks: N seeded (N calls, $0.0123)" — the line `pnpm seed:tldr` and `pnpm dev:design` print. */
+/** "decks: N seeded (N calls, $0.0123)" — the line `pnpm seed:tldr` prints. */
 export function formatSeedTldrSummary(result: Pick<SeedTldrResult, 'seeded' | 'calls' | 'costUsd'>): string {
   const calls = `${result.calls} call${result.calls === 1 ? '' : 's'}`;
   const cost = result.costUsd === null ? '' : `, $${result.costUsd.toFixed(4)}`;

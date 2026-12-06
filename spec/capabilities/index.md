@@ -12,7 +12,6 @@
 | Newsletter list | `newsletter-list.md` | 2 (signup) → 7 (owned list) | blog0-owned list with double opt-in, per-subscriber proof of consent, append-only events + suppression, legacy migration, admin audit view + CSV/JSON audit export (supersedes `newsletter-signup.md`) |
 | Newsletter issues | `newsletter-issues.md` | 7 | Per-post / digest / manual issues, preview HTML + text, send test, one-click send, send log + stats; sender adapter (Listmonk via REST, recording stub); `pnpm newsletter:sync` |
 | Share (paragraph, article, deck) | `paragraph-share.md` | 2 | Highlight a paragraph → copy quote + deep link; share to LinkedIn, X, WhatsApp, Notes, Notion, Copy link; native sheet on touch |
-| Designer mode | `designer-mode.md` | 2 | Zero-install run (Node + pnpm only) on embedded PGlite with the same migrations + seeds; `pnpm dev:design` |
 | Listen audio | `listen-audio.md` | 3 | Upload mp3/m4a (content-probed, limits) ⇒ `ready`, non-blocking text-changed warning, local-disk storage, `/media/` range streaming, real player on article / card overlay / capsule minutes |
 | Listen sync | `listen-sync.md` | 3 | Paragraph timing estimated at read time (stored aligner marks win when they cover the text), soft highlight, auto-follow with **Follow audio**, click-to-seek; aligner-facing sync API |
 | Media images | `media-images.md` | 3 | Inline image upload from the editor toolbar / drag-drop, alt prompt, Markdown inserted at the cursor |

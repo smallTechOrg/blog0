@@ -2,7 +2,7 @@
 // Backs up BLOG0_DATABASE_URL (postgres:// only; pg_dump custom format from one exported snapshot,
 // rate_limit_bucket rows excluded) and the storage dir (--storage, else BLOG0_STORAGE_DIR, else
 // ./var/storage) into <out>/blog0-<yyyymmddTHHMMSSZ>/ {db.dump, storage.tar.gz, manifest.json}.
-// The last stdout line is the backup dir. Exit 0 ok, 1 failure, 2 usage error / pglite target.
+// The last stdout line is the backup dir. Exit 0 ok, 1 failure, 2 usage error (incl. a database URL that is not postgres://).
 // Stage A: BLOG0_HEARTBEAT_BACKUP_URL (optional) gets GET <url> after a successful backup and
 // GET <url>/fail after a failed one (5 s timeout; never changes the exit code; a usage error pings
 // nothing) — the dead-man's switch for the scheduled backup (docs/deploy.md → Heartbeats).

@@ -135,7 +135,7 @@ describe('CLI flags', () => {
     expect(resolveTargetUrl('postgres://u@h/x', undefined)).toBe('postgres://u@h/x');
     expect(() => resolveTargetUrl('x', 'pglite://./var/pglite')).toThrow(/not a postgres:\/\/ URL/);
     expect(() => resolveTargetUrl('x', undefined)).toThrow(BackupUsageError);
-    expect(() => resolveTargetUrl('pglite://./var/x', undefined)).toThrow(/backups cover Postgres only/);
+    expect(() => resolveTargetUrl('pglite://./var/x', undefined)).toThrow(/--db must be a database name or a postgres:\/\/ URL/);
     expect(() => resolveTargetUrl('bad name;', 'postgres://u@h/x')).toThrow(/must be a database name/);
     expect(() => resolveTargetUrl('postgres://u@h/', undefined)).toThrow(/with a database name/);
   });

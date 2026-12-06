@@ -30,7 +30,7 @@ blog0 keeps the issue, its send log and its stats.
 | Stats | recipients, sent, delivered (when known), opens, clicks, bounces, unsubscribes, fetched-at | `newsletter_issue.stats` + Admin → Newsletter |
 | Campaign | one provider campaign per sent issue, using blog0's own template | sender adapter |
 | Test message | the issue rendered for the signed-in admin, subject prefixed `[Test]` | admin's inbox (SMTP) or `newsletter_message` (stub) |
-| Stub deliveries | one `newsletter_message` row per confirmed recipient | stub sender (designer mode, tests, E2E) |
+| Stub deliveries | one `newsletter_message` row per confirmed recipient | stub sender (local development, tests, E2E) |
 | Subscriber copy at the provider | upsert with consent attributes; blocklist on suppression | Listmonk (`pnpm newsletter:sync` and live syncs) |
 
 ## External Calls
@@ -93,7 +93,7 @@ blog0 keeps the issue, its send log and its stats.
     `trackingPublic: true` with the stub. E2E: the issue page shows the tiles without a click.
 - **Sender adapter** (`spec/architecture.md` §13.3): `syncSubscriber`, `removeSubscriber`,
   `createIssue`, `sendIssue`, `fetchStats`, `fetchSuppressions`, `healthcheck`. `stub` is the
-  default and is what designer mode, unit/integration tests and the E2E suite use; `listmonk`
+  default and is what local development, unit/integration tests and the E2E suite use; `listmonk`
   requires the four `BLOG0_LISTMONK_*` values. Both are exercised by the gate: the stub everywhere,
   Listmonk in `tests/integration/newsletter-listmonk.test.ts` against a real Listmonk container
   (`docker compose`, Colima) — reported `PENDING DOCKER` when no daemon is reachable, never faked.
@@ -166,7 +166,7 @@ blog0 keeps the issue, its send log and its stats.
 > limit), oldest first; any further qualifying posts wait for the next digest. The digest anchor is the
 > newest digest issue's `created_at`, else `newsletter_mode_set_at`.
 > **Assumed (S7.3):** the sync (`syncAll`, and the live `afterConfirm` / `afterSuppress` hooks) skips
-> every row with the **stub** sender, so designer mode writes no `provider_synced` events (the
+> every row with the **stub** sender, so local development writes no `provider_synced` events (the
 > "Synced" timeline entry of the user walk appears with Listmonk only). Counting: `synced` / `blocklisted`
 > = rows the provider changed for, `skipped` = pending / legacy rows, rows already equal at the provider
 > count nowhere. The full sync blocklists suppressed addresses through `syncSubscriber({ status:

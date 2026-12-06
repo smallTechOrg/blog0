@@ -1,6 +1,5 @@
 // pnpm db:seed [--reset-admin-password] — upserts the site row (BLOG0_SITE_SLUG) and the first admin
 // (BLOG0_ADMIN_EMAIL / BLOG0_ADMIN_PASSWORD / BLOG0_ADMIN_NAME) into BLOG0_DATABASE_URL
-// (postgres:// or pglite://<dir>; designer mode seeds its own admin via `pnpm dev:design`).
 // Prints e.g. "site blog0 ok, admin s***@smalltech.in ok" (email masked; the password is never printed).
 // Idempotent: an existing site/admin is left untouched (the password only changes with the flag).
 import { runCli, siteSlugFromEnv } from './lib/cli';

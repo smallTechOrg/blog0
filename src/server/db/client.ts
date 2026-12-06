@@ -3,16 +3,14 @@ import 'server-only';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 
 import { getConfig } from '../config';
-import { openPglite, openPgliteSync } from './pglite';
 import { openPostgres } from './postgres';
 import type * as schema from './schema';
 import { databaseKey, type DbEngine, type ParsedDatabaseUrl } from './url';
 
-// Engine-neutral database access (spec/architecture.md §11.2). The app's handle is created lazily
-// from getConfig().database and cached on globalThis, so dev-mode module reloads neither leak
-// postgres pools nor open a second PGlite instance on the same directory (PGlite has no dir lock).
+// Database access (spec/architecture.md §11). The app's handle is created lazily from
+// getConfig().database and cached on globalThis, so dev-mode module reloads don't leak postgres pools.
 
-/** Both drizzle drivers (postgres-js, pglite) extend this type; services code against it. */
+/** The drizzle postgres-js database type; services code against it. */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 /** Either the app handle or an open transaction: every repo function takes one. */
@@ -29,7 +27,6 @@ export interface DbHandle {
 interface DbState {
   key: string;
   handle: DbHandle;
-  ready: Promise<void>;
 }
 
 const globalKey = Symbol.for('blog0.db');
@@ -37,14 +34,10 @@ type GlobalWithDb = typeof globalThis & { [globalKey]?: DbState };
 
 /** Opens a standalone handle (scripts, migrations, tests). The caller must `close()` it. */
 export async function createDbHandle(target: ParsedDatabaseUrl, opts: { max?: number } = {}): Promise<DbHandle> {
-  if (target.engine === 'postgres') return openPostgres(target.url, opts);
-  return openPglite(target.dir);
+  return openPostgres(target.url, opts);
 }
 
-/**
- * Result rows of `db.execute(...)` on either driver: postgres-js returns the row array itself,
- * pglite returns `{ rows, fields, affectedRows }`.
- */
+/** Result rows of `db.execute(...)`: postgres-js returns the row array itself (a `{ rows }` object is accepted too). */
 export function rowsOf<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];
   const rows = (result as { rows?: unknown } | null)?.rows;
@@ -58,13 +51,7 @@ function state(): DbState {
   const existing = g[globalKey];
   if (existing && existing.key === key) return existing;
   if (existing) void existing.handle.close().catch(() => {});
-  let next: DbState;
-  if (target.engine === 'postgres') {
-    next = { key, handle: openPostgres(target.url, { max: getConfig().dbPoolMax }), ready: Promise.resolve() };
-  } else {
-    const handle = openPgliteSync(target.dir);
-    next = { key, handle, ready: handle.ready };
-  }
+  const next: DbState = { key, handle: openPostgres(target.url, { max: getConfig().dbPoolMax }) };
   g[globalKey] = next;
   return next;
 }
@@ -79,11 +66,9 @@ export function getDb(): Db {
   return state().handle.db;
 }
 
-/** Opens the configured database and waits until it is ready (instrumentation's register()). */
+/** Opens the configured database (scripts). */
 export async function initDb(): Promise<DbHandle> {
-  const s = state();
-  await s.ready;
-  return s.handle;
+  return state().handle;
 }
 
 /** Closes the app's handle (scripts/tests/shutdown). The next getDb() opens a fresh one. */

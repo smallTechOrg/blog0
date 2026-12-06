@@ -1,5 +1,5 @@
 // pnpm db:migrate — applies pending migrations (src/server/db/migrations) to BLOG0_DATABASE_URL
-// (postgres://…, or pglite://<dir> for designer mode; never while a dev server has that dir open).
+// (a postgres:// URL).
 import { runCli } from './lib/cli';
 
 import { loadDatabaseTarget } from '../src/server/config';

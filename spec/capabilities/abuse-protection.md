@@ -50,14 +50,14 @@ scripts, framing, MIME sniffing and needless powerful features.
 - **Windows are aligned** to fixed boundaries (`floor(now / window) × window`, UTC epoch) in the
   database store; `Retry-After` = seconds until that window's end (≥ 1). The in-memory store keeps
   its first-hit windows.
-- **Store selection:** `auto` = database store on `postgres://`, in-memory on `pglite://`
-  (designer mode, single process); `db` / `memory` force one. Integration tests run with `memory`
+- **Store selection:** `auto` (default) = the database store (Postgres); `db` / `memory` force
+  one. Integration tests run with `memory`
   unless a test opts into the database store explicitly; E2E and the container run `auto`
   (database).
 - Throttle keys are stored only as SHA-256 hashes (no email or IP in clear in the throttle table).
 - Expired windows are deleted by a background-safe prune; the table never grows without bound.
-- **Browser hardening (production server only — `pnpm start` / the container; `pnpm dev` and
-  designer mode send none of the CSP/HSTS headers):** every HTML page carries a strict
+- **Browser hardening (production server only — `pnpm start` / the container; `pnpm dev`
+  sends none of the CSP/HSTS headers):** every HTML page carries a strict
   Content-Security-Policy whose scripts are allowed only by a fresh per-request nonce
   (`'strict-dynamic'`), no framing (`frame-ancestors 'none'`), `object-src 'none'`, same-origin
   `base-uri`/`form-action`; `connect-src` is same-origin plus the Google Analytics hosts used by
@@ -79,7 +79,7 @@ scripts, framing, MIME sniffing and needless powerful features.
 > route is already dynamic, so the per-request nonce costs nothing extra.
 > **Assumed:** `style-src 'self' 'unsafe-inline'` — React `style={…}` attributes (deck, figures,
 > Shiki tokens) cannot carry nonces; style injection without script execution is accepted risk.
-> **Assumed:** no CSP/HSTS in development so `pnpm dev` / `dev:design` HMR and error overlays work
+> **Assumed:** no CSP/HSTS in development so `pnpm dev` HMR and error overlays work
 > untouched; the E2E suite (production server) is where the policy is proven.
 > **Assumed:** database-store windows are epoch-aligned (a burst straddling a boundary can see up
 > to 2× a cap for one window) — accepted for these low caps; the in-memory store keeps first-hit
@@ -96,10 +96,9 @@ scripts, framing, MIME sniffing and needless powerful features.
 - [ ] Integration (DB store; Stage A wording): 5 wrong passwords for one email → an immediate 6th login is 429 with `Retry-After: 1`; after replacing the store with a **new** `DbRateLimitStore` instance (simulated restart) an attempt inside the wait is still 429; at `now` + 1 s it is admitted; after 15 quiet minutes the delay is gone (the prune removes the `login.delay` row). Concurrent: 10 simultaneous attempts after the 5th failure admit exactly 1.
 - [ ] Integration (DB store): a correct password after 3 failures clears the pair row and leaves the per-email count at 3.
 - [ ] Integration (DB store): newsletter with `perEmail` cap reached → 429, and the per-IP/site rows were **not** incremented by the refused attempt.
-- [ ] Integration (DB store on `pglite://memory` after `runMigrations`): the same 5-cap attempt sequence behaves identically.
 - [ ] Integration: `prune(now)` deletes exactly the rows with `expires_at <= now`; `rate_limit_bucket.key_hash` never equals the raw email or IP.
 - [ ] Unit: `buildContentSecurityPolicy({ nonce: 'abc', https: false })` equals the exact string in `spec/architecture.md` §6; with `https: true` it ends with `; upgrade-insecure-requests`.
 - [ ] E2E (production server): `GET /` response has `content-security-policy` containing `'nonce-` and `frame-ancestors 'none'`; two requests carry different nonces; the inline theme script's `nonce` property equals the header's nonce and `<html>` has `data-theme`; across home, an article, its deck, Listen, `/admin/login` and the desk no console message contains `Content Security Policy`.
 - [ ] E2E: `GET /api/health` and `GET /media/<key>` carry `x-content-type-options: nosniff`, `x-frame-options: DENY`, `referrer-policy: strict-origin-when-cross-origin`; the media response still has `accept-ranges: bytes` and `cache-control: public, max-age=31536000, immutable`.
 - [ ] Boot check over http: no `strict-transport-security` header; unit: `runtimeSecurityHeaders({ nonce: 'abc', https: true })['strict-transport-security']` is `max-age=31536000; includeSubDomains` and absent for `https: false`.
-- [ ] `pnpm dev` / `pnpm test:e2e:design` responses carry no `content-security-policy` header (designer E2E still green).
+- [ ] `pnpm dev` responses carry no `content-security-policy` header.

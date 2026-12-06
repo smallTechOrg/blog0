@@ -154,7 +154,7 @@ describe('proxy', () => {
 });
 
 describe('proxy — CSP nonce (production only)', () => {
-  it('sends no CSP outside production (dev / designer mode) and does not touch the request', async () => {
+  it('sends no CSP outside production (dev) and does not touch the request', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     const res = await proxy(new NextRequest('http://localhost:3410/'));
 

@@ -14,14 +14,14 @@ import { appRoleFromEnv, ensureAppRole } from './app-role';
 
 // The release step (capability container-image; spec/architecture.md §12.1): apply pending
 // migrations → verify 0 pending → ensure the site row → ensure the first admin when BLOG0_ADMIN_*
-// is set (never resets an existing password). Idempotent. Postgres only — designer mode (PGlite)
-// migrates in `pnpm dev:design`. Run as `pnpm release` locally and `node release.mjs` in the image
+// is set (never resets an existing password). Idempotent. Run as `pnpm release` locally and
+// `node release.mjs` in the image
 // (scripts/release.ts, bundled by scripts/build-release.mjs). Never prints a password or a URL.
 // GCP deploy (spec/architecture.md §12.7): with BLOG0_APP_DB_ROLE + BLOG0_APP_DB_PASSWORD set, the
 // release (connected as the schema owner) also ensures that restricted runtime role after the
 // migrations (src/server/ops/app-role.ts) and prints "app role <name> ok (created|updated)".
 
-/** A misuse (pglite target) rather than a failure: the CLI exits 2. */
+/** A misuse (BLOG0_DATABASE_URL absent or not a postgres:// URL) rather than a failure: the CLI exits 2. */
 export class ReleaseUsageError extends Error {
   constructor(message: string) {
     super(message);
@@ -45,9 +45,11 @@ const present = (value: string | undefined): boolean => (value ?? '').replace(/\
 
 export async function runRelease({ env, slug, out }: { env: Env; slug: string; out: (line: string) => void }): Promise<void> {
   // Validate everything before touching the database.
-  const target = loadDatabaseTarget(env);
-  if (target.engine !== 'postgres') {
-    throw new ReleaseUsageError('the release step is for Postgres; designer mode migrates in pnpm dev:design');
+  let target: ReturnType<typeof loadDatabaseTarget>;
+  try {
+    target = loadDatabaseTarget(env);
+  } catch (error) {
+    throw new ReleaseUsageError(error instanceof Error ? error.message : String(error));
   }
   const credentials =
     present(env.BLOG0_ADMIN_EMAIL) && present(env.BLOG0_ADMIN_PASSWORD) ? adminCredentialsFromEnv(env) : null;
