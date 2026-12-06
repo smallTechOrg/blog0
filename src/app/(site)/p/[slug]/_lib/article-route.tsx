@@ -24,13 +24,12 @@ interface Props {
 
 /** `'default'` is the plain /p/<slug>: it opens the article's default mode. */
 export function articleRoute(route: ArticleInitialMode | 'default') {
-  const initialMode: ArticleInitialMode = route === 'default' ? 'read' : route;
   return {
-    /** "<Title> — <wordmark>", description = dek, OG article tags; canonical = the Read address
-     *  (only /tldr's og:url is the deck link). */
+    /** "<Title> — <wordmark>", description = dek, OG article tags; canonical = the plain address.
+     *  SMA-149: a mode address shares as that mode (og:url, "<Title> · TLDR", its card). */
     async generateMetadata({ params }: Props): Promise<Metadata> {
       const { slug } = await params;
-      return articleRouteMetadata(await loadArticlePage(slug), initialMode === 'tldr' ? 'tldr' : 'read');
+      return articleRouteMetadata(await loadArticlePage(slug), route);
     },
     async Page({ params }: Props) {
       const { slug } = await params;

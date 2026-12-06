@@ -14,14 +14,17 @@ describe('RSS discovery link in page metadata', () => {
   });
 
   it('article pages keep their canonical and carry the feed link', () => {
-    const a = { title: 'T', dek: 'D', topic: '', bylineName: 'B', articleUrl: 'https://x.example/p/t', deck: null } as unknown as ArticleViewModel;
-    const m = articleMetadata(a, { wordmark: 'blog0', mode: 'read', publishedAt: new Date(0) });
+    const a = {
+      slug: 't', title: 'T', dek: 'D', topic: '', subtopic: '', bylineName: 'B', articleUrl: 'https://x.example/p/t',
+      mediaOnly: false, plainMode: 'read', blocks: [], deck: null, listen: null, html: null,
+    } as unknown as ArticleViewModel;
+    const m = articleMetadata(a, { wordmark: 'blog0', route: 'read', publishedAt: new Date(0) });
     expect(m.alternates).toEqual({ canonical: 'https://x.example/p/t', types: RSS });
   });
 
   it('site pages carry it with or without a canonical, and so do the layout defaults', () => {
-    expect(sitePageMetadata({ title: 'blog0', url: 'https://x.example/', siteName: 'blog0' }).alternates).toEqual({ canonical: 'https://x.example/', types: RSS });
-    expect(sitePageMetadata({ title: 'Not found', siteName: 'blog0' }).alternates).toEqual({ types: RSS });
-    expect(siteDefaultMetadata('blog0').alternates).toEqual({ types: RSS });
+    expect(sitePageMetadata({ title: 'blog0', url: 'https://x.example/', siteName: 'blog0', tagline: 'T' }).alternates).toEqual({ canonical: 'https://x.example/', types: RSS });
+    expect(sitePageMetadata({ title: 'Not found', siteName: 'blog0', tagline: 'T' }).alternates).toEqual({ types: RSS });
+    expect(siteDefaultMetadata({ wordmark: 'blog0', tagline: 'T' }).alternates).toEqual({ types: RSS });
   });
 });

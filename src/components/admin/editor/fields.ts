@@ -12,6 +12,8 @@ export interface EditorFields {
   aiGenerated: boolean;
   /** What /p/<slug> opens (src/lib/opens-in.ts). */
   opensIn: OpensIn;
+  /** SMA-149: the share image's /media/<key> address, '' for none. */
+  shareImage: string;
   slug: string;
   bylineName: string;
   isFeatured: boolean;
@@ -23,7 +25,7 @@ export interface EditorFields {
 export type FieldPatch = Omit<UpdateArticleRequest, 'baseRevisionId'>;
 
 const KEYS: Array<keyof EditorFields> = [
-  'title', 'dek', 'bodyMd', 'topic', 'subtopic', 'aiGenerated', 'opensIn', 'slug', 'isFeatured', 'featuredRank', 'inProgress', 'mediaOnly',
+  'title', 'dek', 'bodyMd', 'topic', 'subtopic', 'aiGenerated', 'opensIn', 'shareImage', 'slug', 'isFeatured', 'featuredRank', 'inProgress', 'mediaOnly',
 ]; // not bylineName: it is the author's display name, never sent (owner decision 2026-11-09)
 
 export function fieldsFrom(a: ArticleDetailDto): EditorFields {
@@ -35,6 +37,7 @@ export function fieldsFrom(a: ArticleDetailDto): EditorFields {
     subtopic: a.subtopic,
     aiGenerated: a.aiGenerated,
     opensIn: a.opensIn ?? 'auto',
+    shareImage: a.shareImage ?? '',
     slug: a.slug,
     bylineName: a.bylineName,
     isFeatured: a.isFeatured,

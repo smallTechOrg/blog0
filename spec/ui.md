@@ -120,24 +120,41 @@ copy}</span>`; the `.sr` rule is the design's visually-hidden rule.
 
 **Stage A — head and share metadata** (root layout + `generateMetadata`, `metadataBase =
 BLOG0_PUBLIC_BASE_URL`): icons `/favicon.svg` (`image/svg+xml`), `/favicon-32.png` (32×32),
-`/favicon.ico` (16+32); on every public page `openGraph.images = [{ url: '/og-default.png', width:
-1200, height: 630, alt: '<brand>' }]` and `twitter = { card: 'summary_large_image', title,
-description, images: ['/og-default.png'] }` (articles use the default image — no per-article
-images). Every public page's head also carries `<link rel="alternate" type="application/rss+xml" title="<brand>" href="<base>/feed.xml">` beside its canonical (post-freeze RSS feed, `spec/capabilities/reader-site.md`). Assets in `public/`: `favicon.svg`, `favicon-32.png`, `favicon.ico`, `og-default.png`
-(1200×630 PNG < 60 KB: a plain wordmark card — `--bg` field, **blog0** in Space Grotesk 700 `--ink`,
-tagline in `--muted`, a 6 px `--accent` rule; made once with any tool, the binary is committed) and
+`/favicon.ico` (16+32). Every public page's head also carries `<link rel="alternate" type="application/rss+xml" title="<brand>" href="<base>/feed.xml">` beside its canonical (post-freeze RSS feed, `spec/capabilities/reader-site.md`). Assets in `public/`: `favicon.svg`, `favicon-32.png`, `favicon.ico` and
 `logo.png` (512×512 wordmark mark, the JSON-LD publisher logo). **Designer-replaceable:** a
 designer may overwrite any of these files keeping the name, format and pixel size; nothing else
-changes. > **Assumed (A1):** the committed card renders the wordmark's last character (the nought)
-in `--accent` like the masthead; `favicon.svg` is an `--accent` nought ring on a `--text` rounded
-tile (32/16 px PNG/ICO rasterised from it); the (site) layout supplies `metadataBase` and the default
-share tags, so the newsletter link pages inherit them. **JSON-LD** (`JsonLd.tsx`, escaping and CSP: `spec/architecture.md` §6): home → one
+changes. > **Assumed (A1):** `favicon.svg` is an `--accent` nought ring on a `--text` rounded
+tile (32/16 px PNG/ICO rasterised from it); the (site) layout supplies `metadataBase`, the tagline
+as description and the site card, so the newsletter link pages inherit them.
+
+**Link previews (SMA-149, replaces the committed `og-default.png`).** Every public page's
+`openGraph.images` / `twitter.images` is a generated 1200×630 PNG card (`src/lib/og/card.ts` what it
+shows, `src/server/og/card.tsx` drawing it with `next/og` in Space Grotesk and the light brand
+colours, routes under `src/app/og/`), with `og:image:alt` describing it and `twitter:card =
+summary_large_image`:
+- **Site card** `/og/site?v=…` — home, archive, about, privacy, newsletter pages: the wordmark (its
+  trailing digit in `--accent`) and the tagline from Admin → Site, a 10 px `--accent` rule. The site
+  description (`<meta name="description">`, `og:description`) is the tagline too, so a tagline edit
+  reaches search engines and previews on their next visit.
+- **Article card** `/og/p/<slug>/<article|read|tldr|listen|html>?v=…`: the topic · sub-topic, the
+  title (sized to fit, cut at a word only past five lines), the published formats as pills in the
+  default-first order and the wordmark. When the writer set a **share image** (Write tab → Settings →
+  Share image: upload one or pick one of the article's images; PNG, JPEG or GIF — the renderer can't
+  draw WebP) it fills a 440 px panel on the right, never covered by text.
+- **Mode addresses** share as that mode: on `/p/<slug>/read|tldr|listen|html` (when that mode is
+  published) the card highlights the mode's pill, `og:title`/`twitter:title` read `<Title> · <Mode>`
+  and `og:url` is the mode address. The plain `/p/<slug>` highlights nothing. `<title>` and the
+  canonical (the plain address) never change.
+- **Versioned addresses:** `v` is a hash of everything drawn (and `CARD_DESIGN`), so any change gives
+  a new image address and Slack / LinkedIn / X fetch the new card instead of their cached one. The
+  current `v` is served `immutable` for a year, any other request for 5 minutes; cards are drawn on
+  demand and kept in a small in-process cache. `/og` is outside the proxy matcher. **JSON-LD** (`JsonLd.tsx`, escaping and CSP: `spec/architecture.md` §6): home → one
 `@graph` with `Organization` (`name` = brand, `url`, `logo` = absolute `/logo.png`, `sameAs` = the
 site's X/LinkedIn URLs when set) and `WebSite` (`name`, `url`); article → `Article` (`headline`
 title, `description` dek, `datePublished` `first_published_at`, `dateModified`
 `content_updated_at ?? first_published_at`, `author` `{ '@type': 'Person', name }`, `publisher`
 the same Organization with `logo`, `url` and `mainEntityOfPage` the absolute canonical
-`/p/<slug>`, `image` absolute `/og-default.png`). Builders: `src/server/public/seo.ts` (pure).
+`/p/<slug>`, `image` the absolute article card of the plain address). Builders: `src/server/public/seo.ts` (pure).
 
 **Newsletter form (Phase 7, `NewsletterForm.tsx` takes over).** Same markup as the design; the
 `.ft-micro` line renders `site.newsletterConsentText` (the consent line the signup records); the

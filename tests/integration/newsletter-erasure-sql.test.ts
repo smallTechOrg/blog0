@@ -494,7 +494,7 @@ function migrationSuite(engine: Engine) {
         expect(await count(handle, 'newsletter_subscriber', `email = '${tomb}'`)).toBe(1);
 
         const applied = await runMigrations(handle);
-        expect(applied).toEqual(['0005_newsletter_erase_delete', '0006_known_device', '0007_ai_provider', '0008_ai_assistant_prompt', '0009_article_media_only', '0010_article_subtopic_ai_generated', '0011_article_opens_in']);
+        expect(applied).toEqual(['0005_newsletter_erase_delete', '0006_known_device', '0007_ai_provider', '0008_ai_assistant_prompt', '0009_article_media_only', '0010_article_subtopic_ai_generated', '0011_article_opens_in', '0012_article_share_image']);
         expect((await getMigrationStatus(handle)).pending).toEqual([]);
 
         // tombstones and everything hanging off them are gone

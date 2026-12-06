@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,6 @@ import {
   articleJsonLd,
   homeJsonLd,
   LOGO_PATH,
-  OG_IMAGE,
   ogImageMetadata,
   serializeJsonLd,
   twitterMetadata,
@@ -76,6 +75,7 @@ describe('articleJsonLd', () => {
     title: 'Humans are Software',
     dek: 'The dek.',
     authorName: 'Sai',
+    imagePath: '/og/p/humans-are-software/article?v=abc',
     firstPublishedAt: new Date('2026-09-01T10:00:00Z'),
   };
 
@@ -92,7 +92,7 @@ describe('articleJsonLd', () => {
       publisher: { '@type': 'Organization', name: 'blog0', url: 'https://blog0.example/', logo: 'https://blog0.example/logo.png' },
       url: 'https://blog0.example/p/humans-are-software',
       mainEntityOfPage: 'https://blog0.example/p/humans-are-software',
-      image: 'https://blog0.example/og-default.png',
+      image: 'https://blog0.example/og/p/humans-are-software/article?v=abc',
     });
   });
 
@@ -103,25 +103,20 @@ describe('articleJsonLd', () => {
   });
 });
 
-describe('share metadata', () => {
-  it('uses the default 1200×630 image on every page and the large Twitter card', () => {
-    expect(ogImageMetadata('blog0')).toEqual([{ url: '/og-default.png', width: 1200, height: 630, alt: 'blog0' }]);
-    expect(twitterMetadata({ title: 'T', description: 'D' })).toEqual({
+describe('share metadata (SMA-149: generated cards)', () => {
+  const card = { path: '/og/site?v=abc', alt: 'blog0 — AI for Everyone' };
+  it('puts the page card (1200×630 PNG, with its description) in og:image and the large Twitter card', () => {
+    expect(ogImageMetadata(card)).toEqual([{ url: '/og/site?v=abc', width: 1200, height: 630, alt: 'blog0 — AI for Everyone', type: 'image/png' }]);
+    expect(twitterMetadata({ title: 'T', description: 'D', card })).toEqual({
       card: 'summary_large_image',
       title: 'T',
       description: 'D',
-      images: ['/og-default.png'],
+      images: [{ url: '/og/site?v=abc', alt: 'blog0 — AI for Everyone' }],
     });
   });
 });
 
 describe('committed assets (public/)', () => {
-  it('og-default.png is a 1200×630 PNG under 60 KB', () => {
-    expect(pngSize('og-default.png')).toEqual({ width: OG_IMAGE.width, height: OG_IMAGE.height });
-    expect(OG_IMAGE).toEqual({ path: '/og-default.png', width: 1200, height: 630 });
-    expect(statSync(path.join(PUBLIC, 'og-default.png')).size).toBeLessThan(60 * 1024);
-  });
-
   it('logo.png is 512×512 and favicon-32.png is 32×32', () => {
     expect(LOGO_PATH).toBe('/logo.png');
     expect(pngSize('logo.png')).toEqual({ width: 512, height: 512 });

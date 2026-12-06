@@ -20,10 +20,11 @@ import { getCurrentSite } from '@/server/site/current';
 
 export const dynamic = 'force-dynamic';
 
-/** Stage A: metadataBase + the default share image / large card for every public page. */
+/** Stage A: metadataBase + the site's share card / large card for every public page (SMA-149:
+ *  drawn from the wordmark and tagline in Admin → Site). */
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getCurrentSite();
-  return siteDefaultMetadata(site.wordmark);
+  return siteDefaultMetadata({ wordmark: site.wordmark, tagline: site.tagline });
 }
 
 export default async function SiteLayout({ children, layer = null }: { children: ReactNode; layer?: ReactNode }) {

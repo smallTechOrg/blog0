@@ -219,6 +219,9 @@ export const article = pgTable(
     aiGenerated: boolean('ai_generated').notNull().default(false),
     // What /p/<slug> opens (src/lib/opens-in.ts): 'auto' = HTML, else TLDR, else Read.
     opensIn: text('opens_in', { enum: OPENS_IN }).notNull().default('auto'),
+    // SMA-149: the writer's share image (an uploaded PNG/JPEG/GIF), shown inside the link-preview
+    // card next to the title; null = the card without an image. Cleared when the image is deleted.
+    shareImageId: uuid('share_image_id').references((): AnyPgColumn => mediaAsset.id, { onDelete: 'set null' }),
     bylineName: text('byline_name').notNull(),
     createdBy: uuid('created_by')
       .notNull()

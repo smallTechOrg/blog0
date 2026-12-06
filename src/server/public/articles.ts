@@ -21,7 +21,7 @@ import { getRenderedRevision } from '../content';
 import { countWords, WORDS_PER_MINUTE } from '../content/stats';
 import { htmlTextOf, type HtmlText } from '../b0html/text';
 import { getDb } from '../db/client';
-import { appUser, article, articleFormat, articleRevision } from '../db/schema';
+import { appUser, article, articleFormat, articleRevision, mediaAsset } from '../db/schema';
 import { readHtmlPayload, readListenPayload, readTldrPayload, type ListenPayload, type TldrPayload } from '../formats/payload';
 import { log } from '../log';
 import { getCurrentSite } from '../site/current';
@@ -134,6 +134,8 @@ export interface PublishedArticlePage {
   site: { wordmark: string; timezone: string };
   /** SMA-91: the HTML explainer's text version (server-side only: search metadata, JSON-LD). */
   htmlText: HtmlText | null;
+  /** SMA-149: the writer's share image, drawn inside the link-preview card (server-side only). */
+  shareImage: { storageKey: string; mimeType: string; sha256: string } | null;
 }
 
 /** The reader page's data for `/p/<slug>` — null for unknown, malformed or unpublished slugs. */
@@ -164,6 +166,9 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
       deckPayload: articleFormat.publishedPayload,
       listenPayload: listenFormat.publishedPayload,
       htmlPayload: htmlFormat.publishedPayload,
+      shareImageKey: mediaAsset.storageKey,
+      shareImageMime: mediaAsset.mimeType,
+      shareImageSha: mediaAsset.sha256,
     })
     .from(article)
     .innerJoin(articleRevision, onPublishedRevision)
@@ -171,6 +176,7 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
     .leftJoin(articleFormat, onTldr)
     .leftJoin(listenFormat, onListen)
     .leftJoin(htmlFormat, onHtml)
+    .leftJoin(mediaAsset, and(eq(mediaAsset.id, article.shareImageId), eq(mediaAsset.siteId, article.siteId)))
     .where(and(publishedWhere(site.id), eq(article.slug, slug)))
     .limit(1);
   if (!row) return null;
@@ -234,6 +240,10 @@ export async function loadPublishedArticle(slug: string): Promise<PublishedArtic
     contentUpdatedAt: (row.contentUpdatedAt as Date | null) ?? null,
     site: { wordmark: site.wordmark, timezone: site.timezone },
     htmlText: htmlPayload ? htmlTextOf(htmlPayload) : null,
+    shareImage:
+      row.shareImageKey && row.shareImageMime && row.shareImageSha
+        ? { storageKey: row.shareImageKey, mimeType: row.shareImageMime, sha256: row.shareImageSha }
+        : null,
   };
 }
 

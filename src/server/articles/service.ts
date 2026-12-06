@@ -22,6 +22,7 @@ import { ApiError } from '../http/api';
 import { log } from '../log';
 import { audioRefOf, deleteAssetIfUnreferenced, deleteStoredFiles } from '../media/cleanup';
 import { onArticleFirstPublished } from '../newsletter/issues/triggers';
+import { resolveShareImage } from '../og/share-image';
 import {
   findArticle,
   findRevision,
@@ -215,6 +216,10 @@ export async function updateArticle(
       if (body.subtopic !== undefined && body.subtopic !== row.subtopic) patch.subtopic = body.subtopic;
       if (body.aiGenerated !== undefined && body.aiGenerated !== row.aiGenerated) patch.aiGenerated = body.aiGenerated;
       if (body.opensIn !== undefined && body.opensIn !== row.opensIn) patch.opensIn = body.opensIn;
+      if (body.shareImage !== undefined) {
+        const shareImageId = await resolveShareImage(ctx.siteId, body.shareImage, tx);
+        if (shareImageId !== row.shareImageId) patch.shareImageId = shareImageId;
+      }
       if (body.isFeatured !== undefined && body.isFeatured !== row.isFeatured) patch.isFeatured = body.isFeatured;
       if (body.featuredRank !== undefined && body.featuredRank !== row.featuredRank) patch.featuredRank = body.featuredRank;
       if (body.inProgress !== undefined && body.inProgress !== row.inProgress) patch.inProgress = body.inProgress;

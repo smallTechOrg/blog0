@@ -62,6 +62,13 @@ async function usageByAsset(siteId: string, assetId?: string): Promise<Map<strin
     join article a on a.id = f.article_id
     join article_revision cur on cur.id = a.current_revision_id
     where m.site_id = ${siteId} and m.kind = 'image' ${only}
+    union
+    -- SMA-149: an article's share image
+    select distinct m.id as asset_id, a.id as article_id, a.slug as slug, a.status as status, cur.title as title, a.updated_at as updated_at
+    from media_asset m
+    join article a on a.site_id = m.site_id and a.share_image_id = m.id
+    join article_revision cur on cur.id = a.current_revision_id
+    where m.site_id = ${siteId} and m.kind = 'image' ${only}
     order by updated_at desc
   `);
   const out = new Map<string, MediaUsageDto[]>();

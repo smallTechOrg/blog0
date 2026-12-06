@@ -256,7 +256,7 @@ describe('article route metadata', () => {
     await seedArticle({ slug: 'og-test', title: 'OG test', dek: 'The dek.', bodyMd: BODY_A, firstPublishedAt: day(3), lastPublishedAt: day(7), deck: deckFrom(pre, [0]) });
 
     const page = await loadPublishedArticle('og-test');
-    const read = await articleRouteMetadata(page, 'read');
+    const read = await articleRouteMetadata(page, 'default');
     const tldr = await articleRouteMetadata(page, 'tldr');
 
     expect(read.title).toBe('OG test — blog0');
@@ -276,6 +276,7 @@ describe('article route metadata', () => {
     });
     expect((read.twitter as Record<string, unknown>).card).toBe('summary_large_image'); // Stage A item 2 (spec/ui.md §3)
     expect((tldr.openGraph as Record<string, unknown>).url).toBe(`${BASE}/p/og-test/tldr`);
+    expect((tldr.openGraph as Record<string, unknown>).title).toBe('OG test · TLDR'); // SMA-149
     expect(tldr.alternates?.canonical).toBe(`${BASE}/p/og-test`);
   });
 
