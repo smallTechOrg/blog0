@@ -148,7 +148,16 @@ export function PostCard({ post: p, variant = 'post', i }: PostCardProps) {
                 </Link>
               );
             }
-            if (m === 'deck' && only.tldr != null) return <Fragment key={m}>{quickButton('tldr', only.tldr)}</Fragment>;
+            if (m === 'deck' && only.tldr != null) {
+              // SMA-147: the deck opens as an article layer over this page, at its own address
+              return (
+                <Link key={m} className="quick__btn" href={modeHref(p.slug, 'deck', p.plainMode)} aria-label={'Summary of ' + p.title + ' — ' + only.tldr + ' min'}>
+                  <Icon name="bolt" size={14} />
+                  <span>TLDR</span>
+                  <span className="quick__d">{only.tldr + ' min'}</span>
+                </Link>
+              );
+            }
             if (m === 'listen' && only.listen != null) return <Fragment key={m}>{quickButton('listen', only.listen)}</Fragment>;
             if (m === 'html' && only.html) {
               return (

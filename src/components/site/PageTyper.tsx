@@ -13,6 +13,9 @@ const SEEN_AFTER_MS = 1000;
    re-decides the typing mark and, on Home, Archive, About and an article's Read page, types the whole page in — before
    the new page paints, so no text flashes in first. `data-typer` tells additions.css the engine
    has taken over from the pre-paint hide. */
+/* Whether the previous route was an article layer (SMA-147). */
+let lastWasLayer = false;
+
 export function PageTyper() {
   const pathname = usePathname();
   /* opening the deck rewrites /p/<slug> to /p/<slug>/tldr in place — the same page */
@@ -24,6 +27,11 @@ export function PageTyper() {
     setTypingRoute(pathname);
     /* SMA-49: an article that opens on its TLDR deck (the default) is not typed — the deck shows at once */
     if (document.querySelector('.tdeck')) delete document.documentElement.dataset.typing;
+    /* SMA-147: an article opened as a layer shows at once (it is there to be quick), and the page
+       underneath, shown again when the layer closes, was already on screen: neither types */
+    const inLayer = document.documentElement.hasAttribute('data-layer');
+    if (inLayer || lastWasLayer) delete document.documentElement.dataset.typing;
+    lastWasLayer = inLayer;
     const root = document.getElementById('blog0-root');
     /* lift the pre-paint hide first so the typewriter measures the real paint, with transitions
        held (a colour mid-transition would read as transparent); all in this frame */

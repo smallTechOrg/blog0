@@ -274,10 +274,10 @@ test.describe('reader site (blog0)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Archive' })).toBeVisible();
   });
 
-  test('a card’s TLDR opens the deck over the home page; Escape closes it at the same scroll position', async ({ page }) => {
+  test('SMA-147: a card’s TLDR opens the article as a layer over the home page (its own address); Escape closes it at the same scroll position', async ({ page }) => {
     await page.goto('/');
     const card = page.locator('section[aria-labelledby="feed-h"] .post', { hasText: SEEDED.expensive.title });
-    const tldr = card.getByRole('button', { name: new RegExp(`^Summary of ${SEEDED.expensive.title} — \\d+ min$`) });
+    const tldr = card.getByRole('link', { name: new RegExp(`^Summary of ${SEEDED.expensive.title} — \\d+ min$`) });
     await tldr.scrollIntoViewIfNeeded();
     await expect(tldr).toBeVisible();
     // The masthead compacts once the page scrolls (and scroll anchoring follows it): measure only
@@ -291,13 +291,38 @@ test.describe('reader site (blog0)', () => {
     await expect(deck.locator('.tdeck__big')).toHaveText(SEEDED.expensive.title);
     await expect(deck.locator('.tdeck__note')).toHaveCount(0); // no 'Lines selected by …' credit (SMA-41)
     expect(await deck.locator('.tdeck__seg').count()).toBeGreaterThanOrEqual(5);
-    expect(new URL(page.url()).pathname).toBe('/');
+    // the address is the article's (copyable); the home page stays mounted underneath, hidden
+    await expect(page).toHaveURL(new RegExp(`/p/${SEEDED.expensive.slug}(/tldr)?$`));
+    await expect(page.getByTestId('article-layer')).toBeAttached();
     await expect(page.locator('section[aria-labelledby="feed-h"]')).toBeAttached();
+    await expect(page.locator('section[aria-labelledby="feed-h"]')).toBeHidden();
 
     await page.keyboard.press('Escape');
     await expect(deck).toBeHidden();
-    expect(new URL(page.url()).pathname).toBe('/');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('article-layer')).toHaveCount(0);
+    await expect(page.locator('section[aria-labelledby="feed-h"]')).toBeVisible();
     expect(Math.abs((await settledScrollY(page)) - scrollBefore)).toBeLessThanOrEqual(2);
+  });
+
+  test('SMA-147: Read and HTML from a card open as a layer; Back returns to the page underneath; a reload is the full page', async ({ page }) => {
+    await page.goto('/');
+    const card = page.locator('section[aria-labelledby="feed-h"] .post', { hasText: SEEDED.expensive.title });
+    const read = card.getByRole('link', { name: new RegExp(`^Read ${SEEDED.expensive.title} — \\d+ min$`) });
+    await read.scrollIntoViewIfNeeded();
+    const scrollBefore = await settledScrollY(page);
+    await read.click();
+    await expect(page).toHaveURL(new RegExp(`/p/${SEEDED.expensive.slug}/read$`));
+    await expect(page.getByTestId('article-layer').locator('.readbody')).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(SEEDED.expensive.title));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('article-layer')).toHaveCount(0);
+    expect(Math.abs((await settledScrollY(page)) - scrollBefore)).toBeLessThanOrEqual(2);
+    // a direct load of an article address is the full page, never a layer
+    await page.goto(`/p/${SEEDED.expensive.slug}/read`);
+    await expect(page.locator('.readbody')).toBeVisible();
+    await expect(page.getByTestId('article-layer')).toHaveCount(0);
   });
 
   test('Archive: masthead nav types the wordmark again, month groups, topic filter, opening a deck article shows its deck untyped', async ({ page }) => {

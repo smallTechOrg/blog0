@@ -9,6 +9,7 @@ import type { ArticleViewModel } from '@/lib/view-models';
 import { cameFromSite } from '@/components/site/nav-origin';
 
 import { ArticleBody } from './ArticleBody';
+import { useArticleLayer } from './ArticleLayer';
 import { articleAddress } from './article-address';
 import { ArticleFoot } from './ArticleFoot';
 import { HtmlView } from './HtmlView';
@@ -59,15 +60,24 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
      to Read. Without an in-site origin (a shared link, a reload) closing keeps SMA-65's rules: the
      deck, Listen and HTML close to Read, Read closes to the home page. */
   const [entryView] = useState<'deck' | 'read' | 'listen' | 'html'>(deck ? 'deck' : mode);
-  const [fromSite, setFromSite] = useState(false);
+  const [fromSiteNav, setFromSite] = useState(false);
+  /* SMA-147: opened as a layer over another page of the site — the X and the entry view's close go
+     back to that page (closing the layer), never to the home page */
+  const layer = useArticleLayer();
+  const fromSite = fromSiteNav || layer !== null;
   useEffect(() => {
     // the tracker records this page in its own effect; read the origin once it has
     const t = setTimeout(() => setFromSite(cameFromSite(window.location.pathname)), 0);
     return () => clearTimeout(t);
   }, []);
   const backOnClose = (view: 'deck' | 'read' | 'listen' | 'html') => fromSite && entryView === view;
+  /** Back to where the reader came from: closes the layer, or one step back in the site. */
+  function goBack() {
+    if (layer) layer.close();
+    else router.back();
+  }
   function leave() {
-    if (cameFromSite(window.location.pathname)) router.back();
+    if (layer || cameFromSite(window.location.pathname)) goBack();
     else router.push('/');
   }
 
@@ -183,7 +193,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             editHref={editHref}
             times={{ read: a.times.read, tldr: a.times.tldr, listen: a.times.listen }}
             onClose={() => {
-              if (backOnClose('deck')) return router.back();
+              if (backOnClose('deck')) return goBack();
               setArrived(false);
               setDeck(false);
             }}
@@ -225,7 +235,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
           closeLabel={reading || htmlOnly ? (fromSite ? 'Back' : 'Back to all articles') : backOnClose(mode) ? 'Back' : undefined}
           onClose={() => {
             if (reading || htmlOnly) leave();
-            else if (backOnClose(mode)) router.back();
+            else if (backOnClose(mode)) goBack();
             else setMode('read');
           }}
         />
@@ -263,7 +273,7 @@ export function ArticleView({ article: a, initialMode = 'read', brand = FALLBACK
             bylineName={a.bylineName}
             blocks={a.blocks}
             listen={a.listen}
-            onClose={() => (backOnClose('listen') ? router.back() : setMode('read'))}
+            onClose={() => (backOnClose('listen') ? goBack() : setMode('read'))}
           />
         ) : null}
 

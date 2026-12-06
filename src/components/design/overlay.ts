@@ -36,6 +36,13 @@ export function useHeadTop(): number {
   return headTop;
 }
 
+/* SMA-147: an article layer closing puts the page underneath back at its own offset; an overlay
+   unmounting with it (the deck) must not then move the page to where the article was. */
+let holdUntil = 0;
+export function holdScroll(ms = 600): void {
+  holdUntil = performance.now() + ms;
+}
+
 function scrollOffset(): number {
   return window.pageYOffset || document.documentElement.scrollTop || 0;
 }
@@ -59,13 +66,20 @@ export function usePageLock({ overscroll = false, toTop = false }: { overscroll?
       document.body.style.overflow = prevOverflow;
       if (overscroll) root.style.overscrollBehavior = prevOverscroll;
       window.requestAnimationFrame(() => {
+        if (performance.now() < holdUntil) return; // a closing article layer owns the scroll
         if (Math.abs(scrollOffset() - at) <= 2) return;
-        try {
-          window.scrollTo({ top: at, behavior: 'auto' });
-        } catch {
-          window.scrollTo(0, at);
-        }
+        jumpTo(at); // 'auto' follows the page's smooth scrolling: the restore must not sweep
       });
     };
   }, [overscroll, toTop]);
+}
+
+/** Scrolls the window at once — never animated, whatever the page's `scroll-behavior` (the site's
+ *  smooth scrolling would otherwise sweep the whole page past on a page change). */
+export function jumpTo(top: number): void {
+  try {
+    window.scrollTo({ top, left: 0, behavior: 'instant' });
+  } catch {
+    window.scrollTo(0, top);
+  }
 }

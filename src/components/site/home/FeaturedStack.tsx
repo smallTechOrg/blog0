@@ -33,6 +33,9 @@ export function FeaturedStack({ posts }: FeaturedStackProps) {
        leaving every card stuck in its landed state. */
     const io = new IntersectionObserver(
       (entries) => {
+        // SMA-147: hidden under an article layer, every card reads as out of view — keep the pile as
+        // it was, so closing the layer shows it unchanged instead of settling the cards again
+        if (document.documentElement.hasAttribute('data-layer')) return;
         entries.forEach((en) => {
           en.target.classList.toggle('is-settled', en.isIntersecting);
         });
