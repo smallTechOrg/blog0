@@ -239,8 +239,9 @@ disabled tab).
   nothing reloaded or retyped. Another article opened from inside a layer stacks (its depth is kept in
   `history.state.b0LayerDepth`); the X closes the whole stack. A link from a layer to another page
   (Archive, About) goes there, starting at the top. A direct load or reload of an article address is
-  never intercepted: the full article page renders as before (`@layer/[...rest]` and
-  `@layer/default.tsx` render nothing). The card's TLDR button is a link to the article's deck (a
+  never intercepted: the full article page renders as before (`@layer/default.tsx` and one
+  empty `@layer/<route>/page.tsx` per site route render nothing — not a catch-all, which would claim
+  every path, `/admin` included, for the site layout). The card's TLDR button is a link to the article's deck (a
   layer); its Listen button still opens the compact player over the page (no address change).
 : every article carries one — **AI-Crafted** when the writer
   ticks the flag (`ai_generated`), **Hand-Crafted** otherwise — on the article head (not on cards)
