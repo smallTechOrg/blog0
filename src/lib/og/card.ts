@@ -2,7 +2,7 @@
 //
 // Two cards, drawn by src/server/og/card.tsx and served by src/app/og/…:
 //   - the site card (/og/site): the wordmark and tagline from Admin → Site — home, archive, about …
-//   - the article card (/og/p/<slug>/<route>): topic, title, the formats available (default first)
+//   - the article card (/og/p/<slug>/<route>): topic, title, dek, byline, the formats (default first)
 //     and, when the writer picked one, the share image beside them. A mode address (/read, /tldr,
 //     /listen, /html) highlights that mode; the plain address highlights none.
 // Every card address carries `?v=<version>`, a hash of everything drawn: a change (title, topic,
@@ -12,7 +12,7 @@
 import { modeOrder, type PlainMode } from '../opens-in';
 
 /** Bump when the card layout changes, so every card gets a new address. */
-export const CARD_DESIGN = 1;
+export const CARD_DESIGN = 2;
 
 export const CARD_SIZE = { width: 1200, height: 630 } as const;
 
@@ -36,6 +36,10 @@ export interface SiteCardInput {
 export interface ArticleCardInput {
   wordmark: string;
   title: string;
+  /** The article's dek (the line under its title), or '' */
+  dek: string;
+  /** The author's name, or '' */
+  byline: string;
   /** "Topic · Sub-topic", or '' */
   kicker: string;
   /** Labels of the published formats, the default mode first. */
@@ -49,6 +53,8 @@ export interface ArticleCardInput {
 /** What the card needs to know about the article (a subset of ArticleViewModel). */
 export interface CardArticle {
   title: string;
+  dek: string;
+  bylineName: string;
   topic: string;
   subtopic: string;
   mediaOnly: boolean;
@@ -82,6 +88,8 @@ export function articleCardInput(a: CardArticle, route: CardRoute, wordmark: str
   return {
     wordmark,
     title: a.title,
+    dek: a.dek.trim(),
+    byline: a.bylineName.trim(),
     kicker: [a.topic, a.subtopic].filter((t) => t.trim() !== '').join(' · '),
     formats: modeOrder(a.plainMode)
       .filter((m) => has[m])

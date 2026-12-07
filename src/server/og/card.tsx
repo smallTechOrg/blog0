@@ -95,24 +95,31 @@ function kickerText(kicker: string, max: number): string {
 const GLYPH = 0.52;
 
 /** The largest title size whose estimated wrap fits the column (3 lines when large, up to 5 when
- *  small); a title too long even then is cut at a word with an ellipsis. */
-export function titleLayout(title: string, columnPx: number): { size: number; text: string } {
+ *  small); a title too long even then is cut at a word with an ellipsis. Beside a dek (`withDek`)
+ *  the title gets at most 3 estimated lines with a wider glyph estimate, so the dek and byline
+ *  always keep their room even when the real wrap runs a line longer. */
+export function titleLayout(title: string, columnPx: number, withDek = false): { size: number; text: string } {
   const t = title.trim().replace(/\s+/g, ' ');
-  const lines = (size: number) => (size >= 64 ? 3 : size >= 52 ? 4 : 5);
-  for (const size of [80, 72, 64, 58, 52, 46]) {
-    const perLine = Math.floor(columnPx / (size * GLYPH));
+  const glyph = withDek ? 0.58 : GLYPH;
+  const lines = (size: number) => (withDek ? 3 : size >= 64 ? 3 : size >= 52 ? 4 : 5);
+  const sizes = withDek ? [72, 64, 58, 52, 46] : [80, 72, 64, 58, 52, 46];
+  for (const size of sizes) {
+    const perLine = Math.floor(columnPx / (size * glyph));
     if (Math.ceil(t.length / perLine) <= lines(size)) return { size, text: t };
   }
   const size = 46;
-  return { size, text: clip(t, Math.floor(columnPx / (size * GLYPH)) * lines(size)) };
+  return { size, text: clip(t, Math.floor(columnPx / (size * glyph)) * lines(size)) };
 }
 
 const IMAGE_PANEL = 440;
+const DEK_SIZE = 28;
 const PAD = 72;
 
 export async function renderArticleCard(input: ArticleCardInput, image: { dataUrl: string } | null): Promise<ArrayBuffer> {
   const column = CARD_SIZE.width - PAD * 2 - (image ? IMAGE_PANEL : 0);
-  const title = titleLayout(input.title, column);
+  const title = titleLayout(input.title, column, input.dek !== '');
+  // the dek: at most two lines (Space Grotesk 500 at 28 px ≈ 0.5 em per glyph)
+  const dek = input.dek ? clip(input.dek, Math.floor(column / (DEK_SIZE * 0.5)) * 2) : '';
   // the narrower column beside an image: smaller pills and wordmark, so four formats still fit one row
   const pill = image ? { font: 22, pad: '6px 16px', gap: 10, mark: 38 } : { font: 26, pad: '7px 20px', gap: 12, mark: 46 };
   return png(
@@ -121,10 +128,18 @@ export async function renderArticleCard(input: ArticleCardInput, image: { dataUr
         <div style={{ display: 'flex', height: 34, fontSize: 26, fontWeight: 500, color: C.accentInk, letterSpacing: 2, textTransform: 'uppercase' }}>
           {kickerText(input.kicker, image ? 34 : 52)}
         </div>
-        <div style={{ display: 'flex', flexGrow: 1, alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'center' }}>
           <div style={{ display: 'flex', fontSize: title.size, fontWeight: 700, color: C.text, lineHeight: 1.08, letterSpacing: -title.size * 0.02 }}>
             {title.text}
           </div>
+          {dek ? (
+            <div style={{ display: 'flex', marginTop: 18, fontSize: DEK_SIZE, fontWeight: 500, color: C.muted, lineHeight: 1.3 }}>{dek}</div>
+          ) : null}
+          {input.byline ? (
+            <div style={{ display: 'flex', marginTop: dek ? 16 : 20, fontSize: 24, fontWeight: 500, color: C.accentInk }}>
+              {clip('By ' + input.byline, image ? 40 : 60)}
+            </div>
+          ) : null}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ display: 'flex', gap: pill.gap }}>

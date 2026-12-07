@@ -137,8 +137,9 @@ summary_large_image`:
   description (`<meta name="description">`, `og:description`) is the tagline too, so a tagline edit
   reaches search engines and previews on their next visit.
 - **Article card** `/og/p/<slug>/<article|read|tldr|listen|html>?v=…`: the topic · sub-topic, the
-  title (sized to fit, cut at a word only past five lines), the published formats as pills in the
-  default-first order and the wordmark. When the writer set a **share image** (Write tab → Settings →
+  title (sized to fit; cut at a word only when it can't fit), the dek (the HTML lead when there is no
+  dek; at most two lines) in `--muted`, "By <author>" in `--accent-ink`, the published formats as
+  pills in the default-first order and the wordmark. When the writer set a **share image** (Write tab → Settings →
   Share image: upload one or pick one of the article's images; PNG, JPEG or GIF — the renderer can't
   draw WebP) it fills a 440 px panel on the right, never covered by text.
 - **Mode addresses** share as that mode: on `/p/<slug>/read|tldr|listen|html` (when that mode is

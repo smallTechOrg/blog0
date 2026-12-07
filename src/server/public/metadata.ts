@@ -159,7 +159,7 @@ export function articleStructuredData(page: PublishedArticlePage): Record<string
     title: page.article.title,
     dek: page.article.dek || fallbackDescription(page),
     authorName: page.article.bylineName,
-    imagePath: articleShareCard(page.article, 'default', page.site.wordmark, page.shareImage).path,
+    imagePath: articleShareCard(sharedArticle(page), 'default', page.site.wordmark, page.shareImage).path,
     firstPublishedAt: page.publishedAt,
     contentUpdatedAt: page.contentUpdatedAt,
     // an HTML-only article: its text version is the body search engines get
@@ -188,9 +188,14 @@ function fallbackDescription(page: PublishedArticlePage): string {
 }
 
 /** `generateMetadata` for `/p/<slug>` and its mode addresses; empty for an unknown slug (the page 404s). */
+/** The article as the page metadata and its card see it: the dek, or the HTML lead when there is none. */
+export function sharedArticle(page: PublishedArticlePage): ArticleViewModel {
+  return page.article.dek ? page.article : { ...page.article, dek: fallbackDescription(page) };
+}
+
 export function articleRouteMetadata(page: PublishedArticlePage | null, route: CardRoute): Metadata {
   if (!page) return {};
-  return articleMetadata(page.article.dek ? page.article : { ...page.article, dek: fallbackDescription(page) }, {
+  return articleMetadata(sharedArticle(page), {
     wordmark: page.site.wordmark,
     route,
     publishedAt: page.publishedAt,

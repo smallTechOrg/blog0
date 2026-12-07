@@ -19,6 +19,8 @@ import { isShareImageType, isShareImageUrl, mediaImagesIn } from '@/lib/og/share
 function art(over: Partial<CardArticle> = {}): CardArticle {
   return {
     title: 'An Ode to the Zen of Python',
+    dek: 'Wisdom for daily life.',
+    bylineName: 'Sai',
     topic: 'Python',
     subtopic: 'Philosophy',
     mediaOnly: false,
@@ -37,6 +39,8 @@ describe('article card input', () => {
     expect(input).toEqual({
       wordmark: 'blog0',
       title: 'An Ode to the Zen of Python',
+      dek: 'Wisdom for daily life.',
+      byline: 'Sai',
       kicker: 'Python · Philosophy',
       formats: ['TLDR', 'Read', 'Listen'],
       highlight: null,
@@ -75,6 +79,8 @@ describe('card addresses', () => {
     for (const changed of [
       articleCardInput(art({ title: 'Another title' }), 'default', 'blog0', null),
       articleCardInput(art({ topic: 'AI' }), 'default', 'blog0', null),
+      articleCardInput(art({ dek: 'Another dek.' }), 'default', 'blog0', null),
+      articleCardInput(art({ bylineName: 'Asha' }), 'default', 'blog0', null),
       articleCardInput(art(), 'tldr', 'blog0', null),
       articleCardInput(art(), 'default', 'blog1', null),
       articleCardInput(art(), 'default', 'blog0', { sha256: 'aa' }),
