@@ -48,7 +48,7 @@ COPY --from=build /app/public/ ./public/
 # Read through process.cwd() paths at runtime (db/migrate.ts, jev/prompt.ts, og/card.tsx) — not traced by Next.
 COPY --from=build /app/src/server/db/migrations/ ./src/server/db/migrations/
 COPY --from=build /app/src/server/jev/prompts/ ./src/server/jev/prompts/
-COPY --from=build /app/src/server/og/fonts/ ./src/server/og/fonts/
+COPY --from=build /app/src/server/og/assets/ ./src/server/og/assets/
 # GCP deploy (§12.7): the first-deploy content seed reads the 5 posts + their committed deck fixtures.
 COPY --from=build /app/src/server/seed/posts/*.md ./src/server/seed/posts/
 COPY --from=build /app/src/server/seed/decks/*.json ./src/server/seed/decks/

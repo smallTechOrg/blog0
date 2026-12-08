@@ -2,7 +2,7 @@
 //
 // Two cards, drawn by src/server/og/card.tsx and served by src/app/og/…:
 //   - the site card (/og/site): the wordmark and tagline from Admin → Site — home, archive, about …
-//   - the article card (/og/p/<slug>/<route>): topic, title, dek, byline, the formats (default first)
+//   - the article card (/og/p/<slug>/<route>): title, byline, dek, topic chips, the formats (default first)
 //     and, when the writer picked one, the share image beside them. A mode address (/read, /tldr,
 //     /listen, /html) highlights that mode; the plain address highlights none.
 // Every card address carries `?v=<version>`, a hash of everything drawn: a change (title, topic,
@@ -12,7 +12,7 @@
 import { modeOrder, type PlainMode } from '../opens-in';
 
 /** Bump when the card layout changes, so every card gets a new address. */
-export const CARD_DESIGN = 2;
+export const CARD_DESIGN = 3;
 
 export const CARD_SIZE = { width: 1200, height: 630 } as const;
 
@@ -40,10 +40,11 @@ export interface ArticleCardInput {
   dek: string;
   /** The author's name, or '' */
   byline: string;
-  /** "Topic · Sub-topic", or '' */
-  kicker: string;
-  /** Labels of the published formats, the default mode first. */
-  formats: string[];
+  /** The topic and sub-topic chips ('' when unset). */
+  topic: string;
+  subtopic: string;
+  /** The published formats, the default mode first: label ("Read") and detail ("3 min", "interactive"). */
+  formats: Array<{ mode: PlainMode; label: string; detail: string }>;
   /** The label of the mode the shared address opens, or null (plain address / mode not published). */
   highlight: string | null;
   /** The share image (sha256 of its bytes, so a replaced image changes the version), or null. */
@@ -63,6 +64,7 @@ export interface CardArticle {
   deck: unknown;
   listen: unknown;
   html: unknown;
+  times: { read: number | null; tldr: number | null; listen: number | null };
 }
 
 /** The modes the article has published (a slideshow-only post has no Read and no Listen). */
@@ -90,13 +92,21 @@ export function articleCardInput(a: CardArticle, route: CardRoute, wordmark: str
     title: a.title,
     dek: a.dek.trim(),
     byline: a.bylineName.trim(),
-    kicker: [a.topic, a.subtopic].filter((t) => t.trim() !== '').join(' · '),
+    topic: a.topic.trim(),
+    subtopic: a.subtopic.trim(),
     formats: modeOrder(a.plainMode)
       .filter((m) => has[m])
-      .map((m) => MODE_LABEL[m]),
+      .map((m) => ({ mode: m, label: MODE_LABEL[m], detail: modeDetail(m, a.times) })),
     highlight: shared ? MODE_LABEL[shared] : null,
     image,
   };
+}
+
+/** "3 min" for Read / TLDR / Listen, "interactive" for HTML (the site's cards say the same). */
+function modeDetail(mode: PlainMode, times: CardArticle['times']): string {
+  if (mode === 'html') return 'interactive';
+  const min = mode === 'read' ? times.read : mode === 'deck' ? times.tldr : times.listen;
+  return min != null ? `${min} min` : '';
 }
 
 /** FNV-1a (32-bit) of the JSON of what is drawn, base 36. */
@@ -127,7 +137,7 @@ export function cardRouteOf(segment: string): CardRoute | null {
 /** The image's description (og:image:alt). */
 export function articleCardAlt(input: ArticleCardInput): string {
   const lead = input.highlight ? `${input.title} — ${input.highlight}` : input.title;
-  return `${lead}. ${input.wordmark}${input.formats.length ? ': ' + input.formats.join(', ') : ''}`;
+  return `${lead}. ${input.wordmark}${input.formats.length ? ': ' + input.formats.map((f) => f.label).join(', ') : ''}`;
 }
 
 export function siteCardAlt(input: SiteCardInput): string {

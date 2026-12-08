@@ -129,21 +129,29 @@ as description and the site card, so the newsletter link pages inherit them.
 
 **Link previews (SMA-149, replaces the committed `og-default.png`).** Every public page's
 `openGraph.images` / `twitter.images` is a generated 1200×630 PNG card (`src/lib/og/card.ts` what it
-shows, `src/server/og/card.tsx` drawing it with `next/og` in Space Grotesk and the light brand
-colours, routes under `src/app/og/`), with `og:image:alt` describing it and `twitter:card =
-summary_large_image`:
-- **Site card** `/og/site?v=…` — home, archive, about, privacy, newsletter pages: the wordmark (its
-  trailing digit in `--accent`) and the tagline from Admin → Site, a 10 px `--accent` rule. The site
+shows, `src/server/og/card.tsx` drawing it with `next/og`, routes under `src/app/og/`), with
+`og:image:alt` describing it and `twitter:card = summary_large_image`. The cards follow the
+designer's dark layout: `#1c1b18` ground with a faint 22 px dot grid and amber (`--accent`) glows,
+the logo mark + the wordmark in `--accent` (Space Grotesk), centred. Faces and the mark live in
+`src/server/og/assets/` (Space Grotesk, JetBrains Mono, Source Serif 4 Italic — static TTFs, OFL;
+`mark.png`), copied by the Dockerfile.
+- **Site card** `/og/site?v=…` — home, archive, about, privacy, newsletter pages: the large mark +
+  wordmark and, under them, the tagline from Admin → Site in Source Serif italic. The site
   description (`<meta name="description">`, `og:description`) is the tagline too, so a tagline edit
   reaches search engines and previews on their next visit.
-- **Article card** `/og/p/<slug>/<article|read|tldr|listen|html>?v=…`: the topic · sub-topic, the
-  title (sized to fit; cut at a word only when it can't fit), the dek (the HTML lead when there is no
-  dek; at most two lines) in `--muted`, "By <author>" in `--accent-ink`, the published formats as
-  pills in the default-first order and the wordmark. When the writer set a **share image** (Write tab → Settings →
-  Share image: upload one or pick one of the article's images; PNG, JPEG or GIF — the renderer can't
-  draw WebP) it fills a 440 px panel on the right, never covered by text.
+- **Article card** `/og/p/<slug>/<article|read|tldr|listen|html>?v=…`: the mark + wordmark at the
+  top; the title (40 px, shrinking to 34 / 30 px and two lines for a long one, cut at a word only when
+  it can't fit); the author's name; the dek (the HTML lead when there is no dek) in JetBrains Mono, at
+  most four lines of a 580 px column (three under a shrunken title); then one row — the topic chip
+  (amber on amber-tint) and sub-topic chip (outlined) on the left, one pill per published format on
+  the right in the default-first order, each with its icon, label and time ("3 min"; HTML says
+  "interactive"). The row is 580 px when it fits and widens when it doesn't; then the times drop,
+  then the sub-topic. With no topic the pills are centred. When the writer set a **share image**
+  (Write tab → Settings → Share image: upload one or pick one of the article's images; PNG, JPEG or
+  GIF — the renderer can't draw WebP) it fills a 440 px panel on the right, never covered by text, and
+  the rest centres in the remaining 760 px.
 - **Mode addresses** share as that mode: on `/p/<slug>/read|tldr|listen|html` (when that mode is
-  published) the card highlights the mode's pill, `og:title`/`twitter:title` read `<Title> · <Mode>`
+  published) the card highlights the mode's pill (amber border and label), `og:title`/`twitter:title` read `<Title> · <Mode>`
   and `og:url` is the mode address. The plain `/p/<slug>` highlights nothing. `<title>` and the
   canonical (the plain address) never change.
 - **Versioned addresses:** `v` is a hash of everything drawn (and `CARD_DESIGN`), so any change gives

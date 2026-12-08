@@ -29,30 +29,39 @@ function art(over: Partial<CardArticle> = {}): CardArticle {
     deck: {},
     listen: {},
     html: null,
+    times: { read: 3, tldr: 1, listen: 7 },
     ...over,
   };
 }
 
 describe('article card input', () => {
-  it('lists the published formats, the default mode first, under "Topic · Sub-topic"', () => {
+  it('lists the published formats, the default mode first, with their times, beside the topic chips', () => {
     const input = articleCardInput(art(), 'default', 'blog0', null);
     expect(input).toEqual({
       wordmark: 'blog0',
       title: 'An Ode to the Zen of Python',
       dek: 'Wisdom for daily life.',
       byline: 'Sai',
-      kicker: 'Python · Philosophy',
-      formats: ['TLDR', 'Read', 'Listen'],
+      topic: 'Python',
+      subtopic: 'Philosophy',
+      formats: [
+        { mode: 'deck', label: 'TLDR', detail: '1 min' },
+        { mode: 'read', label: 'Read', detail: '3 min' },
+        { mode: 'listen', label: 'Listen', detail: '7 min' },
+      ],
       highlight: null,
       image: null,
     });
-    expect(articleCardInput(art({ plainMode: 'html', html: {} }), 'default', 'blog0', null).formats).toEqual(['HTML', 'Read', 'TLDR', 'Listen']);
-    expect(articleCardInput(art({ subtopic: '' }), 'default', 'blog0', null).kicker).toBe('Python');
+    const labels = (a: CardArticle) => articleCardInput(a, 'default', 'blog0', null).formats.map((f) => f.label);
+    expect(labels(art({ plainMode: 'html', html: {} }))).toEqual(['HTML', 'Read', 'TLDR', 'Listen']);
+    expect(articleCardInput(art({ html: {} }), 'default', 'blog0', null).formats.find((f) => f.mode === 'html')?.detail).toBe('interactive');
+    expect(articleCardInput(art({ times: { read: null, tldr: 1, listen: 7 } }), 'default', 'blog0', null).formats[1]).toEqual({ mode: 'read', label: 'Read', detail: '' });
+    expect(articleCardInput(art({ subtopic: ' ' }), 'default', 'blog0', null).subtopic).toBe('');
   });
 
   it('a slideshow-only post has no Read and no Listen', () => {
     expect(publishedModes(art({ mediaOnly: true }))).toEqual({ read: false, deck: true, listen: false, html: false });
-    expect(articleCardInput(art({ mediaOnly: true }), 'default', 'blog0', null).formats).toEqual(['TLDR']);
+    expect(articleCardInput(art({ mediaOnly: true }), 'default', 'blog0', null).formats.map((f) => f.label)).toEqual(['TLDR']);
   });
 
   it('a mode address highlights its mode; a mode that is not published highlights nothing', () => {
@@ -79,6 +88,8 @@ describe('card addresses', () => {
     for (const changed of [
       articleCardInput(art({ title: 'Another title' }), 'default', 'blog0', null),
       articleCardInput(art({ topic: 'AI' }), 'default', 'blog0', null),
+      articleCardInput(art({ subtopic: 'Zen' }), 'default', 'blog0', null),
+      articleCardInput(art({ times: { read: 4, tldr: 1, listen: 7 } }), 'default', 'blog0', null),
       articleCardInput(art({ dek: 'Another dek.' }), 'default', 'blog0', null),
       articleCardInput(art({ bylineName: 'Asha' }), 'default', 'blog0', null),
       articleCardInput(art(), 'tldr', 'blog0', null),
