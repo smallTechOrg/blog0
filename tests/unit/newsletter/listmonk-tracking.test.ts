@@ -86,6 +86,15 @@ describe('ListmonkSender template ensure', () => {
   const sender = () => new ListmonkSender({ url: 'http://listmonk.test:9000', apiUser: 'blog0', apiToken: new Secret('tok'), listId: 3 });
   const issue = { issueId: 'i1', number: 1, subject: 'S', html: '<a href="https://blog.test/p/a">A</a>', text: 'Read: https://blog.test/p/a' };
 
+  it('SMA-154: sends BLOG0_MAIL_REPLY_TO as the campaign\'s Reply-To header, and no header without one', async () => {
+    stubFetch([{ id: 5, name: BLOG0_TEMPLATE_NAME, type: 'campaign', body: BLOG0_TEMPLATE_BODY }]);
+    await new ListmonkSender({ url: 'http://listmonk.test:9000', apiUser: 'blog0', apiToken: new Secret('tok'), listId: 3, replyTo: 'contact@blog.test' }).createIssue(issue);
+    await sender().createIssue(issue);
+    const campaigns = calls.filter((c) => c.path === '/api/campaigns');
+    expect((campaigns[0]!.body as { headers?: unknown }).headers).toEqual([{ 'Reply-To': 'contact@blog.test' }]);
+    expect(campaigns[1]!.body).not.toHaveProperty('headers');
+  });
+
   it('the template body carries the TrackView pixel after the content', () => {
     expect(BLOG0_TEMPLATE_BODY).toContain('{{ template "content" . }}');
     expect(BLOG0_TEMPLATE_BODY).toContain('{{ TrackView }}');

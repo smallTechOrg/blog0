@@ -134,6 +134,8 @@ jobs:
           BLOG0_SMTP_USER: ${{ secrets.BLOG0_SMTP_USER }}
           BLOG0_SMTP_PASS: ${{ secrets.BLOG0_SMTP_PASS }}
           BLOG0_SMTP_FROM: ${{ secrets.BLOG0_SMTP_FROM }}
+          # SMA-154: not a secret — a repository variable (Settings → Variables), e.g. contact@example.com
+          BLOG0_MAIL_REPLY_TO: ${{ vars.BLOG0_MAIL_REPLY_TO }}
           BLOG0_HEARTBEAT_BACKUP_URL: ${{ secrets.BLOG0_HEARTBEAT_BACKUP_URL }}
           BLOG0_HEARTBEAT_TICK_URL: ${{ secrets.BLOG0_HEARTBEAT_TICK_URL }}
         run: |

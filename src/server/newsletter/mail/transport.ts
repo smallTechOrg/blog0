@@ -116,6 +116,7 @@ export function listUnsubscribeHeaders(url: string | undefined): Record<string, 
 export class SmtpTransport implements MailTransport {
   readonly kind = 'smtp' as const;
   readonly #from: string;
+  readonly #replyTo: string | null;
   readonly #transporter: Transporter;
 
   /**
@@ -124,6 +125,7 @@ export class SmtpTransport implements MailTransport {
    */
   constructor(smtp: SmtpConfig, options: { requireTLS?: boolean } = {}) {
     this.#from = smtp.from;
+    this.#replyTo = smtp.replyTo ?? null;
     this.#transporter = nodemailer.createTransport({
       host: smtp.host,
       port: smtp.port,
@@ -141,7 +143,15 @@ export class SmtpTransport implements MailTransport {
     let providerMessageId: string | null = null;
     let failure: unknown = null;
     try {
-      const info = await this.#transporter.sendMail({ from: this.#from, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html, headers });
+      const info = await this.#transporter.sendMail({
+        from: this.#from,
+        ...(this.#replyTo ? { replyTo: this.#replyTo } : {}),
+        to: msg.to,
+        subject: msg.subject,
+        text: msg.text,
+        html: msg.html,
+        headers,
+      });
       providerMessageId = typeof info.messageId === 'string' ? info.messageId : null;
     } catch (err) {
       failure = err;
