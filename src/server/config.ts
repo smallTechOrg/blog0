@@ -127,6 +127,8 @@ export interface SmtpConfig {
   pass: Secret | null;
   /** `Name <address>` or a bare address — the From of every transactional message. */
   from: string;
+  /** SMA-154: BLOG0_MAIL_REPLY_TO — where replies go (a `Reply-To` header); null ⇒ replies go to From. */
+  replyTo?: string | null;
 }
 
 /** BLOG0_LISTMONK_*: present only when `sender === 'listmonk'` (§13.3). */
@@ -137,6 +139,8 @@ export interface ListmonkConfig {
   apiToken: Secret;
   /** The one Listmonk list blog0 mirrors into. */
   listId: number;
+  /** SMA-154: BLOG0_MAIL_REPLY_TO, sent as each campaign's `Reply-To` header; null ⇒ none. */
+  replyTo?: string | null;
 }
 
 export interface NewsletterConfig {
@@ -431,6 +435,11 @@ const MAILBOX_RE = /^(?:[^<>\r\n]*<[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\
  * Pushes every problem onto `problems`; the caller aggregates them into one ConfigError.
  */
 function loadNewsletter(problems: string[], env: Env): NewsletterConfig {
+  // --- Reply-To (SMA-154): one address for every message blog0 sends — confirmations, test issues and
+  // newsletter campaigns. Optional; unset ⇒ replies go to the From address.
+  const replyTo = plain(env, 'BLOG0_MAIL_REPLY_TO') ?? null;
+  if (replyTo !== null && !MAILBOX_RE.test(replyTo)) problems.push('BLOG0_MAIL_REPLY_TO must be an email address or `Name <address>`');
+
   // --- SMTP transport: BLOG0_SMTP_HOST decides; the other SMTP values are read only when it is set.
   let smtp: SmtpConfig | null = null;
   const host = plain(env, 'BLOG0_SMTP_HOST');
@@ -455,6 +464,7 @@ function loadNewsletter(problems: string[], env: Env): NewsletterConfig {
       user: user ?? null,
       pass: pass === undefined ? null : new Secret(pass),
       from: from ?? '',
+      replyTo,
     };
   }
 
@@ -485,7 +495,7 @@ function loadNewsletter(problems: string[], env: Env): NewsletterConfig {
     const listIdRaw = plain(env, 'BLOG0_LISTMONK_LIST_ID');
     const listId = listIdRaw === undefined ? 0 : int(problems, env, 'BLOG0_LISTMONK_LIST_ID', 0, 1, Number.MAX_SAFE_INTEGER);
     if (listIdRaw === undefined) problems.push(requiredWith('BLOG0_LISTMONK_LIST_ID'));
-    listmonk = { url: url ?? '', apiUser: apiUser ?? '', apiToken: new Secret(apiToken ?? ''), listId };
+    listmonk = { url: url ?? '', apiUser: apiUser ?? '', apiToken: new Secret(apiToken ?? ''), listId, replyTo };
   }
 
   // --- Webhook bearer secret: optional; unset ⇒ the webhook route answers 404.

@@ -48,6 +48,7 @@ makes the server log one aggregated error and exit 1 before serving.
 | `BLOG0_SMTP_PORT` | optional | — | no | default `587` (STARTTLS required); `465` → implicit TLS |
 | `BLOG0_SMTP_USER` / `BLOG0_SMTP_PASS` | with an authenticating relay | — | `PASS`: **yes** | set both, or both empty for an IP-allowlisted relay |
 | `BLOG0_SMTP_FROM` | with `BLOG0_SMTP_HOST` | — | no | `Name <address>` on the domain the DNS records cover, e.g. `blog0 <newsletter@example.com>` |
+| `BLOG0_MAIL_REPLY_TO` | no | — | no | `Reply-To` of every message (confirmations, test issues, newsletter campaigns), e.g. `contact@example.com`; empty ⇒ replies go to From. Production: the repository **variable** `BLOG0_MAIL_REPLY_TO` |
 | `BLOG0_NEWSLETTER_SENDER` | for real issues: `listmonk` | — | no | `listmonk` \| `stub` (default; issues recorded, never delivered) |
 | `BLOG0_LISTMONK_URL` / `BLOG0_LISTMONK_API_USER` / `BLOG0_LISTMONK_LIST_ID` | with sender `listmonk` | — | no | Listmonk base URL as the container reaches it (e.g. `http://listmonk:9000`), the API user, the list id |
 | `BLOG0_LISTMONK_API_TOKEN` | with sender `listmonk` | — | **yes** | the API user's token |

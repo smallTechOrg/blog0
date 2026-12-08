@@ -149,7 +149,9 @@ describe('POST /api/newsletter — delivery', () => {
   it.skipIf(stack === null)(`SMTP into the Mailpit sink → 'sent' for new, pending, confirmed, capped and suppressed alike; the message arrives${stack ? '' : ` — ${LISTMONK_TEST_STACK_DOWN_REASON}`}`, async () => {
     const env = stack!;
     const host = new URL(env.mailpitUrl).hostname;
-    resetMailTransportForTests(new SmtpTransport({ host, port: 1025, user: null, pass: null, from: 'blog0 <newsletter@example.test>' }, { requireTLS: false }));
+    resetMailTransportForTests(
+      new SmtpTransport({ host, port: 1025, user: null, pass: null, from: 'blog0 <newsletter@example.test>', replyTo: 'contact@example.test' }, { requireTLS: false }),
+    );
     const run = Date.now().toString(36);
 
     const emails = await everyState(`smtp-${run}`);
@@ -160,6 +162,8 @@ describe('POST /api/newsletter — delivery', () => {
     const box = mailpit(env);
     const arrived = await box.waitForMessagesTo(`smtp-${run}-new@example.test`);
     expect(arrived.length).toBeGreaterThanOrEqual(1);
+    // SMA-154: the confirmation carries the configured Reply-To
+    expect(arrived[0]!.ReplyTo?.map((r) => r.Address)).toEqual(['contact@example.test']);
     const [msg] = await getDb().select().from(newsletterMessage).where(eq(newsletterMessage.toEmail, `smtp-${run}-new@example.test`));
     expect(msg).toMatchObject({ transport: 'smtp', status: 'sent', kind: 'confirmation' });
     expect(logs.find('newsletter.mail').some((l) => l.transport === 'smtp' && l.outcome === 'sent')).toBe(true);

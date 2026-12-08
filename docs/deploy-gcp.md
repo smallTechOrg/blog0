@@ -62,6 +62,12 @@ Needs `gcloud` (admin login on the project), `gh` (admin on the repo), `jq`, `op
 `BLOG0_SMTP_USER`, `BLOG0_SMTP_PASS` (the app password), `BLOG0_SMTP_FROM`, `BLOG0_ADMIN_EMAIL`
 (optional: `BLOG0_ADMIN_NAME`, `BLOG0_HEARTBEAT_BACKUP_URL`, `BLOG0_HEARTBEAT_TICK_URL`).
 
+Replies: set the repository **variable** (not a secret) `BLOG0_MAIL_REPLY_TO`, e.g.
+`gh variable set BLOG0_MAIL_REPLY_TO --body contact@example.com`. Every confirmation, test issue and
+newsletter campaign then carries `Reply-To: <it>`. When `BLOG0_SMTP_FROM` is a different address than
+`BLOG0_SMTP_USER` on Gmail / Workspace, add it to that account first (Gmail → Settings → Accounts →
+“Send mail as”), or Gmail rewrites the From back to the account's own address.
+
 ```bash
 gcloud auth login && gh auth login
 bash infra/bootstrap.sh --dry-run        # read-only: shows every create/set it would do
