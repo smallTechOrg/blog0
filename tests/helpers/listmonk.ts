@@ -97,6 +97,8 @@ export interface MailpitMessageSummary {
   ID: string;
   Subject: string;
   To: Array<{ Address: string }>;
+  /** Mailpit lists the Reply-To mailboxes of each message (SMA-154). */
+  ReplyTo?: Array<{ Address: string }>;
 }
 
 /** Mailpit's API (http://127.0.0.1:8025/api/v1): what the test stack "delivered". */

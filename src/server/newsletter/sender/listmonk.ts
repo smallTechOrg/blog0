@@ -264,10 +264,14 @@ export class ListmonkSender implements NewsletterSender {
   #templateId: number | null = null;
   #tracking: { value: boolean; at: number } | null = null;
 
+  /** SMA-154: each campaign's Reply-To (BLOG0_MAIL_REPLY_TO); null ⇒ Listmonk's default (From). */
+  readonly #replyTo: string | null;
+
   constructor(config: ListmonkConfig) {
     this.#baseUrl = config.url.replace(/\/+$/, '');
     this.#auth = `token ${config.apiUser}:${config.apiToken.reveal()}`;
     this.#listId = config.listId;
+    this.#replyTo = config.replyTo ?? null;
   }
 
   get listId(): number {
@@ -550,6 +554,7 @@ export class ListmonkSender implements NewsletterSender {
         altbody: toListmonkExpressions(i.text),
         template_id: templateId,
         tags: ['blog0', `issue:${i.issueId}`],
+        ...(this.#replyTo ? { headers: [{ 'Reply-To': this.#replyTo }] } : {}),
       },
     });
     return { campaignId: String(data.id) };

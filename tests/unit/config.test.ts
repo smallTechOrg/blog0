@@ -284,7 +284,7 @@ describe('loadConfig — newsletter (Phase 7, spec/architecture.md §10)', () =>
       baseEnv({ BLOG0_SMTP_HOST: 'relay.internal', BLOG0_SMTP_PORT: '465 # implicit TLS', BLOG0_SMTP_USER: '', BLOG0_SMTP_PASS: '', BLOG0_SMTP_FROM: 'newsletter@example.com' }),
     );
 
-    expect(config.newsletter.smtp).toEqual({ host: 'relay.internal', port: 465, user: null, pass: null, from: 'newsletter@example.com' });
+    expect(config.newsletter.smtp).toEqual({ host: 'relay.internal', port: 465, user: null, pass: null, from: 'newsletter@example.com', replyTo: null });
   });
 
   it('requires From with a host, rejects a lone user or pass, a bad port and a malformed From', () => {
@@ -299,6 +299,16 @@ describe('loadConfig — newsletter (Phase 7, spec/architecture.md §10)', () =>
     expect(badPortAndFrom).toEqual([
       expect.stringMatching(/^BLOG0_SMTP_PORT must be an integer between 1 and 65535/),
       expect.stringMatching(/^BLOG0_SMTP_FROM must be an email address or `Name <address>`/),
+    ]);
+  });
+
+  it('SMA-154: BLOG0_MAIL_REPLY_TO is optional, validated, and reaches both the SMTP transport and the Listmonk sender', () => {
+    expect(loadConfig(baseEnv({ ...SMTP, ...LISTMONK })).newsletter.smtp?.replyTo).toBeNull();
+    const config = loadConfig(baseEnv({ ...SMTP, ...LISTMONK, BLOG0_MAIL_REPLY_TO: 'blog0 <contact@example.com>' }));
+    expect(config.newsletter.smtp?.replyTo).toBe('blog0 <contact@example.com>');
+    expect(config.newsletter.listmonk?.replyTo).toBe('blog0 <contact@example.com>');
+    expect(problemsOf(baseEnv({ ...SMTP, BLOG0_MAIL_REPLY_TO: 'not an address' }))).toEqual([
+      expect.stringMatching(/^BLOG0_MAIL_REPLY_TO must be an email address or `Name <address>`/),
     ]);
   });
 

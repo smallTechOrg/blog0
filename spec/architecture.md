@@ -745,6 +745,7 @@ so legacy payloads parse).
 | `BLOG0_SMTP_PORT` | no | `587` | integer 1–65535; 465 ⇒ implicit TLS (`secure: true`), otherwise STARTTLS (`requireTLS: true`) |
 | `BLOG0_SMTP_USER` / `BLOG0_SMTP_PASS` | with `BLOG0_SMTP_HOST` | — | SMTP credentials; `PASS` is a secret field (redacted, placeholder-rejected). Both empty ⇒ unauthenticated relay (allowed — Google Workspace IP-allowlisted relay) |
 | `BLOG0_SMTP_FROM` | with `BLOG0_SMTP_HOST` | — | `Name <address>` or bare address; the From of every confirmation / test message. Must be set when `BLOG0_SMTP_HOST` is (ConfigError otherwise). Stub transport uses `blog0 <newsletter@localhost>` |
+| `BLOG0_MAIL_REPLY_TO` | no | — | SMA-154: `Name <address>` or bare address; the `Reply-To` of every confirmation / test message (SMTP) and every newsletter campaign (Listmonk campaign header). Unset ⇒ no Reply-To (replies go to From). Invalid ⇒ ConfigError |
 | `BLOG0_NEWSLETTER_SENDER` | no | `stub` | `listmonk` \| `stub` (§13.3). `listmonk` requires the four `BLOG0_LISTMONK_*` values (aggregated ConfigError) |
 | `BLOG0_LISTMONK_URL` | with sender `listmonk` | — | Listmonk base URL, e.g. `http://localhost:9000` (compose) or `http://listmonk:9000` (same network); no trailing slash |
 | `BLOG0_LISTMONK_API_USER` / `BLOG0_LISTMONK_API_TOKEN` | with sender `listmonk` | — | a Listmonk **API user** + its token (Listmonk ≥ v4, Settings → Users); `TOKEN` is a secret field |
