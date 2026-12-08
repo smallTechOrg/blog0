@@ -155,6 +155,7 @@ The stable identity of a piece; content lives in revisions.
 | is_featured | boolean not null default false | home Featured stack |
 | featured_rank | integer null | ascending; ties by first_published_at desc |
 | in_progress | boolean not null default false | public "Draft — in progress" badge on a published piece |
+| share_image_id | uuid null fk → media_asset on delete set null | SMA-149 (migration 0012): the share image drawn on the article's link-preview card (`spec/ui.md` "Link previews"); a PNG/JPEG/GIF image of the same site. Not revisioned: it applies at once, like the other settings |
 | first_published_at | timestamptz null | public "Published" date |
 | last_published_at | timestamptz null | |
 | content_updated_at | timestamptz null | set when a publish changes the published body fingerprint after first publish — public "Updated" date (Phase 4) |

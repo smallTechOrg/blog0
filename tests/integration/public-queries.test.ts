@@ -319,8 +319,9 @@ describe('metadata', () => {
     const noDeck = await getPublishedArticle('og-no-deck');
     if (!vm) throw new Error('expected article');
 
-    const meta = articleMetadata(vm, { wordmark: 'blog0', mode: 'read', publishedAt: day(8) });
-    const tldrMeta = articleMetadata(vm, { wordmark: 'blog0', mode: 'tldr', publishedAt: day(8) });
+    const meta = articleMetadata(vm, { wordmark: 'blog0', route: 'default', publishedAt: day(8) });
+    const tldrMeta = articleMetadata(vm, { wordmark: 'blog0', route: 'tldr', publishedAt: day(8) });
+    const readMeta = articleMetadata(vm, { wordmark: 'blog0', route: 'read', publishedAt: day(8) });
 
     expect(meta.title).toBe('OG test — blog0');
     expect(meta.description).toBe('The dek.');
@@ -332,12 +333,25 @@ describe('metadata', () => {
     expect(og.siteName).toBe('blog0');
     expect(og.type).toBe('article');
     expect(og.publishedTime).toBe(day(8).toISOString());
-    expect((tldrMeta.openGraph as Record<string, unknown>).url).toBe('http://localhost:3410/p/og-test/tldr');
+    // SMA-149: the article's own card, versioned; described by its title and formats
+    const image = (og.images as Array<{ url: string; alt: string; width: number; height: number }>)[0];
+    expect(image.url).toMatch(/^\/og\/p\/og-test\/article\?v=[0-9a-z]+$/);
+    expect(image).toMatchObject({ width: 1200, height: 630, alt: 'OG test. blog0: TLDR, Read' });
+    // A mode address shares as that mode: its address, "<Title> · <Mode>" and its own card.
+    const tldrOg = tldrMeta.openGraph as Record<string, unknown>;
+    expect(tldrOg.url).toBe('http://localhost:3410/p/og-test/tldr');
+    expect(tldrOg.title).toBe('OG test · TLDR');
+    expect((tldrOg.images as Array<{ url: string }>)[0].url).toMatch(/^\/og\/p\/og-test\/tldr\?v=/);
+    expect((tldrMeta.twitter as Record<string, unknown>).title).toBe('OG test · TLDR');
     expect(tldrMeta.alternates?.canonical).toBe('http://localhost:3410/p/og-test');
-    // /p/<slug>/tldr without a published deck falls back to Read, so its preview points at Read.
+    expect(tldrMeta.title).toBe('OG test — blog0');
+    expect((readMeta.openGraph as Record<string, unknown>).url).toBe('http://localhost:3410/p/og-test/read');
+    expect((readMeta.openGraph as Record<string, unknown>).title).toBe('OG test · Read');
+    // /p/<slug>/tldr without a published deck falls back to Read, so its preview is the plain article's.
     if (!noDeck) throw new Error('expected article');
-    const fallback = articleMetadata(noDeck, { wordmark: 'blog0', mode: 'tldr', publishedAt: day(9) });
+    const fallback = articleMetadata(noDeck, { wordmark: 'blog0', route: 'tldr', publishedAt: day(9) });
     expect((fallback.openGraph as Record<string, unknown>).url).toBe('http://localhost:3410/p/og-no-deck');
+    expect((fallback.openGraph as Record<string, unknown>).title).toBe('No deck');
     expect(pageTitle('Archive', 'blog0')).toBe('Archive — blog0');
   });
 });

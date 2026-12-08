@@ -3,6 +3,17 @@ import 'server-only';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Metadata, MetadataRoute } from 'next';
 
+import {
+  articleCardAlt,
+  articleCardInput,
+  articleCardPath,
+  MODE_LABEL,
+  sharedMode,
+  siteCardAlt,
+  siteCardPath,
+  type CardRoute,
+  type SiteCardInput,
+} from '@/lib/og/card';
 import type { ArticleViewModel } from '@/lib/view-models';
 
 import { getConfig } from '../config';
@@ -11,14 +22,17 @@ import { article, articleFormat, articleRevision, type SiteRow } from '../db/sch
 import { getCurrentSite } from '../site/current';
 import { publishedWhere, type PublishedArticlePage } from './articles';
 import { buildRssFeed, RSS_ITEM_LIMIT } from './rss';
-import { articleJsonLd, homeJsonLd, ogImageMetadata, twitterMetadata } from './seo';
+import { articleJsonLd, homeJsonLd, ogImageMetadata, twitterMetadata, type ShareCard } from './seo';
 
 // Page metadata for the reader site (design `titleFor`: "<Title> — blog0", home = "blog0";
 // spec/capabilities/article-reading.md: meta description = dek; Open Graph for link previews),
 // plus the sitemap and robots data (spec/capabilities/reader-site.md "Sitemap/robots").
 // Absolute URLs (canonical, og:url, sitemap) come from BLOG0_PUBLIC_BASE_URL.
-// Stage A (spec/ui.md §3 "head and share metadata"): every public page carries the default share
-// image and the large Twitter card; `metadataBase` resolves the image path; JSON-LD data per page.
+// Stage A (spec/ui.md §3 "head and share metadata"): every public page carries a share image and
+// the large Twitter card; `metadataBase` resolves the image path; JSON-LD data per page.
+// SMA-149: the share image is generated (src/lib/og/card.ts, src/app/og): the site card from the
+// wordmark + tagline (Admin → Site) and one card per article; a mode address (/read, /tldr, /listen,
+// /html) highlights its mode on the card and in the preview title ("<Title> · TLDR").
 
 /** `metadataBase` = BLOG0_PUBLIC_BASE_URL (null when it is not a valid URL — then Next's default). */
 export function metadataBaseUrl(): URL | null {
@@ -45,21 +59,40 @@ export function pageTitle(name: string, wordmark: string): string {
   return name + TITLE_SEPARATOR + wordmark;
 }
 
+/** The card of one article address (SMA-149). */
+export function articleShareCard(a: ArticleViewModel, route: CardRoute, wordmark: string, shareImage: { sha256: string } | null): ShareCard {
+  const input = articleCardInput(a, route, wordmark, shareImage ? { sha256: shareImage.sha256 } : null);
+  return { path: articleCardPath(a.slug, route, input), alt: articleCardAlt(input) };
+}
+
+/** The site card (home, archive, about …): wordmark + tagline. */
+export function siteShareCard(site: SiteCardInput): ShareCard {
+  const input = { wordmark: site.wordmark, tagline: site.tagline };
+  return { path: siteCardPath(input), alt: siteCardAlt(input) };
+}
+
+const MODE_PATH: Record<Exclude<CardRoute, 'default'>, string> = { read: '/read', tldr: '/tldr', listen: '/listen', html: '/html' };
+
 export function articleMetadata(
   a: ArticleViewModel,
-  opts: { wordmark: string; mode: 'read' | 'tldr'; publishedAt: Date; updatedAt?: Date | null },
+  opts: { wordmark: string; route: CardRoute; publishedAt: Date; updatedAt?: Date | null; shareImage?: { sha256: string } | null },
 ): Metadata {
-  const url = opts.mode === 'tldr' && a.deck ? a.deck.shareUrl : a.articleUrl;
+  // A mode address that opens a published mode shares as that mode: og:url is the mode address and
+  // the preview title names it. The plain address (and a mode that isn't published) shares the article.
+  const shared = sharedMode(a, opts.route);
+  const url = shared && opts.route !== 'default' ? a.articleUrl + MODE_PATH[opts.route] : a.articleUrl;
+  const shareTitle = shared ? `${a.title} · ${MODE_LABEL[shared]}` : a.title;
   const description = a.dek || undefined;
+  const card = articleShareCard(a, opts.route, opts.wordmark, opts.shareImage ?? null);
   return {
     title: pageTitle(a.title, opts.wordmark),
     description,
-    // Both addresses show the same article; search engines index the Read address.
+    // Every address shows the same article; search engines index the plain address.
     alternates: { canonical: a.articleUrl, types: feedAlternateTypes(opts.wordmark) },
     authors: [{ name: a.bylineName }],
     openGraph: {
       type: 'article',
-      title: a.title,
+      title: shareTitle,
       description,
       url,
       siteName: opts.wordmark,
@@ -67,14 +100,15 @@ export function articleMetadata(
       ...(opts.updatedAt ? { modifiedTime: opts.updatedAt.toISOString() } : {}),
       authors: [a.bylineName],
       section: a.topic || undefined,
-      images: ogImageMetadata(opts.wordmark),
+      images: ogImageMetadata(card),
     },
-    twitter: twitterMetadata({ title: a.title, description }),
+    twitter: twitterMetadata({ title: shareTitle, description, card }),
   };
 }
 
 /** Metadata for a non-article site page (home, archive, about, not-found). */
-export function sitePageMetadata(opts: { title: string; description?: string; url?: string; siteName: string }): Metadata {
+export function sitePageMetadata(opts: { title: string; description?: string; url?: string; siteName: string; tagline: string }): Metadata {
+  const card = siteShareCard({ wordmark: opts.siteName, tagline: opts.tagline });
   return {
     title: opts.title,
     description: opts.description,
@@ -85,21 +119,24 @@ export function sitePageMetadata(opts: { title: string; description?: string; ur
       description: opts.description,
       url: opts.url,
       siteName: opts.siteName,
-      images: ogImageMetadata(opts.siteName),
+      images: ogImageMetadata(card),
     },
-    twitter: twitterMetadata({ title: opts.title, description: opts.description }),
+    twitter: twitterMetadata({ title: opts.title, description: opts.description, card }),
   };
 }
 
 /** The (site) layout's defaults, inherited by public pages that set no share tags of their own
- *  (the newsletter link pages): metadataBase, the share image and the large card. */
-export function siteDefaultMetadata(wordmark: string): Metadata {
+ *  (the newsletter link pages): metadataBase, the tagline as description, the site card and the large card. */
+export function siteDefaultMetadata(site: SiteCardInput): Metadata {
   const base = metadataBaseUrl();
+  const card = siteShareCard(site);
+  const description = site.tagline.trim() || undefined;
   return {
     ...(base ? { metadataBase: base } : {}),
-    alternates: { types: feedAlternateTypes(wordmark) },
-    openGraph: { siteName: wordmark, images: ogImageMetadata(wordmark) },
-    twitter: twitterMetadata({ title: wordmark }),
+    ...(description ? { description } : {}),
+    alternates: { types: feedAlternateTypes(site.wordmark) },
+    openGraph: { siteName: site.wordmark, ...(description ? { description } : {}), images: ogImageMetadata(card) },
+    twitter: twitterMetadata({ title: site.wordmark, description, card }),
   };
 }
 
@@ -122,6 +159,7 @@ export function articleStructuredData(page: PublishedArticlePage): Record<string
     title: page.article.title,
     dek: page.article.dek || fallbackDescription(page),
     authorName: page.article.bylineName,
+    imagePath: articleShareCard(sharedArticle(page), 'default', page.site.wordmark, page.shareImage).path,
     firstPublishedAt: page.publishedAt,
     contentUpdatedAt: page.contentUpdatedAt,
     // an HTML-only article: its text version is the body search engines get
@@ -138,10 +176,9 @@ export async function sitePageRouteMetadata(
   page: (site: SiteRow) => { title: string; description?: string },
 ): Promise<Metadata> {
   const site = await getCurrentSite();
-  return sitePageMetadata({ ...page(site), url: getConfig().publicBaseUrl + path, siteName: site.wordmark });
+  return sitePageMetadata({ ...page(site), url: getConfig().publicBaseUrl + path, siteName: site.wordmark, tagline: site.tagline });
 }
 
-/** `generateMetadata` for `/p/<slug>` and `/p/<slug>/tldr`; empty for an unknown slug (the page 404s). */
 /** The description when the writer gave no dek: the HTML explainer's lead, at most ~160 characters. */
 function fallbackDescription(page: PublishedArticlePage): string {
   const lead = page.htmlText?.lead ?? '';
@@ -150,9 +187,21 @@ function fallbackDescription(page: PublishedArticlePage): string {
   return cut.slice(0, Math.max(cut.lastIndexOf(' '), 80)).replace(/[\s,;:.!?…—–-]+$/u, '') + '…';
 }
 
-export function articleRouteMetadata(page: PublishedArticlePage | null, mode: 'read' | 'tldr'): Metadata {
+/** `generateMetadata` for `/p/<slug>` and its mode addresses; empty for an unknown slug (the page 404s). */
+/** The article as the page metadata and its card see it: the dek, or the HTML lead when there is none. */
+export function sharedArticle(page: PublishedArticlePage): ArticleViewModel {
+  return page.article.dek ? page.article : { ...page.article, dek: fallbackDescription(page) };
+}
+
+export function articleRouteMetadata(page: PublishedArticlePage | null, route: CardRoute): Metadata {
   if (!page) return {};
-  return articleMetadata(page.article.dek ? page.article : { ...page.article, dek: fallbackDescription(page) }, { wordmark: page.site.wordmark, mode, publishedAt: page.publishedAt, updatedAt: page.updatedAt });
+  return articleMetadata(sharedArticle(page), {
+    wordmark: page.site.wordmark,
+    route,
+    publishedAt: page.publishedAt,
+    updatedAt: page.updatedAt,
+    shareImage: page.shareImage,
+  });
 }
 
 /** `/sitemap.xml`: the home, archive and about pages plus every published article (Read address). */

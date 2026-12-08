@@ -23,8 +23,8 @@ import { publishedSlugExists } from '@/server/public/articles';
 // the container; never `pnpm dev`, so HMR and the error overlay keep working): a
 // fresh nonce goes on the request as `x-nonce` + `content-security-policy` (Next 16 reads the nonce
 // from the request CSP and stamps its own scripts; the root layout reads `x-nonce` for the theme
-// script) and the same CSP (+ HSTS over https) on the response. Prefetches, API, static assets and
-// /media are not matched (except the article paths, matched as before).
+// script) and the same CSP (+ HSTS over https) on the response. Prefetches, API, static assets,
+// /media and the share cards (/og, SMA-149) are not matched (except the article paths, matched as before).
 
 export const config = {
   matcher: [
@@ -34,7 +34,7 @@ export const config = {
     '/p/:slug/listen',
     '/p/:slug/html',
     {
-      source: '/((?!api/|_next/|media/|favicon.ico|robots.txt|sitemap.xml|feed.xml).*)',
+      source: '/((?!api/|_next/|media/|og/|favicon.ico|robots.txt|sitemap.xml|feed.xml).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

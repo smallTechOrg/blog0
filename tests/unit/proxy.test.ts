@@ -78,7 +78,7 @@ describe('proxy config', () => {
   it('matches the article, TLDR and Listen share routes, plus every page that is not a prefetch', () => {
     expect(config.matcher.slice(0, 5)).toEqual(['/p/:slug', '/p/:slug/read', '/p/:slug/tldr', '/p/:slug/listen', '/p/:slug/html']);
     expect(config.matcher[5]).toEqual({
-      source: '/((?!api/|_next/|media/|favicon.ico|robots.txt|sitemap.xml|feed.xml).*)',
+      source: '/((?!api/|_next/|media/|og/|favicon.ico|robots.txt|sitemap.xml|feed.xml).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

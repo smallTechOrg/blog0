@@ -108,10 +108,10 @@ describe('migration 0002_newsletter on a Phase 2 database', () => {
       await pg`insert into newsletter_subscriber (site_id, email, status) values (${site.id}, 'old-gone@example.com', 'unsubscribed')`;
 
       const applied = await runMigrations(url);
-      expect(applied).toEqual(['0002_newsletter', '0003_newsletter_prune_fix', '0004_newsletter_erasure', '0005_newsletter_erase_delete', '0006_known_device', '0007_ai_provider', '0008_ai_assistant_prompt', '0009_article_media_only', '0010_article_subtopic_ai_generated', '0011_article_opens_in']);
+      expect(applied).toEqual(['0002_newsletter', '0003_newsletter_prune_fix', '0004_newsletter_erasure', '0005_newsletter_erase_delete', '0006_known_device', '0007_ai_provider', '0008_ai_assistant_prompt', '0009_article_media_only', '0010_article_subtopic_ai_generated', '0011_article_opens_in', '0012_article_share_image']);
       const status = await getMigrationStatus(url);
-      expect(status.applied).toHaveLength(12);
-      expect(status.latestApplied).toBe('0011_article_opens_in');
+      expect(status.applied).toHaveLength(13);
+      expect(status.latestApplied).toBe('0012_article_share_image');
       expect(status.pending).toEqual([]);
     } finally {
       await pg.end({ timeout: 5 });

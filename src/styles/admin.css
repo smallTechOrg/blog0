@@ -669,3 +669,14 @@
 .piecepick__item > .admin-btn { flex: 0 0 auto; }
 .deck__livebadge { display: inline-block; font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--accent-ink); background: var(--accent-soft); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
 .deck__live { display: grid; gap: 6px; }
+
+/* SMA-149: Write tab → Settings → Share image */
+.shareimg__row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.shareimg__current { width: 120px; height: 63px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); }
+.shareimg__none { display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 63px; border-radius: 6px; border: 1px dashed var(--border); font-family: var(--font-head); font-size: 13px; color: var(--faint); }
+.shareimg__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.shareimg__pick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.shareimg__opt { padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; line-height: 0; }
+.shareimg__opt img { width: 72px; height: 48px; object-fit: cover; border-radius: 4px; }
+.shareimg__opt:hover { border-color: var(--border); }
+.shareimg__opt.is-on { border-color: var(--accent); }

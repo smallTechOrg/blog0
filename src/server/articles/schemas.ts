@@ -39,6 +39,8 @@ export const updateArticleBody = z.object({
   subtopic: subtopic.optional(),
   aiGenerated: z.boolean().optional(),
   opensIn: z.enum(OPENS_IN).optional(),
+  // SMA-149: the share image — an uploaded image's `/media/<key>` address; '' clears it.
+  shareImage: z.string().trim().max(300).optional(),
   slug: z
     .string()
     .trim()

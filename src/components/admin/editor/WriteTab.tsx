@@ -11,6 +11,7 @@ import type { EditorFields } from './fields';
 import { LivePreview } from './LivePreview';
 import { ImageUploadButton, type ImageUploadHandle } from './ImageUploadButton';
 import { MarkdownEditor, type MarkdownEditorHandle } from './MarkdownEditor';
+import { ShareImageField } from './ShareImageField';
 import { usePasteImages } from './use-paste-images';
 import { useWritingAssistant } from './use-writing-assistant';
 
@@ -210,6 +211,13 @@ export function WriteTab({ article, fields, onField, dateLabel, timeZone }: Writ
             </select>
             <span className="admin-hint" id={`opens-note-${id}`}>What the article’s link opens. A mode that isn’t published falls back to Automatic.</span>
           </label>
+          <ShareImageField
+            articleId={id}
+            value={fields.shareImage}
+            onChange={(url) => onField('shareImage', url)}
+            bodyMd={fields.bodyMd}
+            cardUrl={article.publicUrl ? `/og/p/${encodeURIComponent(article.slug)}/article` : null}
+          />
           <label className="admin-check">
             <input
               type="checkbox"

@@ -63,6 +63,7 @@ export interface RevisionRefDto { id: string; number: number; createdAt: string;
 export interface ArticleDetailDto {
   id: string; slug: string; slugLocked: boolean; status: ArticleStatus;
   topic: string; subtopic: string; aiGenerated: boolean; opensIn: OpensIn; bylineName: string; isFeatured: boolean; featuredRank: number | null; inProgress: boolean; mediaOnly: boolean;
+  shareImage: string | null;                     // SMA-149: the share image's /media/<key> address, or null
   firstPublishedAt: string | null; lastPublishedAt: string | null;
   currentRevision: RevisionRefDto & { title: string; dek: string; bodyMd: string; wordCount: number; eligibleSentenceCount: number };
   publishedRevisionId: string | null;
@@ -96,6 +97,7 @@ export type GetArticleResponse = ArticleResponse;
 export interface UpdateArticleRequest {
   baseRevisionId: string;
   title?: string; dek?: string; bodyMd?: string; topic?: string; subtopic?: string; aiGenerated?: boolean; opensIn?: OpensIn; slug?: string;
+  shareImage?: string;                           // SMA-149: a /media/<key> image address (PNG, JPEG or GIF); '' clears it
   isFeatured?: boolean; featuredRank?: number | null; inProgress?: boolean; mediaOnly?: boolean;
 }
 export interface UpdateArticleResponse { article: ArticleDetailDto; revisionCreated: boolean }

@@ -778,13 +778,20 @@ test.describe('reader site (blog0)', () => {
     expect(await meta('meta[property="og:title"]')).toContain(SEEDED.humans.title);
     expect(await meta('meta[property="og:description"]')).toBe(HUMANS_DEK);
     expect(await meta('meta[name="description"]')).toBe(HUMANS_DEK);
-    expect(await meta('meta[property="og:url"]')).toBe(`${base}/p/${SEEDED.humans.slug}`);
+    // SMA-149: a mode address shares as that mode — its address, "<Title> · Read", its own card
+    expect(await meta('meta[property="og:title"]')).toBe(`${SEEDED.humans.title} · Read`);
+    expect(await meta('meta[property="og:url"]')).toBe(`${base}/p/${SEEDED.humans.slug}/read`);
     expect(await meta('meta[property="og:type"]')).toBe('article');
     expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
-    expect(await meta('meta[property="og:image"]')).toBe(`${base}/og-default.png`);
+    const card = (await meta('meta[property="og:image"]')) ?? '';
+    expect(card).toMatch(new RegExp(`^${base}/og/p/${SEEDED.humans.slug}/read\\?v=[0-9a-z]+$`));
     expect(await meta('meta[property="og:image:width"]')).toBe('1200');
     expect(await meta('meta[property="og:image:height"]')).toBe('630');
-    expect(await meta('meta[name="twitter:image"]')).toBe(`${base}/og-default.png`);
+    expect(await meta('meta[property="og:image:alt"]')).toContain(SEEDED.humans.title);
+    expect(await meta('meta[name="twitter:image"]')).toBe(card);
+    const png = await request.get(card);
+    expect(png.status()).toBe(200);
+    expect(png.headers()['content-type']).toBe('image/png');
     await expect(page.locator('link[rel="icon"][href="/favicon.svg"]')).toHaveAttribute('type', 'image/svg+xml');
     await expect(page.locator('link[rel="icon"][href="/favicon-32.png"]')).toHaveAttribute('sizes', '32x32');
 
@@ -801,9 +808,9 @@ test.describe('reader site (blog0)', () => {
       description: HUMANS_DEK,
       url: `${base}/p/${SEEDED.humans.slug}`,
       mainEntityOfPage: `${base}/p/${SEEDED.humans.slug}`,
-      image: `${base}/og-default.png`,
       publisher: { '@type': 'Organization', name: 'blog0', logo: `${base}/logo.png` },
     });
+    expect(ld.image).toMatch(new RegExp(`^${base}/og/p/${SEEDED.humans.slug}/article\\?v=`));
     expect((ld.author as Record<string, unknown>)['@type']).toBe('Person');
     expect(Date.parse(ld.datePublished as string)).not.toBeNaN();
     expect(Date.parse(ld.dateModified as string)).toBeGreaterThanOrEqual(Date.parse(ld.datePublished as string));
@@ -818,13 +825,15 @@ test.describe('reader site (blog0)', () => {
     expect(ld['@graph'].map((n) => n['@type'])).toEqual(['Organization', 'WebSite']);
     expect(ld['@graph'][0]).toMatchObject({ name: 'blog0', url: `${base}/`, logo: `${base}/logo.png` });
     expect(await page.locator('meta[name="twitter:card"]').first().getAttribute('content')).toBe('summary_large_image');
-    expect(await page.locator('meta[property="og:image"]').first().getAttribute('content')).toBe(`${base}/og-default.png`);
+    // SMA-149: the site card, drawn from the wordmark and tagline (Admin → Site)
+    const siteCard = (await page.locator('meta[property="og:image"]').first().getAttribute('content')) ?? '';
+    expect(siteCard).toMatch(new RegExp(`^${base}/og/site\\?v=[0-9a-z]+$`));
 
     for (const [file, type] of [
       ['/favicon.svg', 'image/svg+xml'],
       ['/favicon-32.png', 'image/png'],
       ['/favicon.ico', 'image/'],
-      ['/og-default.png', 'image/png'],
+      [siteCard, 'image/png'],
       ['/logo.png', 'image/png'],
     ] as const) {
       const res = await request.get(file);

@@ -1,0 +1,2 @@
+ALTER TABLE "article" ADD COLUMN "share_image_id" uuid;--> statement-breakpoint
+ALTER TABLE "article" ADD CONSTRAINT "article_share_image_id_media_asset_id_fk" FOREIGN KEY ("share_image_id") REFERENCES "public"."media_asset"("id") ON DELETE set null ON UPDATE no action;

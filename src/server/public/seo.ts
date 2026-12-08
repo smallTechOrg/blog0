@@ -2,24 +2,35 @@
 // metadata"; escaping: spec/architecture.md §6). Pure: no config, no DB — callers pass the
 // absolute base URL (BLOG0_PUBLIC_BASE_URL) and the site/article values.
 
-/** The default share card (public/og-default.png; designer-replaceable at the same name and size). */
-export const OG_IMAGE = { path: '/og-default.png', width: 1200, height: 630 } as const;
+import { CARD_SIZE } from '@/lib/og/card';
+
 /** The JSON-LD publisher logo (public/logo.png, 512×512). */
 export const LOGO_PATH = '/logo.png';
 
-/** `openGraph.images` for every public page (articles use the default image too). */
-export function ogImageMetadata(brand: string): Array<{ url: string; width: number; height: number; alt: string }> {
-  return [{ url: OG_IMAGE.path, width: OG_IMAGE.width, height: OG_IMAGE.height, alt: brand }];
+/** A link-preview card (SMA-149, src/lib/og/card.ts): its versioned path and its description. */
+export interface ShareCard {
+  path: string;
+  alt: string;
 }
 
-/** `twitter` for every public page: the large card over the default image. */
-export function twitterMetadata(t: { title: string; description?: string }): {
+/** `openGraph.images` for a public page: its generated card (1200×630 PNG). */
+export function ogImageMetadata(card: ShareCard): Array<{ url: string; width: number; height: number; alt: string; type: string }> {
+  return [{ url: card.path, width: CARD_SIZE.width, height: CARD_SIZE.height, alt: card.alt, type: 'image/png' }];
+}
+
+/** `twitter` for a public page: the large card over the page's generated card. */
+export function twitterMetadata(t: { title: string; description?: string; card: ShareCard }): {
   card: 'summary_large_image';
   title: string;
   description?: string;
-  images: string[];
+  images: Array<{ url: string; alt: string }>;
 } {
-  return { card: 'summary_large_image', title: t.title, ...(t.description ? { description: t.description } : {}), images: [OG_IMAGE.path] };
+  return {
+    card: 'summary_large_image',
+    title: t.title,
+    ...(t.description ? { description: t.description } : {}),
+    images: [{ url: t.card.path, alt: t.card.alt }],
+  };
 }
 
 /**
@@ -76,6 +87,8 @@ export interface ArticleSeo extends SiteSeo {
   authorName: string;
   firstPublishedAt: Date;
   contentUpdatedAt: Date | null;
+  /** The article's share card path (SMA-149). */
+  imagePath: string;
   /** HTML-only articles: the explainer's text version as the body. */
   articleBody?: string;
   wordCount?: number;
@@ -96,7 +109,7 @@ export function articleJsonLd(a: ArticleSeo): Record<string, unknown> {
     publisher: organization(a, false),
     url,
     mainEntityOfPage: url,
-    image: base + OG_IMAGE.path,
+    image: base + a.imagePath,
     ...(a.articleBody ? { articleBody: a.articleBody, wordCount: a.wordCount } : {}),
   };
 }
