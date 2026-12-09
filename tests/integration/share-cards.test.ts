@@ -9,9 +9,11 @@ import { PATCH as patchRoute } from '@/app/api/admin/articles/[id]/route';
 import { GET as mediaRoute } from '@/app/api/admin/media/route';
 import { POST as uploadImageRoute } from '@/app/api/admin/uploads/images/route';
 import { GET as articleCardRoute } from '@/app/og/p/[slug]/[route]/route';
+import { GET as emailMastheadRoute } from '@/app/og/email/route';
 import { GET as siteCardRoute } from '@/app/og/site/route';
 import type { ArticleDetailDto, MediaLibraryResponse, UpdateArticleResponse } from '@/lib/api/dto';
 import type { Envelope } from '@/lib/api/envelope';
+import { emailMastheadPath, emailMastheadVersion } from '@/lib/og/card';
 import { clearCardCache } from '@/server/og/serve';
 import { loadPublishedArticle } from '@/server/public/articles';
 import { articleRouteMetadata } from '@/server/public/metadata';
@@ -133,6 +135,19 @@ describe('GET /og/site', () => {
     const res = await siteCardRoute(new Request(`${ORIGIN}/og/site`));
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/png');
+    expect(isPng(await res.arrayBuffer())).toBe(true);
+  }, 30_000);
+});
+
+describe('GET /og/email (SMA-153)', () => {
+  it('draws the email masthead; the address the emails use is cached for a year', async () => {
+    const { getCurrentSite } = await import('@/server/site/current');
+    const site = await getCurrentSite();
+    const res = await emailMastheadRoute(new Request(`${ORIGIN}${emailMastheadPath({ wordmark: site.wordmark })}`));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/png');
+    expect(res.headers.get('cache-control')).toContain('immutable');
+    expect(res.headers.get('etag')).toBe(`"${emailMastheadVersion({ wordmark: site.wordmark })}"`);
     expect(isPng(await res.arrayBuffer())).toBe(true);
   }, 30_000);
 });

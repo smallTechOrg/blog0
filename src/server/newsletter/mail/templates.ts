@@ -1,13 +1,20 @@
 // Transactional mail templates (spec/architecture.md §13.2) — pure, no I/O. HTML is built with the
-// tiny `esc()` helper, never with the Markdown pipeline. Single-column table, inline styles, a button
-// plus the raw link (mail clients that strip buttons still get the URL).
+// tiny `esc()` helper, never with the Markdown pipeline. SMA-153: drawn in the shared frame
+// (./layout.ts) to the designer's "Confirm Subscription" mockup — a button plus the raw link (mail
+// clients that strip buttons still get the URL).
 
-export function esc(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
+import { BODY, baseUrl, esc, footerRows, HEAD, mailFrame, MAIL, postalAddressLines } from './layout';
+
+export { esc, postalAddressLines };
 
 export interface ConfirmationEmailInput {
   brand: string;
+  /** Site wordmark (Admin → Site), drawn in the masthead image; defaults to the brand. */
+  wordmark?: string;
+  /** Site tagline, under the masthead; '' or absent shows none. */
+  tagline?: string;
+  /** "smallTech" — who sends the articles; defaults to the brand. */
+  publisherName?: string;
   confirmUrl: string;
   unsubscribeUrl: string;
   consentText: string;
@@ -15,6 +22,8 @@ export interface ConfirmationEmailInput {
   publicBaseUrl: string;
   /** Site setting `newsletterPostalAddress`; printed in the footer only when non-blank (fix pass). */
   postalAddress: string;
+  /** The © year; defaults to the current year. */
+  year?: number;
 }
 
 export interface RenderedEmail {
@@ -23,25 +32,23 @@ export interface RenderedEmail {
   text: string;
 }
 
-export const IGNORE_LINE = 'If you didn’t ask for this, ignore this email.';
-
-/** The postal address as trimmed lines, or [] when the setting is blank. */
-export function postalAddressLines(address: string): string[] {
-  return address
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== '');
-}
+export const IGNORE_LINE = 'If you didn’t sign up, you can ignore this email and nothing will happen.';
 
 export function confirmationEmail(input: ConfirmationEmailInput): RenderedEmail {
-  const privacyUrl = `${input.publicBaseUrl.replace(/\/+$/, '')}/privacy`;
+  const base = baseUrl(input.publicBaseUrl);
+  const privacyUrl = `${base}/privacy`;
+  const publisher = (input.publisherName ?? '').trim() || input.brand;
+  const year = input.year ?? new Date().getFullYear();
   const address = postalAddressLines(input.postalAddress);
   const subject = `Confirm your subscription to ${input.brand}`;
+  const lead = `You asked to get ${input.brand} in your inbox. Confirm your email address to start receiving new articles from ${publisher}.`;
   const expiry = `This link works for ${input.expiresHours} hours.`;
   const text = [
-    `Confirm your subscription to ${input.brand}`,
+    'Confirm your subscription',
     '',
-    `Open this link to confirm:`,
+    lead,
+    '',
+    'Open this link to confirm:',
     input.confirmUrl,
     '',
     expiry,
@@ -55,30 +62,34 @@ export function confirmationEmail(input: ConfirmationEmailInput): RenderedEmail 
     ...(address.length > 0 ? ['', ...address] : []),
   ].join('\n');
 
-  const html = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f6f6f4;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1a1a1a;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f6f4;padding:32px 12px;">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e3df;border-radius:4px;">
-<tr><td style="padding:28px 32px 8px;font-size:14px;letter-spacing:.04em;color:#6b6b66;">${esc(input.brand)}</td></tr>
-<tr><td style="padding:0 32px 8px;font-size:22px;font-weight:600;line-height:1.3;">Confirm your subscription</td></tr>
-<tr><td style="padding:0 32px 20px;font-size:16px;line-height:1.55;">One click and you’re in. ${esc(expiry)}</td></tr>
-<tr><td style="padding:0 32px 20px;">
-  <a href="${esc(input.confirmUrl)}" style="display:inline-block;background:#1a1a1a;color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:12px 22px;border-radius:999px;">Confirm subscription</a>
+  const pad = `padding-left:44px;padding-right:44px;`;
+  const body = `<tr><td class="b0-pad" style="padding-top:40px;${pad}font-family:${HEAD};font-size:28px;line-height:1.25;font-weight:500;letter-spacing:-.01em;color:${MAIL.ink};">Confirm your subscription</td></tr>
+<tr><td class="b0-pad" style="padding-top:14px;${pad}font-family:${BODY};font-size:16px;line-height:1.75;color:${MAIL.ink};">${esc(lead)}</td></tr>
+<tr><td class="b0-pad" style="padding-top:20px;${pad}">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${MAIL.accent};border-radius:4px;">
+<a href="${esc(input.confirmUrl)}" style="display:inline-block;padding:13px 20px;font-family:${HEAD};font-size:16px;font-weight:500;line-height:1.2;color:${MAIL.onAccent};text-decoration:none;border-radius:4px;">Confirm subscription</a>
+</td></tr></table>
 </td></tr>
-<tr><td style="padding:0 32px 20px;font-size:13px;line-height:1.5;color:#6b6b66;word-break:break-all;">Or paste this link into your browser:<br><a href="${esc(input.confirmUrl)}" style="color:#1a1a1a;">${esc(input.confirmUrl)}</a></td></tr>
-<tr><td style="padding:0 32px 20px;font-size:14px;line-height:1.5;color:#6b6b66;">${esc(IGNORE_LINE)}</td></tr>
-<tr><td style="padding:16px 32px 28px;border-top:1px solid #e3e3df;font-size:13px;line-height:1.5;color:#6b6b66;">
-  ${esc(input.consentText)}<br>
-  <a href="${esc(input.publicBaseUrl)}" style="color:#6b6b66;">${esc(input.brand)}</a> · <a href="${esc(input.unsubscribeUrl)}" style="color:#6b6b66;">Unsubscribe</a> · <a href="${esc(privacyUrl)}" style="color:#6b6b66;">Privacy</a>${address.length > 0 ? `<br>${address.map(esc).join('<br>')}` : ''}
-</td></tr>
-</table>
-</td></tr>
-</table>
-</body>
-</html>
-`;
+<tr><td class="b0-pad" style="padding-top:18px;${pad}font-family:${BODY};font-size:12px;line-height:1.6;color:${MAIL.muted};">${esc(IGNORE_LINE)} ${esc(expiry)}</td></tr>
+<tr><td class="b0-pad" style="padding-top:10px;padding-bottom:44px;${pad}font-family:${BODY};font-size:12px;line-height:1.6;color:${MAIL.faint};word-break:break-all;">Button not working? Paste this link into your browser:<br><a href="${esc(input.confirmUrl)}" style="color:${MAIL.accentInk};">${esc(input.confirmUrl)}</a></td></tr>`;
+
+  const html = mailFrame({
+    title: subject,
+    label: 'Subscription confirmation',
+    brand: input.brand,
+    wordmark: (input.wordmark ?? '').trim() || input.brand,
+    tagline: input.tagline ?? '',
+    publicBaseUrl: input.publicBaseUrl,
+    body,
+    footer: footerRows({
+      brand: input.brand,
+      publisherName: publisher === input.brand ? '' : publisher,
+      year,
+      unsubscribeHref: esc(input.unsubscribeUrl),
+      privacyUrl,
+      consentHtml: esc(input.consentText),
+      postalAddress: input.postalAddress,
+    }),
+  });
   return { subject, html, text };
 }

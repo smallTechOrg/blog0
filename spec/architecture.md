@@ -1461,8 +1461,8 @@ error) **after** the SMTP result. `StubTransport` inserts the row with `transpor
 (it `require`s optional peer modules at runtime). `templates.ts` (pure, no I/O):
 `confirmationEmail({ brand, confirmUrl, unsubscribeUrl, consentText, expiresHours, publicBaseUrl })`
 → `{ subject: 'Confirm your subscription to <brand>', html, text }` — single-column table, inline
-styles, a button + the raw link, the expiry note, "If you didn’t ask for this, ignore this
-email.", the consent line; `issueEmail(IssueRenderInput)` (13.4). HTML is built with a tiny
+styles, a button + the raw link, the expiry note, "If you didn’t sign up, you can ignore this email
+and nothing will happen.", the consent line; drawn in the shared frame (SMA-153, below); `issueEmail(IssueRenderInput)` (13.4). HTML is built with a tiny
 escaping helper (`esc()`), never with the Markdown pipeline except `intro_md` (rendered through
 `renderArticle`'s inline subset: paragraphs, emphasis, links; figures/code stripped).
 
@@ -1577,7 +1577,7 @@ is the opt-out time).
 ### 13.4 Issue rendering (`src/server/newsletter/issues/render.ts`, pure)
 
 ```ts
-export interface IssueRenderInput { brand: string; publisherName: string; publicBaseUrl: string; title: string; introHtml: string; introText: string; posts: IssuePost[]; number: number; year: number }
+export interface IssueRenderInput { brand: string; publisherName: string; publicBaseUrl: string; wordmark?: string; tagline?: string; dateLabel?: string; title: string; introHtml: string; introText: string; posts: IssuePost[]; number: number; year: number }
 export const UNSUBSCRIBE_PLACEHOLDER = '%%BLOG0_UNSUBSCRIBE_URL%%';
 export const CONSENT_PLACEHOLDER = '%%BLOG0_CONSENT_LINE%%';
 export function renderIssueHtml(input: IssueRenderInput): string;   // contains both placeholders exactly once each
@@ -1586,13 +1586,22 @@ export function fillPlaceholders(body: string, values: { unsubscribeUrl: string;
 export function toListmonkExpressions(body: string): string;        // placeholders → {{ .Subscriber.Attribs.blog0_unsubscribe_url }} / {{ .Subscriber.Attribs.blog0_consent_line }}
 ```
 
-HTML: `<table role="presentation" width="100%">` wrapper, inner table max-width 600, wordmark
-line "blog0" (the brand, last character in `--accent`-equivalent `#d64545`), the title, intro,
-then per post: topic + date eyebrow, title linked to `readUrl`, dek, excerpt, a link row
-`Read · TLDR · Listen` (only those present), hairline; footer: unsubscribe link, consent line,
-`© <year> <brand> | <publisher>`. Fonts: `'Space Grotesk', 'Helvetica Neue', Arial` for heads,
-`'Source Serif 4', Georgia, serif` for body (system fallbacks — no web fonts in email). Dark mode
-via `@media (prefers-color-scheme: dark)` in a `<style>` block plus explicit light colours inline.
+HTML (SMA-153, the designer's "Confirm Subscription" / "Newsletter Issue" mockups; the frame is
+`src/server/newsletter/mail/layout.ts`, shared with the confirmation email): `<table
+role="presentation" width="100%">` wrapper, inner table max-width 600, light only (`color-scheme:
+light`). A mono strip — the label ("Subscription confirmation" / "Issue #<n> • <send date>") left,
+the public host right — over a hairline; the masthead image `GET /og/email?v=` (the logo mark + the
+wordmark in amber, a PNG: mail clients can't load the site's SVG or fonts; alt = the wordmark); the
+site tagline in serif italic; an amber rule. The issue: the title, the intro, then per post a
+hairline, the topic chip (amber), the authorship chip ("AI-Crafted" / "Hand-Crafted"), the date at
+the right, the title linked to `readUrl`, the dek in italic, "By <author>", the excerpt, "Continue
+reading on <brand> →", and one pill per published format in the article's order (default first) with
+its time ("Read 3 min", "TLDR 1 min", "Listen 4 min", "HTML interactive"). Posts snapshotted before
+SMA-153 have no `byline` / `authorship` / `formats`: they show Read · TLDR · Listen from their URLs.
+Footer: a dark band with Unsubscribe and Privacy, the consent line, and `© <year> <brand> | <publisher>
+| <postal address lines>`. Fonts: Space Grotesk / Source Serif 4 / JetBrains Mono from Google Fonts
+where the client allows it, else `'Helvetica Neue', Arial` / Georgia / Menlo. Listmonk click
+tracking (13.3) rewrites `<a>` hrefs only, never the font `<link>`.
 `excerpt` = `renderArticle(published)` → first `Paragraph.text` → first 60 words + `…`.
 
 ### 13.5 Issues service and triggers (`src/server/newsletter/issues/{repo,service,snapshot,triggers,digest,send}.ts`)

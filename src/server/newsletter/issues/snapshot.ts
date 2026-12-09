@@ -3,16 +3,19 @@ import 'server-only';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import type { IssuePost } from '@/lib/api/dto';
+import type { IssuePost, IssuePostFormat } from '@/lib/api/dto';
 import { fmtDate } from '@/lib/format-date';
+import { listenMinutes } from '@/lib/listen/marks';
+import { modeOrder, plainModeOf, type PlainMode } from '@/lib/opens-in';
+import { authorshipLabel } from '@/components/site/AuthorshipTag';
 
 import { getConfig } from '../../config';
 import { getRenderedRevision } from '../../content';
 import type { Executor } from '../../db/client';
-import { article, articleFormat, articleRevision } from '../../db/schema';
-import { readListenPayload, readTldrPayload } from '../../formats/payload';
+import { appUser, article, articleFormat, articleRevision } from '../../db/schema';
+import { readHtmlPayload, readListenPayload, readTldrPayload } from '../../formats/payload';
 import { ApiError } from '../../http/api';
-import { articlePath, publishedWhere } from '../../public/articles';
+import { articlePath, deckMinutes, publishedWhere } from '../../public/articles';
 
 import { excerptFrom } from './excerpt';
 
@@ -45,6 +48,11 @@ export async function snapshotPosts(db: Executor, siteId: string, articleIds: st
       id: article.id,
       slug: article.slug,
       topic: article.topic,
+      aiGenerated: article.aiGenerated,
+      opensIn: article.opensIn,
+      mediaOnly: article.mediaOnly,
+      // the author's current display name, as on the article page
+      bylineName: appUser.displayName,
       firstPublishedAt: article.firstPublishedAt,
       revisionId: articleRevision.id,
       title: articleRevision.title,
@@ -54,9 +62,11 @@ export async function snapshotPosts(db: Executor, siteId: string, articleIds: st
       listenPayload: listenFormat.publishedPayload,
       // SMA-91: an HTML-only article's excerpt comes from its explainer's text version
       htmlLead: sql<string | null>`${htmlFormat.publishedPayload} -> 'text' ->> 'lead'`,
+      htmlPayload: htmlFormat.publishedPayload,
     })
     .from(article)
     .innerJoin(articleRevision, eq(articleRevision.id, article.publishedRevisionId))
+    .innerJoin(appUser, eq(appUser.id, article.createdBy))
     .leftJoin(articleFormat, and(eq(articleFormat.articleId, article.id), eq(articleFormat.kind, 'tldr')))
     .leftJoin(listenFormat, and(eq(listenFormat.articleId, article.id), eq(listenFormat.kind, 'listen')))
     .leftJoin(htmlFormat, and(eq(htmlFormat.articleId, article.id), eq(htmlFormat.kind, 'html')))
@@ -71,6 +81,24 @@ export async function snapshotPosts(db: Executor, siteId: string, articleIds: st
     const r = byId.get(id)!;
     const rendered = await getRenderedRevision(r.revisionId, { title: r.title, dek: r.dek, bodyMd: r.bodyMd });
     const path = articlePath(r.slug);
+    const deck = readTldrPayload(r.deckPayload);
+    const listen = readListenPayload(r.listenPayload);
+    const html = readHtmlPayload(r.htmlPayload);
+    const has: Record<PlainMode, boolean> = {
+      read: rendered.blocks.length > 0 && !r.mediaOnly,
+      deck: deck != null,
+      listen: listen != null && !r.mediaOnly,
+      html: html != null,
+    };
+    const tldrUrl = deck ? absolute(`${path}/tldr`) : null;
+    const listenUrl = listen ? absolute(`${path}/listen`) : null;
+    const format: Record<PlainMode, IssuePostFormat> = {
+      read: { label: 'Read', url: absolute(`${path}/read`), detail: `${rendered.stats.readMinutes} min` },
+      deck: { label: 'TLDR', url: tldrUrl ?? '', detail: minutes(deckMinutes(r.title, r.dek, deck)) },
+      listen: { label: 'Listen', url: listenUrl ?? '', detail: listen ? minutes(listenMinutes(listen.audio.durationMs)) : '' },
+      html: { label: 'HTML', url: absolute(`${path}/html`), detail: 'interactive' },
+    };
+    const plain = plainModeOf(r.opensIn, has);
     posts.push({
       articleId: r.id,
       slug: r.slug,
@@ -80,11 +108,20 @@ export async function snapshotPosts(db: Executor, siteId: string, articleIds: st
       topic: r.topic ?? '',
       publishedLabel: r.firstPublishedAt ? fmtDate(r.firstPublishedAt, timezone) : '',
       readUrl: absolute(path),
-      tldrUrl: readTldrPayload(r.deckPayload) ? absolute(`${path}/tldr`) : null,
-      listenUrl: readListenPayload(r.listenPayload) ? absolute(`${path}/listen`) : null,
+      tldrUrl,
+      listenUrl,
+      byline: (r.bylineName ?? '').trim(),
+      authorship: authorshipLabel(r.aiGenerated),
+      formats: modeOrder(plain)
+        .filter((m) => has[m])
+        .map((m) => format[m]),
     });
   }
   return posts;
+}
+
+function minutes(n: number | null): string {
+  return n != null ? `${n} min` : '';
 }
 
 /** The stored jsonb snapshot, typed (rows are written only by this module's output). */

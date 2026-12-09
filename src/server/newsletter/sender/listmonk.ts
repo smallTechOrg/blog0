@@ -93,11 +93,12 @@ function isTrackable(url: string): boolean {
  * TrackLink expression is not an http URL, and a `url@TrackLink` href is normalised once.
  */
 export function trackLinks(html: string, action: (url: string) => string = trackLinkAction): string {
-  return html.replace(/\bhref=(["'])(.*?)\1/gi, (whole, quote: string, raw: string) => {
+  // Only <a> links: a <link href> (SMA-153: the web-font stylesheet) is not a click.
+  return html.replace(/(<a\b[^>]*?\s)href=(["'])(.*?)\2/gi, (whole, lead: string, quote: string, raw: string) => {
     let url = decodeHtmlAttr(raw.trim());
     if (url.endsWith(TRACK_SUFFIX)) url = url.slice(0, -TRACK_SUFFIX.length);
     if (!isTrackable(url)) return whole;
-    return `href=${quote}${action(url)}${quote}`;
+    return `${lead}href=${quote}${action(url)}${quote}`;
   });
 }
 

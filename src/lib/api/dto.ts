@@ -610,7 +610,11 @@ export type IssueEventKind =
 export interface IssuePost {
   articleId: string; slug: string; title: string; dek: string; excerpt: string; topic: string; publishedLabel: string;
   readUrl: string; tldrUrl: string | null; listenUrl: string | null;
+  /** SMA-153 (absent on issues snapshotted before it): the author's name, "AI-Crafted" / "Hand-Crafted",
+   *  and the published formats, the default first, each with its address and detail ("3 min", "interactive"). */
+  byline?: string; authorship?: string; formats?: IssuePostFormat[];
 }
+export interface IssuePostFormat { label: 'Read' | 'TLDR' | 'Listen' | 'HTML'; url: string; detail: string }
 export interface IssueStatsDto {
   recipients: number; sent: number; delivered: number | null; opens: number | null; clicks: number | null;
   bounces: number | null; unsubscribes: number | null; fetchedAt: string;

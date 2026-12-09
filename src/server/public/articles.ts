@@ -71,7 +71,7 @@ export function publicSlide(s: TldrPayload['slides'][number]): { text: string; i
 }
 
 /** Minutes for the capsule/card TLDR badge: the design's formula over the whole deck (intro included). */
-function deckMinutes(title: string, dek: string, deck: TldrPayload | null): number | null {
+export function deckMinutes(title: string, dek: string, deck: TldrPayload | null): number | null {
   return deck ? tldrMinutes(buildDeckSlides(title, dek, deck.slides.map(publicSlide))) : null;
 }
 

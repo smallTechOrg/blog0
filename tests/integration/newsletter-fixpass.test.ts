@@ -57,6 +57,9 @@ import { resetDb } from '../helpers/db';
 import { captureLogs } from '../helpers/logs';
 import { loginAs, type TestLogin } from '../helpers/session';
 
+// SMA-153: the address lines sit on the footer's © line, "|"-separated.
+const ADDRESS_ON_CREDIT_LINE = /smallTech, 1 Example Street<span[^>]*>&nbsp;&nbsp;\|&nbsp;&nbsp;<\/span>Mumbai 400001/;
+
 const ORIGIN = 'http://localhost:3410';
 const ctx = { params: Promise.resolve({}) };
 const BODY = 'The deck shows the strongest lines of the article in order.\n\nWriters pick the lines by hand when the model is unavailable.';
@@ -330,7 +333,7 @@ describe('privacy link and postal address (fix pass)', () => {
     await signup('with-address@example.com');
     const sub = await row('with-address@example.com');
     const [withAddress] = await getDb().select().from(newsletterMessage).where(eq(newsletterMessage.subscriberId, sub.id));
-    expect(withAddress.html).toContain('smallTech, 1 Example Street<br>Mumbai 400001');
+    expect(withAddress.html).toMatch(ADDRESS_ON_CREDIT_LINE);
     expect(withAddress.text).toContain(ADDRESS);
   });
 
@@ -348,7 +351,7 @@ describe('privacy link and postal address (fix pass)', () => {
     expect((await patchSite({ newsletterPostalAddress: ADDRESS })).status).toBe(200);
     const filled = data((await call<IssuePreviewDto>(previewRoute, 'GET', `/api/admin/newsletter/issues/${issue.id}/preview`, { id: issue.id })).env);
     expect(filled.warnings).toEqual([]);
-    expect(filled.html).toContain('smallTech, 1 Example Street<br>Mumbai 400001');
+    expect(filled.html).toMatch(ADDRESS_ON_CREDIT_LINE);
     expect(filled.text).toContain(ADDRESS);
     expect(data((await call<IssueDetailResponse>(getIssueRoute, 'GET', `/api/admin/newsletter/issues/${issue.id}`, { id: issue.id })).env).issue.warnings).toEqual([]);
   });
@@ -372,7 +375,7 @@ describe('privacy link and postal address (fix pass)', () => {
     const sentSecond = await call<IssueDetailResponse>(sendRoute, 'POST', `/api/admin/newsletter/issues/${second.id}/send`, { id: second.id, body: { confirm: true } });
     expect(data(sentSecond.env).issue).toMatchObject({ status: 'sent', warnings: [] });
     const [m2] = await getDb().select().from(newsletterMessage).where(and(eq(newsletterMessage.issueId, second.id), eq(newsletterMessage.kind, 'issue')));
-    expect(m2.html).toContain('smallTech, 1 Example Street<br>Mumbai 400001');
+    expect(m2.html).toMatch(ADDRESS_ON_CREDIT_LINE);
     expect(m2.text).toContain(ADDRESS);
     expect(m2.html).not.toContain('%%BLOG0_');
   });

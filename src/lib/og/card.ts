@@ -143,3 +143,22 @@ export function articleCardAlt(input: ArticleCardInput): string {
 export function siteCardAlt(input: SiteCardInput): string {
   return input.tagline.trim() ? `${input.wordmark} — ${input.tagline}` : input.wordmark;
 }
+
+// SMA-153: the email masthead — the logo mark and the wordmark in amber, on a transparent ground, drawn
+// at twice the size it is shown at (EMAIL_MASTHEAD_SIZE / 2) so it is sharp on high-density screens.
+// Mail clients can't use the site's fonts or an SVG, so the masthead is a PNG served from /og/email.
+
+export const EMAIL_MASTHEAD_SIZE = { width: 480, height: 128 } as const;
+
+export interface EmailMastheadInput {
+  wordmark: string;
+}
+
+/** A hash of what the masthead draws (its own key, so it never equals a site card's version). */
+export function emailMastheadVersion(input: EmailMastheadInput): string {
+  return cardVersion({ wordmark: input.wordmark, tagline: '\u0000email-masthead' });
+}
+
+export function emailMastheadPath(input: EmailMastheadInput): string {
+  return `/og/email?v=${emailMastheadVersion(input)}`;
+}

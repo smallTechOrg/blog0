@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { yearInZone } from '@/lib/format-date';
+
 import { getConfig } from '../../config';
 import type { NewsletterSubscriberRow, SiteRow } from '../../db/schema';
 
@@ -27,13 +29,17 @@ export {
 export async function sendConfirmationMail(
   subscriber: Pick<NewsletterSubscriberRow, 'id' | 'email'>,
   token: string,
-  site: Pick<SiteRow, 'brandName' | 'newsletterConsentText' | 'newsletterPostalAddress'>,
+  site: Pick<SiteRow, 'brandName' | 'wordmark' | 'tagline' | 'publisherName' | 'newsletterConsentText' | 'newsletterPostalAddress' | 'timezone'>,
   requestId?: string,
 ): Promise<MailResult> {
   const link = confirmUrl(token);
   const unsubscribe = unsubscribeUrl(subscriber.id);
   const rendered = confirmationEmail({
     brand: site.brandName,
+    wordmark: site.wordmark,
+    tagline: site.tagline,
+    publisherName: site.publisherName,
+    year: yearInZone(new Date(), site.timezone),
     confirmUrl: link,
     unsubscribeUrl: unsubscribe,
     consentText: site.newsletterConsentText,

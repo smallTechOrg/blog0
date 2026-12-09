@@ -338,7 +338,13 @@ describe('preview and test message', () => {
     expect(p.subject).toBe('Preview me');
     expect(p.html).toContain('With a deck');
     expect(p.html).toContain('Real deck');
-    expect(p.html).toContain('>Read</a>');
+    // SMA-153: one pill per published format, with its time; the author and authorship chip
+    expect(p.html).toMatch(/>Read&nbsp;&nbsp;<span[^>]*>\d+ min<\/span><\/a>/);
+    expect(p.html).toContain(`href="${base}/p/real-deck/read"`);
+    expect(p.html).toMatch(/>TLDR&nbsp;&nbsp;<span[^>]*>\d+ min<\/span><\/a>/);
+    expect(p.html).toMatch(/>(Hand|AI)-Crafted<\/span>/);
+    expect(p.html).toMatch(/>By [^<]+<\/p>/);
+    expect(p.html).toContain(`Continue reading on ${currentSite.brandName} &rarr;`);
     expect(p.html).toContain(`href="${base}/p/real-deck/tldr"`);
     expect(p.html).not.toContain(`${base}/p/with-deck/tldr`);
     expect(p.html).toContain(currentSite.brandName.slice(0, -1));
@@ -349,8 +355,8 @@ describe('preview and test message', () => {
     expect(p.sampleRecipient.email).toBe('desk@example.test');
     expect(p.sampleRecipient.consentLine).toMatch(/^You’re getting this because you subscribed at .+ on .+ and confirmed on .+\.$/);
     expect(p.text).toContain('With a deck');
-    expect(p.text).toContain(`Read: ${base}/p/with-deck`);
-    expect(p.text).toContain(`TLDR: ${base}/p/real-deck/tldr`);
+    expect(p.text).toMatch(new RegExp(`Read \\(\\d+ min\\): ${base}/p/with-deck/read`));
+    expect(p.text).toMatch(new RegExp(`TLDR \\(\\d+ min\\): ${base}/p/real-deck/tldr`));
     expect(p.text).toContain(p.sampleRecipient.consentLine);
     expect(p.text).not.toMatch(/<[a-z/][^>]*>/i);
   });

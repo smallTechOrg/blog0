@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { MdNode } from '../../content/ast';
 import { parseMarkdown } from '../../content/markdown';
-import { esc } from '../mail/templates';
+import { esc, MAIL } from '../mail/layout';
 
 // An issue intro's Markdown → the email-safe inline subset (spec/architecture.md §13.2: paragraphs,
 // emphasis, links; figures, code blocks, images, tables and raw HTML are dropped). Parsed with the
@@ -10,7 +10,7 @@ import { esc } from '../mail/templates';
 
 const SAFE_URL = /^(https?:|mailto:)/i;
 const P_STYLE = 'margin:0 0 12px;';
-const A_STYLE = 'color:#d64545;text-decoration:underline;';
+const A_STYLE = `color:${MAIL.accentInk};text-decoration:underline;`;
 
 interface Out {
   html: string;
@@ -51,7 +51,7 @@ function inline(nodes: MdNode[] | undefined): Out {
         const c = inline(n.children);
         const url = (n.url ?? '').trim();
         if (SAFE_URL.test(url)) {
-          html += `<a href="${esc(url)}" class="b0-link" style="${A_STYLE}">${c.html || esc(url)}</a>`;
+          html += `<a href="${esc(url)}" style="${A_STYLE}">${c.html || esc(url)}</a>`;
           text += c.text && c.text !== url ? `${c.text} (${url})` : url;
         } else {
           html += c.html;
