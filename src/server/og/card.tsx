@@ -6,7 +6,7 @@ import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import type { ReactElement, ReactNode } from 'react';
 
-import { CARD_SIZE, type ArticleCardInput, type SiteCardInput } from '@/lib/og/card';
+import { CARD_SIZE, EMAIL_MASTHEAD_SIZE, type ArticleCardInput, type EmailMastheadInput, type SiteCardInput } from '@/lib/og/card';
 import type { PlainMode } from '@/lib/opens-in';
 
 // SMA-149: the link-preview cards (1200×630 PNG), drawn with next/og (Satori + resvg: flexbox only,
@@ -51,9 +51,9 @@ function loadAssets() {
 /** The logo mark's aspect (mark.png is 566×595). */
 const MARK_RATIO = 566 / 595;
 
-async function png(element: ReactElement): Promise<ArrayBuffer> {
+async function png(element: ReactElement, size: { width: number; height: number } = CARD_SIZE): Promise<ArrayBuffer> {
   const { fonts } = await loadAssets();
-  const res = new ImageResponse(element, { ...CARD_SIZE, fonts });
+  const res = new ImageResponse(element, { ...size, fonts });
   return res.arrayBuffer();
 }
 
@@ -125,6 +125,18 @@ export async function renderSiteCard(input: SiteCardInput): Promise<ArrayBuffer>
         ) : null}
       </div>
     </Ground>,
+  );
+}
+
+/** SMA-153: the email masthead — mark + amber wordmark, centred on a transparent ground. */
+export async function renderEmailMasthead(input: EmailMastheadInput): Promise<ArrayBuffer> {
+  const { mark } = await loadAssets();
+  const size = input.wordmark.length > 8 ? 64 : 100;
+  return png(
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', fontFamily: 'Space Grotesk' }}>
+      <Brand wordmark={input.wordmark} mark={mark} size={size} />
+    </div>,
+    EMAIL_MASTHEAD_SIZE,
   );
 }
 

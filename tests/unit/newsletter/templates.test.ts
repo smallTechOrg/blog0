@@ -69,8 +69,27 @@ describe('confirmationEmail', () => {
     expect(blank.text).toBe(none.text);
 
     const set = confirmationEmail({ ...INPUT, postalAddress: 'smallTech, 1 Example Street <Unit 2>\nMumbai 400001' });
-    expect(set.html).toContain('smallTech, 1 Example Street &lt;Unit 2&gt;<br>Mumbai 400001');
+    expect(set.html).toMatch(/smallTech, 1 Example Street &lt;Unit 2&gt;<span[^>]*>&nbsp;&nbsp;\|&nbsp;&nbsp;<\/span>Mumbai 400001/);
     expect(set.text).toContain('smallTech, 1 Example Street <Unit 2>\nMumbai 400001');
+  });
+
+  it('SMA-153: the designer\'s layout — strip, masthead image, tagline, lead naming the publisher, amber button', () => {
+    const { html, text } = confirmationEmail({ ...INPUT, wordmark: 'blog0', tagline: 'AI for Everyone', publisherName: 'smallTech', year: 2026 });
+    expect(html).toContain('>Subscription confirmation</td>');
+    expect(html).toContain('>localhost:3410</a>');
+    expect(html).toMatch(/<img src="http:\/\/localhost:3410\/og\/email\?v=[a-z0-9]+" width="270" height="72" alt="blog0"/);
+    expect(html).toContain('>AI for Everyone</td>');
+    const lead = 'You asked to get blog0 in your inbox. Confirm your email address to start receiving new articles from smallTech.';
+    expect(html).toContain(lead);
+    expect(text).toContain(lead);
+    expect(html).toMatch(/background:#d68a2e;[^>]*>\s*<a href="http:\/\/localhost:3410\/newsletter\/confirm\?t=abc_DEF-123"[^>]*>Confirm subscription<\/a>/);
+    expect(html).toMatch(/© 2026 blog0<span[^>]*>&nbsp;&nbsp;\|&nbsp;&nbsp;<\/span>smallTech/);
+  });
+
+  it('without a tagline there is no tagline row; without a publisher the lead names the brand', () => {
+    const { html } = confirmationEmail(INPUT);
+    expect(html).not.toContain('font-style:italic;font-size:17px');
+    expect(html).toContain('start receiving new articles from blog0.');
   });
 
   it('esc covers the five characters', () => {

@@ -47,6 +47,11 @@ describe('trackLinks', () => {
     expect(trackLinks('<a href="https://blog.test/s?q=&quot;x&quot;{{y}}">S</a>')).toBe('<a href="{{ TrackLink "https://blog.test/s?q=\\"x\\"{{y}}" }}">S</a>');
   });
 
+  it('SMA-153: only <a> links are tracked — a <link href> stylesheet is left alone', () => {
+    const html = '<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet"><a href="https://blog.test/p/a">A</a>';
+    expect(trackLinks(html)).toBe('<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet"><a href="{{ TrackLink "https://blog.test/p/a" }}">A</a>');
+  });
+
   it('does not touch the text outside href attributes (a URL in prose stays as text)', () => {
     const html = '<p>See https://blog.test/p/x for more.</p>';
     expect(trackLinks(html)).toBe(html);

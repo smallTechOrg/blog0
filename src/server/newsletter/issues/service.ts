@@ -15,7 +15,7 @@ import type {
   IssueTestResponse,
 } from '@/lib/api/dto';
 import { NEWSLETTER_SETTINGS_LIMITS } from '@/lib/api/dto';
-import { yearInZone } from '@/lib/format-date';
+import { fmtDate, yearInZone } from '@/lib/format-date';
 
 import { getConfig } from '../../config';
 import { getDb, type Executor } from '../../db/client';
@@ -272,6 +272,9 @@ export function renderIssue(row: Pick<NewsletterIssueRow, 'title' | 'introMd' | 
   const input = {
     brand: siteRow.brandName,
     publisherName: siteRow.publisherName,
+    wordmark: siteRow.wordmark,
+    tagline: siteRow.tagline,
+    dateLabel: fmtDate(now, siteRow.timezone),
     publicBaseUrl: getConfig().publicBaseUrl,
     title: row.title,
     introHtml: intro.html,

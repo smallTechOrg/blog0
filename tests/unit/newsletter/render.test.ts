@@ -99,7 +99,8 @@ describe('renderIssueHtml', () => {
     const html = renderIssueHtml(input());
     expect(html).toContain('<table role="presentation" width="100%"');
     expect(html).toContain('max-width:600px');
-    expect(html).toContain('blog<span style="color:#d64545;">0</span>');
+    // SMA-153: the masthead is the /og/email image (the wordmark as its alt text)
+    expect(html).toMatch(new RegExp(`<img src="${BASE}/og/email\\?v=[a-z0-9]+" width="270" height="72" alt="blog0"`));
     expect(html).toContain('Why decks &lt;work&gt;');
     expect(html).not.toContain('Why decks <work>');
     expect(html).toContain(`href="${BASE}/p/why-decks"`);
@@ -107,10 +108,11 @@ describe('renderIssueHtml', () => {
     expect(html).toMatch(/>Read<\/a>[^]*?>Listen<\/a>/);
     expect(occurrences(html, '>TLDR</a>')).toBe(1);
     expect(occurrences(html, '>Listen</a>')).toBe(1);
+    expect(occurrences(html, 'Continue reading on blog0 &rarr;')).toBe(2);
     expect(occurrences(html, UNSUBSCRIBE_PLACEHOLDER)).toBe(1);
     expect(occurrences(html, CONSENT_PLACEHOLDER)).toBe(1);
-    expect(html).toContain('© 2026 blog0 | smallTech');
-    expect(html).toContain('@media (prefers-color-scheme: dark)');
+    expect(html).toMatch(/© 2026 blog0<span[^>]*>&nbsp;&nbsp;\|&nbsp;&nbsp;<\/span>smallTech/);
+    expect(html).toContain('<meta name="color-scheme" content="light">');
     expect(html).toContain('<em>both</em>');
   });
 
@@ -119,6 +121,50 @@ describe('renderIssueHtml', () => {
     expect(html).toContain('The strongest lines, in order.');
     expect(html).not.toContain('font-size:16px;line-height:1.6;color:#1a1a1a;margin:0 0 12px;');
     expect(renderIssueText(input({ introHtml: '', introText: '' }))).not.toContain('Two new pieces');
+  });
+});
+
+describe('SMA-153: the designer\'s issue layout', () => {
+  const post: IssuePost = {
+    ...posts[0],
+    byline: 'Sai <K>',
+    authorship: 'Hand-Crafted',
+    formats: [
+      { label: 'TLDR', url: `${BASE}/p/why-decks/tldr`, detail: '1 min' },
+      { label: 'Read', url: `${BASE}/p/why-decks/read`, detail: '3 min' },
+      { label: 'HTML', url: `${BASE}/p/why-decks/html`, detail: 'interactive' },
+    ],
+  };
+  const full = input({ posts: [post], tagline: 'AI for <Everyone>', dateLabel: '9 Dec 2026', wordmark: 'blog0' });
+
+  it('top strip: the issue number and date, and the public host; then the tagline under the masthead', () => {
+    const html = renderIssueHtml(full);
+    expect(html).toContain('>Issue #7 • 9 Dec 2026</td>');
+    expect(html).toContain('>localhost:3410</a>');
+    expect(html).toContain('>AI for &lt;Everyone&gt;</td>');
+    expect(renderIssueText(full).split('\n')[0]).toBe('blog0 — Issue #7 · 9 Dec 2026');
+  });
+
+  it('a post shows its topic and authorship chips, date, byline, "Continue reading" and one pill per format in the snapshot\'s order', () => {
+    const html = renderIssueHtml(full);
+    expect(html).toMatch(/>Analysis<\/span>[^]*>Hand-Crafted<\/span>[^]*>8 Oct 2026<\/td>/);
+    expect(html).toContain('>By Sai &lt;K&gt;</p>');
+    expect(html).toContain(`<a href="${BASE}/p/why-decks" style="color:#9a6216;text-decoration:underline;">Continue reading on blog0 &rarr;</a>`);
+    expect(html).toMatch(/>TLDR&nbsp;&nbsp;<span[^>]*>1 min<\/span><\/a>[^]*>Read&nbsp;&nbsp;<span[^>]*>3 min<\/span><\/a>[^]*>HTML&nbsp;&nbsp;<span[^>]*>interactive<\/span><\/a>/);
+    expect(html).toContain(`href="${BASE}/p/why-decks/html"`);
+    const text = renderIssueText(full);
+    expect(text).toContain('Analysis · Hand-Crafted · 8 Oct 2026');
+    expect(text).toContain('By Sai <K>');
+    expect(text).toContain(`TLDR (1 min): ${BASE}/p/why-decks/tldr`);
+    expect(text).toContain(`HTML (interactive): ${BASE}/p/why-decks/html`);
+  });
+
+  it('an issue snapshotted before SMA-153 (no formats) still gets Read / TLDR / Listen from its URLs', () => {
+    const html = renderIssueHtml(input({ posts: [posts[0]] }));
+    expect(html).toMatch(new RegExp(`href="${BASE}/p/why-decks"[^>]*>Read</a>`));
+    expect(html).toContain('>TLDR</a>');
+    expect(html).not.toContain('Hand-Crafted');
+    expect(html).not.toContain('>By ');
   });
 });
 
@@ -137,8 +183,9 @@ describe('issue footer: privacy link and postal address (fix pass)', () => {
     const address = 'smallTech, 1 Example Street <Unit 2>\nMumbai 400001';
     const html = renderIssueHtml(input({ postalAddress: address }));
     const text = renderIssueText(input({ postalAddress: address }));
-    expect(html).toContain('smallTech, 1 Example Street &lt;Unit 2&gt;<br>Mumbai 400001');
-    expect(text).toContain(address);
+    // SMA-153: the address lines join the © line, "|"-separated
+    expect(html).toMatch(/smallTech, 1 Example Street &lt;Unit 2&gt;<span[^>]*>&nbsp;&nbsp;\|&nbsp;&nbsp;<\/span>Mumbai 400001/);
+    expect(text).toContain(`${address}\n© 2026 blog0 | smallTech`);
     expect(occurrences(html, UNSUBSCRIBE_PLACEHOLDER)).toBe(1);
     expect(occurrences(text, CONSENT_PLACEHOLDER)).toBe(1);
   });
