@@ -18,7 +18,8 @@ import { NewsletterForm } from './NewsletterForm';
    "> end of <brand>" line (dropped with the boot strip, UI review 2026-10-20).
    ============================================================ */
 /** The publisher's website, behind the footer's globe icon. */
-const PUBLISHER_URL = 'https://smalltech.in';
+// utm_source tags visits from blog0 in smallTech's GA4 (SMA-254)
+const PUBLISHER_URL = 'https://smalltech.in/?utm_source=st-blog0';
 
 export interface FooterProps {
   site: SiteViewModel;
