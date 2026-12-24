@@ -9,7 +9,8 @@
 #   release.env   release step only (DATABASE_URL = schema owner blog0_owner; app role + first admin)
 #   listmonk.env  Listmonk config (Cloud SQL private IP, ssl_mode=require, tiny pool) + the values
 #                 deploy/listmonk-settings.sh reads (Workspace SMTP, POP bounces on the same mailbox)
-#   compose.env   compose interpolation (image names + tag, media backup target)
+#   compose.env   compose interpolation (image names + tag, media backup target, Listmonk's second address) +
+#                 who manages Listmonk's settings (read by deploy-remote.sh)
 # Docker env files take each line literally (no quotes); a value with a newline is refused.
 # Required: GCP_PROJECT GCP_REGION AR_REPO BACKUP_BUCKET SITE_DOMAIN CLOUDSQL_PRIVATE_IP
 #   BLOG0_SESSION_SECRET BLOG0_DB_OWNER_PASSWORD BLOG0_DB_APP_PASSWORD
@@ -18,7 +19,9 @@
 # Optional: LISTMONK_SMTP_TLS (STARTTLS default; local Mailpit: none) BLOG0_ADMIN_NAME BLOG0_UNSUBSCRIBE_SECRET BLOG0_NEWSLETTER_WEBHOOK_SECRET
 #   BLOG0_LLM_MODEL (default claude-haiku-4-5) BLOG0_MAIL_REPLY_TO (Reply-To of every message; empty ⇒ none)
 #   BLOG0_HEARTBEAT_BACKUP_URL BLOG0_HEARTBEAT_TICK_URL LISTMONK_BOUNCE_POP_HOST (default pop.gmail.com;
-#   set to "off" to disable bounce processing).
+#   set to "off" to disable bounce processing) LISTMONK_PRIVATE_BIND LISTMONK_PRIVATE_PORT (Listmonk's second
+#   published address; default 127.0.0.1:3496) BLOG0_LISTMONK_MANAGED_BY (`mail0`: campaigns name messenger mail0,
+#   deploy-remote.sh leaves Listmonk's settings alone and Listmonk's pool is 8 instead of 4; empty ⇒ blog0 manages them).
 # The LLM key is NOT rendered here: blog0.env gets an empty BLOG0_LLM_API_KEY that deploy-remote.sh fills
 # on the VM from the Secret Manager secret blog0-router0-api-key (readable only by the VM's service account);
 # no secret version ⇒ it stays empty and AI is off.
@@ -64,6 +67,16 @@ if [[ "$LM_SMTP_TLS" == none ]]; then
 fi
 POP_HOST="${LISTMONK_BOUNCE_POP_HOST:-pop.gmail.com}"
 [[ "$POP_HOST" == off ]] && POP_HOST=""
+MANAGED_BY="${BLOG0_LISTMONK_MANAGED_BY:-}"
+MESSENGER=""
+LM_MAX_OPEN=4
+# mail0 looks subscribers up too, one at a time from each of its (at most 3) instances. For every look-up Listmonk 5.1.0
+# holds one connection while it waits for a second one, so as many at once as the pool is large stop it for good.
+case "$MANAGED_BY" in
+  '') ;;
+  mail0) MESSENGER=mail0; LM_MAX_OPEN=8 ;;
+  *) die "BLOG0_LISTMONK_MANAGED_BY must be mail0 or empty" ;;
+esac
 
 umask 077
 mkdir -p "$OUT"
@@ -94,6 +107,7 @@ BLOG0_SMTP_PASS=${BLOG0_SMTP_PASS}
 BLOG0_SMTP_FROM=${BLOG0_SMTP_FROM}
 BLOG0_MAIL_REPLY_TO=${BLOG0_MAIL_REPLY_TO:-}
 BLOG0_NEWSLETTER_SENDER=listmonk
+BLOG0_LISTMONK_MESSENGER=${MESSENGER}
 BLOG0_NEWSLETTER_WEBHOOK_SECRET=${BLOG0_NEWSLETTER_WEBHOOK_SECRET:-}
 BLOG0_HEARTBEAT_BACKUP_URL=${BLOG0_HEARTBEAT_BACKUP_URL:-}
 BLOG0_HEARTBEAT_TICK_URL=${BLOG0_HEARTBEAT_TICK_URL:-}
@@ -117,7 +131,7 @@ LISTMONK_db__user=listmonk
 LISTMONK_db__password=${LISTMONK_DB_PASSWORD}
 LISTMONK_db__database=listmonk
 LISTMONK_db__ssl_mode=require
-LISTMONK_db__max_open=4
+LISTMONK_db__max_open=${LM_MAX_OPEN}
 LISTMONK_db__max_idle=2
 LISTMONK_ADMIN_USER=${LISTMONK_ADMIN_USER}
 LISTMONK_ADMIN_PASSWORD=${LISTMONK_ADMIN_PASSWORD}
@@ -143,6 +157,9 @@ AR_HOST=${AR_HOST}
 GCP_PROJECT=${GCP_PROJECT}
 LLM_KEY_SECRET=blog0-router0-api-key
 MEDIA_BACKUP_DEST=:gcs,env_auth=true,bucket_policy_only=true:${BACKUP_BUCKET}/media
+LISTMONK_PRIVATE_BIND=${LISTMONK_PRIVATE_BIND:-127.0.0.1}
+LISTMONK_PRIVATE_PORT=${LISTMONK_PRIVATE_PORT:-3496}
+LISTMONK_MANAGED_BY=${MANAGED_BY}
 EOF
 
 chmod 600 "${OUT}"/*.env

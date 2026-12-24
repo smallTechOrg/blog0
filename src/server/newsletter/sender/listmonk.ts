@@ -31,6 +31,11 @@ import { isPublicUrl } from './public-host';
 // `unsubscribed` (subscriber stays `enabled`, `subscription_updated_at` = the opt-out time); that is
 // an opt-out too: `fetchSuppressions` reports it and `syncSubscriber` never re-adds over it unless
 // blog0's consent / confirmation is newer (sender/opt-out.ts).
+// The Listmonk is shared (mail0): `PUT /api/subscribers/:id` replaces all attributes and deletes every
+// subscription whose list it does not name, and with `preconfirm_subscriptions` it confirms any
+// `unconfirmed` one (a `confirmed` / `unsubscribed` one keeps its status). So `syncSubscriber` names the
+// lists the person is on, never preconfirms, keeps the attributes that are not blog0's, and sets blog0's
+// own subscription in a request of its own (`#ensureMembership`).
 
 export const BLOG0_TEMPLATE_NAME = 'blog0-issue';
 /** The issue HTML verbatim, then Listmonk's open-tracking pixel (`{{ TrackView }}` prints the `<img>`;
@@ -43,6 +48,14 @@ export const CONSENT_EXPRESSION = '{{ .Subscriber.Attribs.blog0_consent_line }}'
  *  confirmation and is never pulled back by `fetchSuppressions` — no cross-clock comparison needed.
  *  A re-enable writes the blog0 attribs, which drops it. */
 export const BLOG0_BLOCKLIST_MARKER = 'blog0_blocklisted_at';
+
+/** The attributes blog0 owns: these and everything named `blog0_…`. All others are somebody else's (mail0's). */
+const BLOG0_ATTRIBS: ReadonlySet<string> = new Set<Exclude<keyof SenderSubscriber['attribs'], `blog0_${string}`>>([
+  'consent_version',
+  'consented_at',
+  'confirmed_at',
+  'signup_source_url',
+]);
 
 const TIMEOUT_MS = 15_000;
 const RETRY_BACKOFF_MS = 500;
@@ -226,6 +239,13 @@ function parseDate(value: string | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** A Listmonk record's attributes, split into blog0's own and all others. */
+function splitAttribs(attribs: Record<string, unknown> | null | undefined): { own: Record<string, unknown>; others: Record<string, unknown> } {
+  const isOwn = ([key]: [string, unknown]) => key.startsWith('blog0_') || BLOG0_ATTRIBS.has(key);
+  const entries = Object.entries(attribs ?? {});
+  return { own: Object.fromEntries(entries.filter(isOwn)), others: Object.fromEntries(entries.filter((e) => !isOwn(e))) };
+}
+
 /** A blocklist blog0 made itself (it carries BLOG0_BLOCKLIST_MARKER). */
 export function isBlog0Blocklist(row: { attribs?: Record<string, unknown> | null }): boolean {
   const v = row.attribs?.[BLOG0_BLOCKLIST_MARKER];
@@ -268,11 +288,15 @@ export class ListmonkSender implements NewsletterSender {
   /** SMA-154: each campaign's Reply-To (BLOG0_MAIL_REPLY_TO); null ⇒ Listmonk's default (From). */
   readonly #replyTo: string | null;
 
+  /** The messenger each campaign names (BLOG0_LISTMONK_MESSENGER); null ⇒ Listmonk's default (`email`). */
+  readonly #messenger: string | null;
+
   constructor(config: ListmonkConfig) {
     this.#baseUrl = config.url.replace(/\/+$/, '');
     this.#auth = `token ${config.apiUser}:${config.apiToken.reveal()}`;
     this.#listId = config.listId;
     this.#replyTo = config.replyTo ?? null;
+    this.#messenger = config.messenger ?? null;
   }
 
   get listId(): number {
@@ -420,17 +444,12 @@ export class ListmonkSender implements NewsletterSender {
       return { providerId: String(existing.id), changed: true };
     }
 
-    const body = {
-      email: s.email,
-      name: s.name ?? '',
-      status: 'enabled',
-      lists: [this.#listId],
-      attribs: s.attribs,
-      preconfirm_subscriptions: true,
-    };
-
     if (existing === null) {
-      const { data } = await this.#call<ListmonkSubscriber>({ method: 'POST', path: '/api/subscribers', body });
+      const { data } = await this.#call<ListmonkSubscriber>({
+        method: 'POST',
+        path: '/api/subscribers',
+        body: { email: s.email, name: s.name ?? '', status: 'enabled', lists: [this.#listId], attribs: s.attribs, preconfirm_subscriptions: true },
+      });
       return { providerId: String(data.id), changed: true };
     }
 
@@ -453,15 +472,20 @@ export class ListmonkSender implements NewsletterSender {
 
     // No blog0 name: Listmonk derived one from the address on create — keep it, never compare it
     // (comparing against '' made every re-sync report `changed`; S7.3 regression).
-    if (s.name === null) body.name = existing.name;
+    const name = s.name ?? existing.name;
+    const { own, others } = splitAttribs(existing.attribs);
     const same =
       existing.status === 'enabled' &&
-      existing.name === body.name &&
-      stableJson(existing.attribs) === stableJson(s.attribs) &&
+      existing.name === name &&
+      stableJson(own) === stableJson(s.attribs) &&
       this.#membershipConfirmed(existing);
     if (same) return { providerId: String(existing.id), changed: false };
 
-    const { data } = await this.#call<ListmonkSubscriber>({ method: 'PUT', path: `/api/subscribers/${existing.id}`, body });
+    const { data } = await this.#call<ListmonkSubscriber>({
+      method: 'PUT',
+      path: `/api/subscribers/${existing.id}`,
+      body: { email: s.email, name, status: 'enabled', lists: existing.lists.map((l) => l.id), attribs: { ...others, ...s.attribs } },
+    });
     if (!this.#membershipConfirmed(data)) await this.#ensureMembership(existing.id);
     log.info('newsletter.provider', { provider: 'listmonk', action: 'sync', email: maskEmail(s.email), providerId: String(existing.id), outcome: 'updated' });
     return { providerId: String(existing.id), changed: true };
@@ -556,6 +580,7 @@ export class ListmonkSender implements NewsletterSender {
         template_id: templateId,
         tags: ['blog0', `issue:${i.issueId}`],
         ...(this.#replyTo ? { headers: [{ 'Reply-To': this.#replyTo }] } : {}),
+        ...(this.#messenger ? { messenger: this.#messenger } : {}),
       },
     });
     return { campaignId: String(data.id) };

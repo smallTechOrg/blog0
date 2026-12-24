@@ -134,7 +134,8 @@ Registry as `<sha>` + `latest`; renders the VM env files from the secrets (`depl
 `blog0_app`, site + first admin, the first-deploy content seed (5 posts + deck fixtures, 0 AI calls, only when
 the site has no articles), Listmonk install/upgrade, its API user/token (`/opt/blog0/listmonk-api.env`, 600)
 and settings (Workspace SMTP, POP bounces `pop.gmail.com:995`, root URL `https://blog0.smalltech.in/lm`,
-1 800/day, list `blog0`), `docker compose up -d --wait`, image prune (current + previous tag), and
+1 800/day, list `blog0`; left alone when the repository variable `BLOG0_LISTMONK_MANAGED_BY` is `mail0`, because
+mail0 manages them then), `docker compose up -d --wait`, image prune (current + previous tag), and
 `free -m` / `docker stats`. **Containers restart; the VM never does.** Then a VM-local smoke; the public smoke
 (`scripts/deploy-smoke.sh https://blog0.smalltech.in`, incl. the `/lm` proxy checks) when `blog0-cert-v2` is
 `ACTIVE`, otherwise `waiting on DNS/cert (status: …)` (not a failure). The job summary shows the sha, URLs,
@@ -154,7 +155,7 @@ sudo docker compose --project-directory /opt/blog0 -f /opt/blog0/docker-compose.
 free -m
 ```
 
-**Listmonk admin** is not reachable from outside (`/lm/admin` is a 404 and port 9000 is bound to the VM's loopback); use a tunnel (9100 locally — 9000 may be your dev
+**Listmonk admin** is not reachable from outside (`/lm/admin` is a 404; port 9000 is bound to the VM's loopback, and to its private address for mail0, which only the VPC's default subnet can reach); use a tunnel (9100 locally — 9000 may be your dev
 Listmonk) and sign in with `LISTMONK_ADMIN_USER` / `LISTMONK_ADMIN_PASSWORD` (from `var/prod/secrets.env`):
 
 ```bash
@@ -174,6 +175,12 @@ Re-run **deploy** at an earlier commit: Actions → *deploy* → *Run workflow* 
 (or `git revert` and push). Images are immutable per sha; the VM keeps the current and previous tags, and
 Artifact Registry keeps all of them. Migrations are forward-only: if the bad release ran a migration, the
 old code must tolerate the new schema, or restore the data (next section).
+**While the repository variable `BLOG0_LISTMONK_MANAGED_BY` is `mail0`, never deploy a commit older than the one that
+added it:** its scripts overwrite mail0's Listmonk settings and close the port mail0 uses, so hand Listmonk back in mail0
+and remove the variable first, or `git revert` the bad commit instead.
+**The same holds, whatever the variable says, once anybody is on another list of this Listmonk** (mail0's `#local`): for
+everyone it writes, the older sync deletes their other subscriptions, opt-outs included, and the attributes blog0 did not
+write.
 
 ## 5. Backups and restore
 
@@ -214,7 +221,7 @@ swap. The deploy summary prints `free -m`; **resize to e2-small** (2 GB) when sw
 deploys or the OOM killer shows in `dmesg`. A machine-type change needs a stop, so schedule it —
 `gcloud compute instances stop blog0-vm …`, `set-machine-type blog0-vm --machine-type e2-small`, `start`
 (this one is a deliberate manual VM restart). Connection budget on the shared instance: blog0 4, scheduler
-2, Listmonk 4 open, one-offs 1–2.
+2, Listmonk 4 open (8 while mail0 manages it), one-offs 1–2.
 
 ## 8. Live inventory and exact delete commands
 
