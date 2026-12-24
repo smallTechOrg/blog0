@@ -17,7 +17,8 @@
 #               fixture decks, 0 AI calls
 #   6 listmonk  one-off `--install --idempotent` then `--upgrade`; start Listmonk; API user/token →
 #               /opt/blog0/listmonk-api.env (mode 600); settings (Workspace SMTP, POP bounces, root URL,
-#               1 800/day) via listmonk-api.sh + listmonk-settings.sh from a container on the compose network
+#               1 800/day) via listmonk-api.sh + listmonk-settings.sh from a container on the compose network.
+#               With LISTMONK_MANAGED_BY=mail0 in compose.env the settings are mail0's: that script is skipped
 #   7 up        docker compose up -d --wait: blog0, listmonk, scheduler with the RESTRICTED db role
 #   8 prune     images: keep this tag and the previous one; print free -m + docker stats
 # The VM is never restarted; only containers are. Env values are never printed.
@@ -153,7 +154,11 @@ dc run --rm -T --user root -v "${DIR}:/out" listmonk-ops /ops/listmonk-api.sh --
   --blog0-url http://listmonk:9000 http://listmonk:9000 || fail "listmonk-api.sh failed"
 [[ -f "${DIR}/listmonk-api.env" ]] || fail "${DIR}/listmonk-api.env was not written"
 chmod 600 "${DIR}/listmonk-api.env"
-dc run --rm -T listmonk-ops /ops/listmonk-settings.sh http://listmonk:9000 || fail "listmonk-settings.sh failed"
+if [[ "$(sed -n 's/^LISTMONK_MANAGED_BY=//p' "${DIR}/compose.env")" == mail0 ]]; then
+  say "  Listmonk settings: skipped, mail0 manages them (BLOG0_LISTMONK_MANAGED_BY=mail0)"
+else
+  dc run --rm -T listmonk-ops /ops/listmonk-settings.sh http://listmonk:9000 || fail "listmonk-settings.sh failed"
+fi
 
 # --- 7. up (restricted role) -----------------------------------------------------------------------------------------------
 say "7/8 docker compose up -d: blog0, listmonk, scheduler"

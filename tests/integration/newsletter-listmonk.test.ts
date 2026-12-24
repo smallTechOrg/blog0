@@ -163,6 +163,34 @@ describe.skipIf(stack === null)(`Listmonk adapter against the test stack (listmo
     expect(await sender.syncSubscriber(reconfirmed)).toEqual({ providerId: again.providerId, changed: false });
   });
 
+  it('a person on other lists (mail0 shares the Listmonk): a sync, a blocklist and a re-confirmation keep those lists, their opt-outs and the attributes that are not blog0\'s', async () => {
+    const lists: number[] = [];
+    try {
+      for (const tag of ['a', 'b', 'c']) lists.push((await raw.call<{ id: number }>('POST', '/api/lists', { name: `s72-${run}-${tag}`, type: 'private', optin: 'single' })).id);
+      const [a, b, c] = lists as [number, number, number];
+      const s = subscriber('shared');
+      createdEmails.add(s.email);
+      const foreign = { mail0_consent_basis: 'asked at a meetup', mail0_import_id: run };
+      const { id } = await raw.call<{ id: number }>('POST', '/api/subscribers', { email: s.email, name: 'Imported', status: 'enabled', lists: [a, b], attribs: foreign, preconfirm_subscriptions: true });
+      await raw.call('PUT', '/api/subscribers/lists', { ids: [id], action: 'unsubscribe', target_list_ids: [b] });
+      await raw.call('PUT', '/api/subscribers/lists', { ids: [id], action: 'add', target_list_ids: [c], status: 'unconfirmed' });
+      const statuses = async () => Object.fromEntries((await raw.subscriberByEmail(s.email))!.lists.map((l) => [l.id, l.subscription_status]));
+
+      expect(await sender.syncSubscriber(s)).toEqual({ providerId: String(id), changed: true });
+      expect(await statuses()).toEqual({ [a]: 'confirmed', [b]: 'unsubscribed', [c]: 'unconfirmed', [env.listId]: 'confirmed' });
+      expect((await raw.subscriberByEmail(s.email))!.attribs).toEqual({ ...foreign, ...s.attribs });
+      expect(await sender.syncSubscriber(s)).toEqual({ providerId: String(id), changed: false });
+
+      // Listmonk unsubscribes a blocklisted person everywhere; blog0's re-confirmation brings back blog0's list only
+      await sender.removeSubscriber(s.email);
+      expect(await sender.syncSubscriber(s)).toEqual({ providerId: String(id), changed: true });
+      expect(await statuses()).toEqual({ [a]: 'unsubscribed', [b]: 'unsubscribed', [c]: 'unsubscribed', [env.listId]: 'confirmed' });
+      expect((await raw.subscriberByEmail(s.email))!.attribs).toEqual({ ...foreign, ...s.attribs });
+    } finally {
+      for (const id of lists) await raw.call('DELETE', `/api/lists/${id}`);
+    }
+  });
+
   it('deleteSubscriber (erasure): by id → the record is DELETED (not blocklisted); by address when the id is unknown or stale; nothing there → not_found (done); a live re-signup is kept', async () => {
     const logs = captureLogs();
     try {
