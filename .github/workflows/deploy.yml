@@ -138,6 +138,11 @@ jobs:
           BLOG0_MAIL_REPLY_TO: ${{ vars.BLOG0_MAIL_REPLY_TO }}
           BLOG0_HEARTBEAT_BACKUP_URL: ${{ secrets.BLOG0_HEARTBEAT_BACKUP_URL }}
           BLOG0_HEARTBEAT_TICK_URL: ${{ secrets.BLOG0_HEARTBEAT_TICK_URL }}
+          # Listmonk's second published address: blog0-vm's private IP, for mail0 on Cloud Run.
+          LISTMONK_PRIVATE_BIND: 10.128.0.23
+          LISTMONK_PRIVATE_PORT: '9000'
+          # A repository variable: `mail0` once mail0 manages Listmonk's settings; unset = blog0 does, as before.
+          BLOG0_LISTMONK_MANAGED_BY: ${{ vars.BLOG0_LISTMONK_MANAGED_BY }}
         run: |
           set +x
           umask 077

@@ -321,6 +321,15 @@ describe('loadConfig — newsletter (Phase 7, spec/architecture.md §10)', () =>
     expect(config.newsletter.listmonk?.apiToken.reveal()).toBe(LISTMONK.BLOG0_LISTMONK_API_TOKEN);
   });
 
+  it('BLOG0_LISTMONK_MESSENGER is optional (empty = none) and must be a Listmonk messenger name', () => {
+    expect(loadConfig(baseEnv(LISTMONK)).newsletter.listmonk?.messenger).toBeNull();
+    expect(loadConfig(baseEnv({ ...LISTMONK, BLOG0_LISTMONK_MESSENGER: '' })).newsletter.listmonk?.messenger).toBeNull();
+    expect(loadConfig(baseEnv({ ...LISTMONK, BLOG0_LISTMONK_MESSENGER: 'mail0' })).newsletter.listmonk?.messenger).toBe('mail0');
+    expect(problemsOf(baseEnv({ ...LISTMONK, BLOG0_LISTMONK_MESSENGER: 'Mail 0' }))).toEqual([
+      expect.stringMatching(/^BLOG0_LISTMONK_MESSENGER must be a Listmonk messenger name/),
+    ]);
+  });
+
   it('reports every missing BLOG0_LISTMONK_* value in one error when sender=listmonk', () => {
     const problems = problemsOf(baseEnv({ BLOG0_NEWSLETTER_SENDER: 'listmonk' }));
 

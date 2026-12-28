@@ -7,9 +7,10 @@
 # are served by blog0 itself under https://blog0.smalltech.in/lm: the image's Next.js rewrites proxy an
 # allow-list of /lm/* to http://listmonk:9000 over this compose network (src/lib/http/listmonk-proxy.ts);
 # Listmonk's root URL is https://blog0.smalltech.in/lm. Only the LB proxy/health-check ranges (port 3410)
-# and IAP SSH reach the VM (blog0-* firewall rules); Listmonk's :9000 is bound to 127.0.0.1 (SSH tunnel).
+# and IAP SSH reach the VM (blog0-* firewall rules), plus mail0 (Cloud Run, the VPC's default subnet) on Listmonk's
+# second address; its first one stays on 127.0.0.1:9000 (SSH tunnel).
 # Postgres = Cloud SQL over its private IP with TLS (sslmode=require / ssl_mode=require); the instance is
-# shared, so every pool is tiny: blog0 4, scheduler 2, Listmonk 4 open / 2 idle, one-offs 1–2.
+# shared, so every pool is tiny: blog0 4, scheduler 2, Listmonk 4 open (8 while mail0 manages it) / 2 idle, one-offs 1–2.
 # Memory (e2-micro, 1 GB RAM + 2 GB swap): blog0 512m (node heap 384 MB), Listmonk 192m, scheduler 192m.
 # Env files (rendered by deploy/vm/render-env.sh, mode 600): blog0.env, release.env, listmonk.env,
 # compose.env; listmonk-api.env (the Listmonk API user + token + list id) is written on the VM by
@@ -104,10 +105,13 @@ services:
       # The entrypoint chowns /listmonk (incl. uploads) to PUID:PGID and drops root via su-exec.
       PUID: '1000'
       PGID: '1000'
-    # Not reachable from the LB or the network: blog0 reaches it as http://listmonk:9000 on the compose
-    # network; the host binds loopback only, for the admin UI through an IAP SSH tunnel (docs/deploy-gcp.md →
-    # Listmonk admin).
-    ports: ['${LISTMONK_HTTP_BIND:-127.0.0.1}:${LISTMONK_HOST_PORT:-9000}:9000']
+    # Not reachable from the LB or the internet. blog0 reaches it as http://listmonk:9000 on the compose network.
+    # The host publishes two addresses: loopback, for the admin UI through an IAP SSH tunnel (docs/deploy-gcp.md →
+    # Listmonk admin), and the VM's private address, for mail0 (firewall: the default subnet only). The second one
+    # defaults to a free loopback port, because deploy/local/verify.sh runs this file on machines without 10.128.0.23.
+    ports:
+      - '${LISTMONK_HTTP_BIND:-127.0.0.1}:${LISTMONK_HOST_PORT:-9000}:9000'
+      - '${LISTMONK_PRIVATE_BIND:-127.0.0.1}:${LISTMONK_PRIVATE_PORT:-3496}:9000'
     volumes: [listmonk-uploads:/listmonk/uploads]
     # v5: /api/health needs a session or token; the login page is the unauthenticated probe.
     healthcheck: { test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:9000/admin/login >/dev/null || exit 1'], interval: 10s, timeout: 5s, retries: 30 }

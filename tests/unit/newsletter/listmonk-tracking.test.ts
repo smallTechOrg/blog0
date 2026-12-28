@@ -100,6 +100,15 @@ describe('ListmonkSender template ensure', () => {
     expect(campaigns[1]!.body).not.toHaveProperty('headers');
   });
 
+  it('names BLOG0_LISTMONK_MESSENGER as the campaign\'s messenger, and none without one', async () => {
+    stubFetch([{ id: 5, name: BLOG0_TEMPLATE_NAME, type: 'campaign', body: BLOG0_TEMPLATE_BODY }]);
+    await new ListmonkSender({ url: 'http://listmonk.test:9000', apiUser: 'blog0', apiToken: new Secret('tok'), listId: 3, messenger: 'mail0' }).createIssue(issue);
+    await sender().createIssue(issue);
+    const campaigns = calls.filter((c) => c.path === '/api/campaigns');
+    expect(campaigns[0]!.body).toMatchObject({ messenger: 'mail0' });
+    expect(campaigns[1]!.body).not.toHaveProperty('messenger');
+  });
+
   it('the template body carries the TrackView pixel after the content', () => {
     expect(BLOG0_TEMPLATE_BODY).toContain('{{ template "content" . }}');
     expect(BLOG0_TEMPLATE_BODY).toContain('{{ TrackView }}');

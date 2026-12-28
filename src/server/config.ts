@@ -141,6 +141,8 @@ export interface ListmonkConfig {
   listId: number;
   /** SMA-154: BLOG0_MAIL_REPLY_TO, sent as each campaign's `Reply-To` header; null ⇒ none. */
   replyTo?: string | null;
+  /** BLOG0_LISTMONK_MESSENGER: the Listmonk messenger each campaign names; null ⇒ none (Listmonk uses `email`). */
+  messenger?: string | null;
 }
 
 export interface NewsletterConfig {
@@ -495,7 +497,12 @@ function loadNewsletter(problems: string[], env: Env): NewsletterConfig {
     const listIdRaw = plain(env, 'BLOG0_LISTMONK_LIST_ID');
     const listId = listIdRaw === undefined ? 0 : int(problems, env, 'BLOG0_LISTMONK_LIST_ID', 0, 1, Number.MAX_SAFE_INTEGER);
     if (listIdRaw === undefined) problems.push(requiredWith('BLOG0_LISTMONK_LIST_ID'));
-    listmonk = { url: url ?? '', apiUser: apiUser ?? '', apiToken: new Secret(apiToken ?? ''), listId, replyTo };
+    // Optional; unset ⇒ campaigns name no messenger. Listmonk stores names as lower-case letters, digits and `-`.
+    const messenger = plain(env, 'BLOG0_LISTMONK_MESSENGER') ?? null;
+    if (messenger !== null && !/^[a-z0-9-]+$/.test(messenger)) {
+      problems.push('BLOG0_LISTMONK_MESSENGER must be a Listmonk messenger name (lower-case letters, digits and -)');
+    }
+    listmonk = { url: url ?? '', apiUser: apiUser ?? '', apiToken: new Secret(apiToken ?? ''), listId, replyTo, messenger };
   }
 
   // --- Webhook bearer secret: optional; unset ⇒ the webhook route answers 404.
