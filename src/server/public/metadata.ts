@@ -21,6 +21,7 @@ import { getDb } from '../db/client';
 import { article, articleFormat, articleRevision, type SiteRow } from '../db/schema';
 import { getCurrentSite } from '../site/current';
 import { publishedWhere, type PublishedArticlePage } from './articles';
+import { FEATURED_MAX } from './home';
 import { buildRssFeed, RSS_ITEM_LIMIT } from './rss';
 import { articleJsonLd, homeJsonLd, ogImageMetadata, twitterMetadata, type ShareCard } from './seo';
 
@@ -253,6 +254,8 @@ export async function rssFeed(): Promise<string> {
       firstPublishedAt: article.firstPublishedAt,
       lastPublishedAt: article.lastPublishedAt,
       contentUpdatedAt: article.contentUpdatedAt,
+      isFeatured: article.isFeatured,
+      featuredRank: article.featuredRank,
       title: articleRevision.title,
       dek: articleRevision.dek,
       // SMA-91: an HTML explainer's lead (only that field of the payload), for items without a dek
@@ -264,6 +267,20 @@ export async function rssFeed(): Promise<string> {
     .where(publishedWhere(site.id))
     .orderBy(desc(article.firstPublishedAt), article.slug)
     .limit(RSS_ITEM_LIMIT);
+
+  // The same picks as the home page's Featured stack: flagged, by rank then newest, at most FEATURED_MAX.
+  const featured = new Set(
+    rows
+      .filter((r) => r.isFeatured)
+      .sort((a, b) => {
+        // rows are newest first already and sort is stable, so equal ranks stay newest first
+        const ra = a.featuredRank ?? Number.POSITIVE_INFINITY;
+        const rb = b.featuredRank ?? Number.POSITIVE_INFINITY;
+        return ra === rb ? 0 : ra - rb;
+      })
+      .slice(0, FEATURED_MAX)
+      .map((r) => r.slug),
+  );
 
   return buildRssFeed(
     { title: site.wordmark, baseUrl: base, description: site.tagline },
@@ -280,6 +297,7 @@ export async function rssFeed(): Promise<string> {
         articleUrl: base + '/p/' + r.slug,
         firstPublishedAt: r.firstPublishedAt as Date,
         updatedAt: updated.length ? new Date(Math.max(...updated.map((d) => d.getTime()))) : null,
+        featured: featured.has(r.slug),
       };
     }),
   );

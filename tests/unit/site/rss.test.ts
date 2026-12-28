@@ -121,3 +121,12 @@ describe('buildRssFeed', () => {
     expect(links(buildRssFeed(CHANNEL, [draft, item('live', day(4))]))).toEqual([`${BASE}/p/live`]);
   });
 });
+
+describe('featured items (SMA-254)', () => {
+  it('tags only featured items with the Featured category', () => {
+    const xml = buildRssFeed(CHANNEL, [item('picked', day(3), { featured: true }), item('plain', day(2))]);
+    const [picked, plain] = itemBlocks(xml);
+    expect(picked).toContain('<category>Featured</category>');
+    expect(plain).not.toContain('<category>Featured</category>');
+  });
+});
