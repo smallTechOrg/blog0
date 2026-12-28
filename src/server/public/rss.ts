@@ -26,7 +26,13 @@ export type RssItem = Pick<ArticleViewModel, 'title' | 'dek' | 'topic' | 'byline
   firstPublishedAt: Date;
   /** Newest of last_published_at / content_updated_at (null when never republished or edited). */
   updatedAt?: Date | null;
+  /** In the home page's Featured stack: tagged `<category>Featured</category>` so other sites
+   *  (smalltech.in) can show the same picks from this feed (SMA-254). */
+  featured?: boolean;
 };
+
+/** The category that marks a featured item. */
+export const FEATURED_CATEGORY = 'Featured';
 
 // XML 1.0 Char: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF].
 const NOT_XML_CHAR = /[^\x09\x0A\x0D\x20-퟿-�\u{10000}-\u{10FFFF}]/gu;
@@ -68,6 +74,7 @@ function itemXml(item: RssItem): string {
   if (item.topic.trim() !== '') lines.push(el('category', item.topic));
   if (item.subtopic && item.subtopic.trim() !== '') lines.push(el('category', item.subtopic));
   lines.push(el('category', item.aiGenerated ? 'AI-Crafted' : 'Hand-Crafted'));
+  if (item.featured) lines.push(el('category', FEATURED_CATEGORY));
   return `    <item>\n${lines.map((l) => '      ' + l).join('\n')}\n    </item>`;
 }
 

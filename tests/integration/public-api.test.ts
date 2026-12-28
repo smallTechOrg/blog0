@@ -17,7 +17,9 @@ import { buildDeckSlides, tldrMinutes } from '@/lib/deck/timing';
 import { estimateMarks, toTimedParagraphs } from '@/lib/listen/estimate';
 import { renderArticle, resetRenderCacheForTests } from '@/server/content';
 import { getDb } from '@/server/db/client';
-import { site, type SiteRow } from '@/server/db/schema';
+import { eq } from 'drizzle-orm';
+
+import { article, site, type SiteRow } from '@/server/db/schema';
 import { loadPublishedArticle } from '@/server/public/articles';
 import { articleRouteMetadata } from '@/server/public/metadata';
 import { siteSeedFor } from '@/server/site/defaults';
@@ -190,6 +192,18 @@ describe('GET /feed.xml', () => {
     return { status: res.status, type: res.headers.get('content-type'), xml: await res.text() };
   }
   const itemLinks = (xml: string) => [...xml.matchAll(/<item>[\s\S]*?<link>([^<]*)<\/link>/g)].map((m) => m[1]);
+
+  it('is readable from other sites and tags the home page featured picks (SMA-254)', async () => {
+    await seedArticle({ slug: 'picked', title: 'Picked', dek: 'D.', topic: 'Op-Ed', bodyMd: BODY_B, firstPublishedAt: day(2) });
+    await seedArticle({ slug: 'plain', title: 'Plain', dek: 'D.', topic: 'Op-Ed', bodyMd: BODY_B, firstPublishedAt: day(3) });
+    await getDb().update(article).set({ isFeatured: true, featuredRank: 1 }).where(eq(article.slug, 'picked'));
+    const res = await feedRoute();
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    const blocks = [...(await res.text()).matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
+    const featured = blocks.filter((b) => b.includes('<category>Featured</category>'));
+    expect(featured).toHaveLength(1);
+    expect(featured[0]).toContain('/p/picked</link>');
+  });
 
   it('is RSS 2.0 of the published articles only, newest first, with escaped fields from the published revision', async () => {
     await seedArticle({ slug: 'older', title: 'Older', dek: 'Old dek.', topic: 'Op-Ed', bodyMd: BODY_B, firstPublishedAt: day(2) });
